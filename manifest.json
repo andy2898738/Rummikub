@@ -1,0 +1,10 @@
+{
+  "name": "2F 線上拉密 — 遊戲世界大樓",
+  "short_name": "線上拉密",
+  "start_url": "./",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#090d16"
+}
