@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta id="app-viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090d16" />
   <title>RUMMIKUB // 線上拉密對戰</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -17,6 +19,23 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
+      --cutout-floor-top: 0px;
+      --cutout-floor-bottom: 0px;
+      --corner-safe-x: 0px;
+      --effective-safe-top: max(8px, var(--cutout-floor-top), calc(var(--safe-top) + 6px));
+      --effective-safe-bottom: max(8px, var(--cutout-floor-bottom), calc(var(--safe-bottom) + 4px));
+    }
+
+    html.is-portrait-fullscreen {
+      --cutout-floor-top: 48px;
+      --cutout-floor-bottom: 14px;
+      --corner-safe-x: 12px;
+    }
+
+    html.is-portrait-fullscreen.is-tall-ios-cutout {
+      --cutout-floor-top: 58px;
+      --cutout-floor-bottom: 24px;
+      --corner-safe-x: 14px;
     }
 
     * {
@@ -79,8 +98,35 @@
     }
 
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .safe-top { padding-top: max(8px, var(--safe-top)); }
-    .safe-bottom { padding-bottom: max(8px, var(--safe-bottom)); }
+    .safe-top { padding-top: var(--effective-safe-top); }
+    .safe-bottom { padding-bottom: var(--effective-safe-bottom); }
+
+    #toast-container {
+      top: calc(var(--effective-safe-top) + 6px);
+    }
+
+    html.is-portrait-fullscreen #view-lobby:not(.hidden) {
+      padding-left: max(12px, var(--corner-safe-x), var(--safe-left));
+      padding-right: max(12px, var(--corner-safe-x), var(--safe-right));
+    }
+
+    html.is-portrait-fullscreen #game-top-header {
+      padding-left: max(8px, var(--corner-safe-x), var(--safe-left));
+      padding-right: max(8px, var(--corner-safe-x), var(--safe-right));
+    }
+
+    #gameover-modal,
+    #rules-modal {
+      padding-top: max(16px, calc(var(--effective-safe-top) + 8px));
+      padding-bottom: max(16px, calc(var(--effective-safe-bottom) + 8px));
+      padding-left: max(16px, var(--safe-left));
+      padding-right: max(16px, var(--safe-right));
+    }
+
+    #gameover-modal > div,
+    #rules-modal > div {
+      max-height: calc(100dvh - var(--effective-safe-top) - var(--effective-safe-bottom) - 16px);
+    }
 
     .rummi-tile {
       width: 34px;
@@ -787,7 +833,7 @@
 <body class="flex flex-col h-dvh overflow-hidden">
 
   <!-- Toast Notification Layer -->
-  <div id="toast-container" class="fixed top-2.5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
+  <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
 
   <!-- =========================================================
        VIEW 1: MODERN ONLINE MULTIPLAYER LOBBY & WAITING ROOM
@@ -952,6 +998,7 @@
         <span id="ingame-ping-badge" class="flex-1 min-w-[64px] px-2 py-1 rounded-lg border bg-slate-900 border-slate-700 text-emerald-300 font-mono font-bold text-[10px] text-center whitespace-nowrap">🟢 --ms</span>
         <span class="flex-[1.15] min-w-[68px] px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 font-bold text-[11px] text-center whitespace-nowrap">📦 牌庫 <strong id="pool-count-display" class="text-cyan-300">50</strong></span>
         <button type="button" onclick="toggleSoundMute()" class="btn-sound-toggle flex-[0.7] min-w-[36px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="切換音效">🔊</button>
+        <button type="button" data-compact-fs="1" onclick="toggleFullscreenMode()" class="btn-fullscreen-toggle flex-[0.7] min-w-[34px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="切換全螢幕模式">⛶</button>
         <button type="button" id="btn-ingame-reconnect" onclick="manualIngameResync()" class="flex-1 min-w-[56px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition" title="強制同步最新牌局">🔄 同步</button>
         <div id="turn-timer-badge" class="flex-1 min-w-[58px] px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap">
           ⏱ 60s
@@ -1352,11 +1399,49 @@
       return isNativeFullscreen() || document.documentElement.classList.contains('pseudo-fullscreen');
     }
 
+    function isIOSDeviceWithNotchOrIsland() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 500);
+      if (!isIOS) return false;
+      const longSide = Math.max(window.screen?.width || 0, window.screen?.height || 0, window.innerWidth, window.innerHeight);
+      const shortSide = Math.max(1, Math.min(window.screen?.width || 999, window.screen?.height || 999, window.innerWidth, window.innerHeight));
+      return (longSide / shortSide) >= 1.9;
+    }
+
+    function syncFullscreenCutoutSafeArea() {
+      const docEl = document.documentElement;
+      const isStandaloneApp = Boolean(
+        window.navigator.standalone === true ||
+        window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
+        window.matchMedia?.('(display-mode: standalone)')?.matches
+      );
+      const shortViewport = Math.min(window.innerWidth, window.innerHeight) <= 560;
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const screenLong = Math.max(window.screen?.height || 0, window.screen?.width || 0);
+      const viewportLong = Math.max(window.innerWidth, window.innerHeight);
+      const isImmersiveFullBleed = isTouchDevice && shortViewport && screenLong > 0 && (screenLong - viewportLong) <= 24;
+
+      const fullscreenLike = isAnyFullscreenActive() || isStandaloneApp || isImmersiveFullBleed || docEl.classList.contains('force-portrait-fullscreen');
+      const compactLandscape = docEl.classList.contains('is-landscape-compact');
+      const isPortrait = !compactLandscape && (window.innerHeight >= window.innerWidth || docEl.classList.contains('force-portrait-fullscreen'));
+
+      docEl.classList.toggle('is-any-fullscreen', fullscreenLike);
+      docEl.classList.toggle('is-portrait-fullscreen', Boolean(fullscreenLike && isPortrait));
+      if (!docEl.hasAttribute('data-preview-cutout-lock')) {
+        docEl.classList.toggle('is-tall-ios-cutout', isIOSDeviceWithNotchOrIsland());
+      }
+    }
+
     function updateFullscreenButtons() {
       const active = isAnyFullscreenActive();
       document.querySelectorAll('.btn-fullscreen-toggle').forEach(btn => {
-        btn.textContent = active ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+        if (btn.dataset.compactFs === '1') {
+          btn.textContent = active ? '🗗' : '⛶';
+        } else {
+          btn.textContent = active ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+        }
       });
+      syncFullscreenCutoutSafeArea();
     }
 
     async function toggleFullscreenMode() {
@@ -1372,6 +1457,7 @@
           else if (document.msExitFullscreen) document.msExitFullscreen();
         } catch (e) {}
         updateFullscreenButtons();
+        if (typeof scheduleTableBoardScaleAdjust === 'function') scheduleTableBoardScaleAdjust();
         showToast('已退出全螢幕模式', 'info');
         return;
       }
@@ -1397,14 +1483,15 @@
         window.scrollTo(0, 1);
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
         if (isIOS && !window.navigator.standalone) {
-          showToast('已切換滿版視圖（iOS 點分享→加入主畫面可無邊框全螢幕）', 'info');
+          showToast('已切換滿版視圖（已自動避讓瀏海/前鏡頭）', 'info');
         } else {
-          showToast('已切換滿版全螢幕模式', 'success');
+          showToast('已切換滿版全螢幕模式（前鏡頭安全避讓）', 'success');
         }
       } else {
-        showToast('已進入全螢幕模式', 'success');
+        showToast('已進入全螢幕模式（前鏡頭安全避讓）', 'success');
       }
       updateFullscreenButtons();
+      if (typeof scheduleTableBoardScaleAdjust === 'function') scheduleTableBoardScaleAdjust();
     }
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(evt => {
@@ -1413,6 +1500,7 @@
           document.documentElement.classList.remove('pseudo-fullscreen');
         }
         updateFullscreenButtons();
+        if (typeof scheduleTableBoardScaleAdjust === 'function') scheduleTableBoardScaleAdjust();
       });
     });
 
@@ -2930,6 +3018,9 @@
       const shouldCompact = isCompactLandscapeViewport() || document.documentElement.classList.contains('force-landscape');
       const changed = document.documentElement.classList.contains('is-landscape-compact') !== shouldCompact;
       document.documentElement.classList.toggle('is-landscape-compact', shouldCompact);
+      if (typeof syncFullscreenCutoutSafeArea === 'function') {
+        syncFullscreenCutoutSafeArea();
+      }
       if ((changed || forceRefreshUI) && typeof gameState !== 'undefined' && gameState) {
         renderRack();
       }
