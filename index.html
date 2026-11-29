@@ -15,6 +15,8 @@
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     * {
@@ -354,6 +356,432 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
       50% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15); }
     }
+
+    /* =========================================================
+       MOBILE LANDSCAPE COMPACT ERGONOMIC MODE
+       (Activated when viewport is landscape <= 560px high or html.force-landscape)
+       Portrait layout remains 100% untouched.
+    ========================================================= */
+    html.is-landscape-compact #view-lobby:not(.hidden) {
+      max-width: 920px;
+      gap: 6px;
+      padding: max(6px, var(--safe-top)) max(12px, var(--safe-right)) max(6px, var(--safe-bottom)) max(12px, var(--safe-left));
+    }
+
+    html.is-landscape-compact #lobby-top-header {
+      padding: 6px 12px;
+      border-radius: 14px;
+    }
+
+    html.is-landscape-compact #lobby-avatar {
+      width: 30px;
+      height: 30px;
+      font-size: 13px;
+      border-radius: 9px;
+    }
+
+    html.is-landscape-compact #online-entry-card:not(.hidden) {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 8px 16px;
+      padding: 12px 16px;
+      border-radius: 20px;
+      align-items: center;
+    }
+
+    html.is-landscape-compact #online-entry-card > * {
+      margin-top: 0 !important;
+    }
+
+    html.is-landscape-compact #entry-hero-block {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+
+    html.is-landscape-compact #entry-hero-block h1 {
+      font-size: 18px;
+    }
+
+    html.is-landscape-compact #entry-safety-bar {
+      grid-column: 1;
+      grid-row: 3;
+      padding: 6px 10px;
+      font-size: 10px;
+      border-radius: 12px;
+    }
+
+    html.is-landscape-compact #btn-create-room {
+      grid-column: 2;
+      grid-row: 1;
+      padding-top: 9px;
+      padding-bottom: 9px;
+      font-size: 13px;
+      border-radius: 14px;
+    }
+
+    html.is-landscape-compact #entry-divider {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 0;
+    }
+
+    html.is-landscape-compact #entry-join-row {
+      grid-column: 2;
+      grid-row: 3;
+    }
+
+    html.is-landscape-compact #join-room-code-input {
+      padding-top: 7px;
+      padding-bottom: 7px;
+      font-size: 14px;
+      border-radius: 12px;
+    }
+
+    html.is-landscape-compact #btn-join-room {
+      padding-top: 7px;
+      padding-bottom: 7px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    html.is-landscape-compact #online-connect-status:not(.hidden) {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      padding: 5px 10px;
+    }
+
+    html.is-landscape-compact #online-waiting-card:not(.hidden) {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 6px 10px;
+      padding: 8px 12px;
+      border-radius: 20px;
+      height: 100%;
+    }
+
+    html.is-landscape-compact #waiting-top-bar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding: 5px 10px;
+      border-radius: 12px;
+    }
+
+    html.is-landscape-compact #waiting-room-code {
+      font-size: 16px;
+    }
+
+    html.is-landscape-compact #waiting-seats-grid {
+      grid-column: 1;
+      grid-row: 2;
+      gap: 6px;
+    }
+
+    html.is-landscape-compact #waiting-seats-grid > div {
+      padding: 6px 8px;
+      border-radius: 12px;
+    }
+
+    html.is-landscape-compact #waiting-host-controls:not(.hidden) {
+      grid-column: 1;
+      grid-row: 3;
+      padding-top: 4px;
+      align-self: end;
+    }
+
+    html.is-landscape-compact #waiting-host-controls > * {
+      margin-top: 4px !important;
+    }
+
+    html.is-landscape-compact #waiting-host-controls > :first-child {
+      margin-top: 0 !important;
+      padding: 5px 8px;
+    }
+
+    html.is-landscape-compact #btn-host-start-online {
+      padding-top: 7px;
+      padding-bottom: 7px;
+      font-size: 12px;
+    }
+
+    html.is-landscape-compact #online-turn-seconds {
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    html.is-landscape-compact #waiting-guest-banner:not(.hidden) {
+      grid-column: 1;
+      grid-row: 3;
+      padding: 6px 8px;
+      font-size: 11px;
+      align-self: end;
+    }
+
+    html.is-landscape-compact #waiting-chat-box {
+      grid-column: 2;
+      grid-row: 2 / 4;
+      padding: 7px 9px;
+      border-radius: 14px;
+      height: 100%;
+    }
+
+    html.is-landscape-compact #lobby-footer-bar {
+      font-size: 10px;
+    }
+
+    /* Game Arena 2-Column Landscape Grid */
+    html.is-landscape-compact #view-game:not(.hidden) {
+      max-width: none;
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) calc(148px + var(--safe-right));
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+    }
+
+    html.is-landscape-compact #game-top-header {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding: max(3px, var(--safe-top)) max(8px, var(--safe-right)) 4px max(8px, var(--safe-left));
+    }
+
+    html.is-landscape-compact #game-top-header > * + * {
+      margin-top: 3px !important;
+    }
+
+    html.is-landscape-compact #game-toolbar-row {
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+
+    html.is-landscape-compact #game-toolbar-row > * {
+      padding-top: 2px !important;
+      padding-bottom: 2px !important;
+      font-size: 10px !important;
+      min-width: 0 !important;
+    }
+
+    html.is-landscape-compact #game-players-bar {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 4px;
+    }
+
+    html.is-landscape-compact #game-players-bar > div {
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+
+    html.is-landscape-compact #game-players-bar .player-last-action {
+      display: none;
+    }
+
+    html.is-landscape-compact #game-status-strip {
+      grid-column: 1 / 2;
+      grid-row: 2;
+      padding: 2px 10px 2px max(10px, var(--safe-left));
+      font-size: 10px;
+      line-height: 1.25;
+    }
+
+    html.is-landscape-compact #table-board-scroll {
+      grid-column: 1 / 2;
+      grid-row: 3;
+      padding: 4px 8px 4px max(8px, var(--safe-left));
+    }
+
+    html.is-landscape-compact #table-empty-hint {
+      font-size: 11px;
+    }
+
+    html.is-landscape-compact #table-empty-hint > div:first-child {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      margin-bottom: 3px;
+      border-radius: 9px;
+    }
+
+    html.is-landscape-compact .rummi-tile.table-tile {
+      width: calc(36px * var(--tbl-scale));
+      height: calc(48px * var(--tbl-scale));
+      border-radius: calc(9px * var(--tbl-scale));
+      font-size: calc(19px * var(--tbl-scale));
+    }
+
+    html.is-landscape-compact #player-rack-dock {
+      grid-column: 1 / 2;
+      grid-row: 4;
+      padding: 4px 6px max(4px, var(--safe-bottom)) max(8px, var(--safe-left));
+    }
+
+    html.is-landscape-compact #player-rack-dock > * + * {
+      margin-top: 3px !important;
+    }
+
+    html.is-landscape-compact .dock-row-lane {
+      min-height: 36px;
+      padding: 2px 4px;
+      gap: 2.5px;
+      border-radius: 10px;
+    }
+
+    html.is-landscape-compact .rack-slot {
+      height: 32px;
+      border-radius: 6px;
+    }
+
+    html.is-landscape-compact .rack-slot .rummi-tile {
+      height: 32px;
+      max-width: 34px;
+      border-radius: 7px;
+      font-size: clamp(12px, 1.9vw, 15px);
+    }
+
+    html.is-landscape-compact .rack-slot .rummi-tile::before {
+      bottom: 2px;
+      width: 10px;
+      height: 2px;
+    }
+
+    html.is-landscape-compact .rack-slot .rummi-tile.selected {
+      transform: translateY(-3px);
+    }
+
+    /* Right-Side Ergonomic Thumb Control Dock */
+    html.is-landscape-compact #game-controls-panel {
+      grid-column: 2 / 3;
+      grid-row: 2 / 5;
+      border-top: none;
+      border-left: 1px solid rgba(30, 41, 59, 0.95);
+      padding: 6px max(8px, var(--safe-right)) max(6px, var(--safe-bottom)) 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    html.is-landscape-compact #game-controls-panel > * {
+      margin-top: 0 !important;
+    }
+
+    html.is-landscape-compact #controls-meta-sort-row {
+      order: 1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    html.is-landscape-compact #controls-badges-wrap {
+      width: 100%;
+      min-width: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      flex: none;
+    }
+
+    html.is-landscape-compact #my-icebreak-badge,
+    html.is-landscape-compact #selected-points-badge {
+      width: 100%;
+      padding: 4px 6px;
+      font-size: 10px;
+      border-radius: 9px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: none;
+    }
+
+    html.is-landscape-compact #controls-sort-wrap {
+      width: 100%;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      flex: none;
+    }
+
+    html.is-landscape-compact #controls-sort-wrap > button {
+      padding: 6px 4px;
+      font-size: 11px;
+      border-radius: 9px;
+    }
+
+    html.is-landscape-compact #controls-action-row {
+      order: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: auto !important;
+    }
+
+    html.is-landscape-compact #btn-suggest-meld,
+    html.is-landscape-compact #btn-undo-turn {
+      min-width: 0;
+      padding: 6px 4px;
+      font-size: 11px;
+      border-radius: 9px;
+    }
+
+    html.is-landscape-compact #btn-end-turn-or-draw {
+      grid-column: 1 / -1;
+      min-width: 0;
+      padding: 9px 6px;
+      font-size: 12px;
+      border-radius: 11px;
+    }
+
+    /* Chat & Modals in Compact Landscape */
+    html.is-landscape-compact #ingame-chat-panel {
+      bottom: max(10px, var(--safe-bottom));
+      right: calc(156px + var(--safe-right));
+      max-height: calc(100dvh - 20px);
+      overflow-y: auto;
+      padding: 8px 10px;
+    }
+
+    html.is-landscape-compact #ingame-chat-messages {
+      height: 60px;
+    }
+
+    html.is-landscape-compact #gameover-modal > div {
+      max-width: 640px;
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      padding: 12px 16px;
+    }
+
+    html.is-landscape-compact #gameover-modal > div > * + * {
+      margin-top: 8px !important;
+    }
+
+    html.is-landscape-compact #gameover-rankings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    html.is-landscape-compact #gameover-rankings > * {
+      margin-top: 0 !important;
+    }
+
+    html.is-landscape-compact #rules-modal > div {
+      max-width: 680px;
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      padding: 12px 16px;
+    }
+
+    html.is-landscape-compact #rules-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    html.is-landscape-compact #rules-cards-grid > * {
+      margin-top: 0 !important;
+      padding: 8px 10px;
+    }
   </style>
 </head>
 <body class="flex flex-col h-dvh overflow-hidden">
@@ -365,7 +793,7 @@
        VIEW 1: MODERN ONLINE MULTIPLAYER LOBBY & WAITING ROOM
   ========================================================= -->
   <section id="view-lobby" class="h-dvh overflow-hidden flex flex-col justify-between max-w-xl w-full mx-auto p-3 safe-top safe-bottom gap-2.5">
-    <header class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xl shrink-0">
+    <header id="lobby-top-header" class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xl shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="lobby-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white font-black text-base flex items-center justify-center shadow-md shrink-0">玩</div>
         <div class="min-w-0">
@@ -393,10 +821,10 @@
       </div>
     </header>
 
-    <div class="flex-1 min-h-0 flex flex-col justify-center">
+    <div id="lobby-main-stage" class="flex-1 min-h-0 flex flex-col justify-center">
       <!-- Entry Card: Create or Join Room -->
       <div id="online-entry-card" class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-3xl p-5 space-y-4 shadow-2xl">
-        <div class="flex flex-wrap items-start justify-between gap-2">
+        <div id="entry-hero-block" class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-semibold mb-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
@@ -417,13 +845,13 @@
           🏠 建立專屬對戰房間（產生 6 碼數字房號）
         </button>
 
-        <div class="relative flex items-center py-0.5">
+        <div id="entry-divider" class="relative flex items-center py-0.5">
           <div class="flex-grow border-t border-slate-800"></div>
           <span class="shrink mx-3 text-[11px] text-slate-400 font-semibold">或輸入好友 6 位數字房號加入對局</span>
           <div class="flex-grow border-t border-slate-800"></div>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div id="entry-join-row" class="flex flex-wrap gap-2">
           <input id="join-room-code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="輸入 6 位數字房號"
             oninput="this.value = this.value.replace(/[^0-9]/g, '')"
             onkeydown="if(event.key === 'Enter') joinOnlineRoom()"
@@ -434,7 +862,7 @@
           </button>
         </div>
 
-        <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-300">
+        <div id="entry-safety-bar" class="bg-slate-800/60 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-300">
           <span>🛡️ 斷線自動重連保護已啟用</span>
           <span>⚡ 2秒心跳 · 狀態校驗補同步</span>
         </div>
@@ -444,7 +872,7 @@
 
       <!-- Waiting Room Card -->
       <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-3.5 gap-2.5 shadow-2xl">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2 shrink-0">
+        <div id="waiting-top-bar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2 shrink-0">
           <div class="flex items-center gap-2.5">
             <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
             <div>
@@ -495,7 +923,7 @@
           ⏳ 已穩定連線，等待房主開始對戰...（入場費 100 💎）
         </div>
 
-        <div class="flex-1 min-h-0 flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2.5 gap-1.5">
+        <div id="waiting-chat-box" class="flex-1 min-h-0 flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2.5 gap-1.5">
           <div id="waiting-chat-messages" class="flex-1 min-h-0 overflow-hidden flex flex-col justify-end space-y-1 text-[11px]"></div>
           <div class="flex gap-1.5 shrink-0">
             <input id="waiting-chat-input" type="text" maxlength="50" placeholder="在等待室聊天..."
@@ -507,7 +935,7 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 px-1 shrink-0">
+    <div id="lobby-footer-bar" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 px-1 shrink-0">
       <button type="button" onclick="openRulesModal()" class="hover:text-cyan-300 font-semibold whitespace-nowrap cursor-pointer transition">📖 拉密規則速覽</button>
       <span class="whitespace-nowrap">順子 ≥3 張同色連號 ｜ 群組 3～4 張同數異色</span>
     </div>
@@ -517,8 +945,8 @@
        VIEW 2: MODERN DIGITAL GAME ARENA (ZERO-SCROLL FULL VIEW)
   ========================================================= -->
   <section id="view-game" class="hidden h-dvh max-h-dvh overflow-hidden flex flex-col max-w-4xl w-full mx-auto">
-    <header class="bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/90 px-2 py-1.5 safe-top space-y-1.5 shrink-0">
-      <div class="flex flex-wrap items-stretch gap-1 w-full">
+    <header id="game-top-header" class="bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/90 px-2 py-1.5 safe-top space-y-1.5 shrink-0">
+      <div id="game-toolbar-row" class="flex flex-wrap items-stretch gap-1 w-full">
         <button type="button" onclick="confirmExitGame()" class="flex-1 min-w-[54px] px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">← 離開</button>
         <span id="game-room-badge" class="flex-[1.3] min-w-[78px] px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-[11px] text-center whitespace-nowrap">房號 ------</span>
         <span id="ingame-ping-badge" class="flex-1 min-w-[64px] px-2 py-1 rounded-lg border bg-slate-900 border-slate-700 text-emerald-300 font-mono font-bold text-[10px] text-center whitespace-nowrap">🟢 --ms</span>
@@ -537,7 +965,7 @@
       <div id="game-players-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
     </header>
 
-    <div class="bg-slate-900/75 border-b border-slate-800/80 px-3 py-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] shrink-0">
+    <div id="game-status-strip" class="bg-slate-900/75 border-b border-slate-800/80 px-3 py-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] shrink-0">
       <div id="turn-status-banner" class="font-bold text-cyan-300">輪到你的回合</div>
       <div id="last-play-banner" class="text-slate-400 text-right">牌局準備就緒</div>
     </div>
@@ -552,9 +980,9 @@
       </div>
     </div>
 
-    <div class="bg-slate-950/90 backdrop-blur-xl border-t border-slate-800/90 px-2 py-1.5 space-y-1.5 shrink-0">
-      <div class="flex flex-wrap items-stretch gap-1.5 w-full">
-        <button type="button" onclick="autoSelectSuggestedMeld()" class="flex-1 min-w-[82px] px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition">
+    <div id="game-controls-panel" class="bg-slate-950/90 backdrop-blur-xl border-t border-slate-800/90 px-2 py-1.5 space-y-1.5 shrink-0">
+      <div id="controls-action-row" class="flex flex-wrap items-stretch gap-1.5 w-full">
+        <button type="button" id="btn-suggest-meld" onclick="autoSelectSuggestedMeld()" class="flex-1 min-w-[82px] px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition">
           ✨ 選牌
         </button>
         <button type="button" id="btn-undo-turn" onclick="undoCurrentTurnMoves()" class="flex-1 min-w-[82px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
@@ -565,12 +993,12 @@
         </button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 w-full">
-        <div class="flex flex-wrap items-center gap-1 flex-1 min-w-[140px]">
+      <div id="controls-meta-sort-row" class="flex flex-wrap items-center gap-1.5 w-full">
+        <div id="controls-badges-wrap" class="flex flex-wrap items-center gap-1 flex-1 min-w-[140px]">
           <span id="my-icebreak-badge" class="flex-1 text-center px-2 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold text-[11px] whitespace-nowrap">❄️ 未破冰 (30分)</span>
           <span id="selected-points-badge" class="px-2 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-bold text-[11px] hidden whitespace-nowrap">已選: 0 分</span>
         </div>
-        <div class="flex items-stretch gap-1.5 flex-1 min-w-[168px]">
+        <div id="controls-sort-wrap" class="flex items-stretch gap-1.5 flex-1 min-w-[168px]">
           <button type="button" onclick="sortRackBy('run')" class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600/80 to-blue-600/80 hover:from-indigo-500 hover:to-blue-500 border border-indigo-400/50 text-white font-black text-sm text-center whitespace-nowrap cursor-pointer shadow-sm transition">
             🔢 順子
           </button>
@@ -609,7 +1037,7 @@
 
   <!-- MODAL: GAME OVER -->
   <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-indigo-500/40 rounded-3xl p-5 shadow-2xl space-y-4">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-indigo-500/40 rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="text-center space-y-1">
         <div class="text-3xl">🏆</div>
         <h2 id="gameover-title" class="text-xl font-black text-cyan-300">對局結束！</h2>
@@ -625,12 +1053,12 @@
 
   <!-- MODAL: RULES -->
   <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl space-y-2.5">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl space-y-2.5">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black text-cyan-300">📖 線上拉密規則速覽</h3>
         <button type="button" onclick="closeRulesModal()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
-      <div class="space-y-2 text-xs text-slate-200 leading-relaxed">
+      <div id="rules-cards-grid" class="space-y-2 text-xs text-slate-200 leading-relaxed">
         <div class="bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-2xl">
           <strong class="text-cyan-300">1. 牌組構成（共 106 張）</strong>
           <p class="mt-0.5 text-slate-300">黑、紅、藍、橘四色各 1～13 號兩套（104 張），加 2 張百搭微笑牌（😊）。</p>
@@ -1117,6 +1545,9 @@
     function switchView(viewName) {
       document.getElementById('view-lobby')?.classList.toggle('hidden', viewName !== 'lobby');
       document.getElementById('view-game')?.classList.toggle('hidden', viewName !== 'game');
+      if (typeof syncLandscapeLayoutMode === 'function') {
+        syncLandscapeLayoutMode(viewName === 'game');
+      }
     }
 
     function showToast(message, type = 'info') {
@@ -2487,12 +2918,36 @@
     let isSubmittingTimeoutResolve = false;
     let masterDeckCatalog = new Map();
 
+    function isCompactLandscapeViewport() {
+      return window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+    }
+
+    function isCompactLandscapeMode() {
+      return document.documentElement.classList.contains('is-landscape-compact');
+    }
+
+    function syncLandscapeLayoutMode(forceRefreshUI = false) {
+      const shouldCompact = isCompactLandscapeViewport() || document.documentElement.classList.contains('force-landscape');
+      const changed = document.documentElement.classList.contains('is-landscape-compact') !== shouldCompact;
+      document.documentElement.classList.toggle('is-landscape-compact', shouldCompact);
+      if ((changed || forceRefreshUI) && typeof gameState !== 'undefined' && gameState) {
+        renderRack();
+      }
+      if (typeof scheduleTableBoardScaleAdjust === 'function') {
+        scheduleTableBoardScaleAdjust();
+      }
+    }
+
+    function getMinRackSlotCount() {
+      return isCompactLandscapeMode() ? 24 : 20;
+    }
+
     function getTargetRackSlotCount(tileCount) {
-      const baseCount = Math.max(20, Number(tileCount) || 0);
+      const baseCount = Math.max(getMinRackSlotCount(), Number(tileCount) || 0);
       return baseCount % 2 === 0 ? baseCount : baseCount + 1;
     }
 
-    function ensureRackSlotsCapacity(minCount = 20) {
+    function ensureRackSlotsCapacity(minCount = getMinRackSlotCount()) {
       const targetLen = getTargetRackSlotCount(minCount);
       if (rackSlots.length < targetLen) {
         while (rackSlots.length < targetLen) rackSlots.push(null);
@@ -5751,7 +6206,7 @@
                 <span class="text-[11px] font-black text-white truncate">${escapeHtml(p.name)}${isMe ? '(你)' : ''}</span>
                 <span class="text-[10px]">${p.hasIcebroken ? '🔥' : '❄️'}</span>
               </div>
-              <div class="text-[9px] text-slate-400 truncate">${escapeHtml(p.lastActionText || '')}</div>
+              <div class="player-last-action text-[9px] text-slate-400 truncate">${escapeHtml(p.lastActionText || '')}</div>
             </div>
             <div class="px-1.5 py-0.5 rounded-lg ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[11px] tabular-nums shrink-0">
               ${getPlayerRackCount(p)}張
@@ -5803,7 +6258,7 @@
       const activeMelds = liveDraft ? (liveDraft.tableMelds || []) : (gameState?.tableMelds || []);
       if (!board || !container || !gameState || !activeMelds.length) return;
 
-      const availH = Math.max(80, board.clientHeight - 10);
+      const availH = Math.max(64, board.clientHeight - 8);
       const availW = Math.max(200, board.clientWidth - 12);
 
       let scale = 1.0;
@@ -5893,7 +6348,8 @@
       ensureRackSlotsCapacity(tileCount);
 
       const totalSlots = rackSlots.length;
-      const colsPerRow = Math.max(10, Math.ceil(totalSlots / 2));
+      const minCols = isCompactLandscapeMode() ? 12 : 10;
+      const colsPerRow = Math.max(minCols, Math.ceil(totalSlots / 2));
       row0.style.setProperty('--cols', String(colsPerRow));
       row1.style.setProperty('--cols', String(colsPerRow));
 
@@ -6058,11 +6514,15 @@
     }
 
     function initApp() {
+      syncLandscapeLayoutMode();
       loadOrCreateProfile();
       renderLobbyHeader();
       updateFullscreenButtons();
       switchView('lobby');
-      window.addEventListener('resize', scheduleTableBoardScaleAdjust);
+      window.addEventListener('resize', () => syncLandscapeLayoutMode());
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => syncLandscapeLayoutMode(true), 80);
+      });
       window.addEventListener('dragend', clearAllDragVisuals);
       window.addEventListener('touchcancel', () => {
         touchDragState = null;
