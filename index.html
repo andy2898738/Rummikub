@@ -139,11 +139,60 @@
     }
 
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .safe-top { padding-top: var(--effective-safe-top); }
-    .safe-bottom { padding-bottom: var(--effective-safe-bottom); }
+    .safe-top { padding-top: var(--effective-safe-top) !important; }
+    .safe-bottom { padding-bottom: var(--effective-safe-bottom) !important; }
 
-    #toast-container {
-      top: calc(var(--effective-safe-top) + 6px);
+    /* 專為手機（含三星 Z Flip 7 等挖孔螢幕）設計的頂部獨立無圖示前鏡頭避讓區 */
+    #camera-cutout-spacer {
+      display: none;
+      width: 100%;
+      height: 0;
+      flex: 0 0 auto;
+      pointer-events: none;
+    }
+
+    html.has-mobile-top-spacer #camera-cutout-spacer {
+      display: block !important;
+      height: max(54px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+      flex: 0 0 auto !important;
+    }
+
+    html.has-mobile-top-spacer #view-lobby,
+    html.has-mobile-top-spacer #game-top-header {
+      padding-top: 6px !important;
+    }
+
+    /* 手機橫向模式：直接於 body 左/右整欄空出 56px 前鏡頭安全淨空區（涵蓋首頁、等待房與遊戲中） */
+    html.is-landscape-cutout-left body {
+      padding-left: max(56px, env(safe-area-inset-left, 0px)) !important;
+      padding-right: max(18px, env(safe-area-inset-right, 0px)) !important;
+    }
+
+    html.is-landscape-cutout-right body {
+      padding-left: max(18px, env(safe-area-inset-left, 0px)) !important;
+      padding-right: max(56px, env(safe-area-inset-right, 0px)) !important;
+    }
+
+    html.is-landscape-cutout-both body {
+      padding-left: max(52px, env(safe-area-inset-left, 0px)) !important;
+      padding-right: max(52px, env(safe-area-inset-right, 0px)) !important;
+    }
+
+    html.is-landscape-cutout-left,
+    html.is-landscape-cutout-right,
+    html.is-landscape-cutout-both {
+      --effective-safe-left: 0px;
+      --effective-safe-right: 0px;
+    }
+
+    #toast-container,
+    #rummi-invite-banner {
+      top: calc(var(--effective-safe-top) + 6px) !important;
+    }
+
+    html.has-mobile-top-spacer #toast-container,
+    html.has-mobile-top-spacer #rummi-invite-banner {
+      top: max(58px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
     }
 
     html.is-portrait-fullscreen #view-lobby:not(.hidden) {
@@ -1116,6 +1165,9 @@
 </head>
 <body class="flex flex-col h-dvh overflow-hidden">
 
+  <!-- 頂部前鏡頭專屬無圖示安全避讓列（確保首頁、等待房、遊戲中上方皆不會被前鏡頭遮擋） -->
+  <div id="camera-cutout-spacer" aria-hidden="true"></div>
+
   <!-- Toast Notification Layer -->
   <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
 
@@ -1134,17 +1186,13 @@
   <!-- =========================================================
        VIEW 1: MODERN ONLINE MULTIPLAYER LOBBY & WAITING ROOM
   ========================================================= -->
-  <section id="view-lobby" class="h-dvh overflow-hidden flex flex-col justify-between max-w-xl w-full mx-auto p-3 safe-top safe-bottom gap-2.5">
-    <header id="lobby-top-header" class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xl shrink-0">
+  <section id="view-lobby" class="flex-1 min-h-0 overflow-hidden flex flex-col justify-between max-w-xl w-full mx-auto p-3 safe-top safe-bottom gap-2.5">
+    <header id="lobby-top-header" class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="lobby-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white font-black text-base flex items-center justify-center shadow-md shrink-0">玩</div>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <input id="lobby-nickname-input" type="text" maxlength="12" placeholder="輸入對戰暱稱"
-              onchange="updatePlayerNickname(this.value)"
-              onkeydown="if(event.key === 'Enter'){ this.blur(); }"
-              class="bg-slate-800/90 border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-0.5 text-xs sm:text-sm font-bold text-white w-28 sm:w-36 focus:outline-none transition" />
-            <span class="text-[10px] text-slate-400 whitespace-nowrap">點擊改名</span>
+            <span id="lobby-nickname-display" class="text-sm sm:text-base font-black text-white truncate max-w-[10rem] sm:max-w-[13rem]">玩家</span>
           </div>
           <button type="button" id="lobby-device-id" onclick="openTowerAccountModal()"
             class="text-[10px] font-mono text-slate-300 hover:text-cyan-300 mt-0.5 flex items-center gap-1 cursor-pointer transition"
@@ -1301,7 +1349,7 @@
   <!-- =========================================================
        VIEW 2: MODERN DIGITAL GAME ARENA (ZERO-SCROLL FULL VIEW)
   ========================================================= -->
-  <section id="view-game" class="hidden h-dvh max-h-dvh overflow-hidden flex flex-col max-w-4xl w-full mx-auto">
+  <section id="view-game" class="hidden flex-1 min-h-0 overflow-hidden flex flex-col max-w-4xl w-full mx-auto">
     <header id="game-top-header" class="bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/90 px-2 py-1.5 safe-top shrink-0">
       <div id="game-toolbar-row" class="w-full">
         <button type="button" id="btn-exit-game" onclick="confirmExitGame()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">← 離開</button>
@@ -1473,12 +1521,7 @@
             class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
         </div>
 
-        <div id="rummi-auth-nick-wrap" class="hidden space-y-1">
-          <label for="rummi-auth-nick" class="block text-[11px] font-bold text-slate-300">遊戲顯示暱稱（選填，可輸入中文）</label>
-          <input id="rummi-auth-nick" type="text" maxlength="12" placeholder="例如：Andy王（留空同代號）"
-            onkeydown="if(event.key === 'Enter') submitRummiAuthForm()"
-            class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
-        </div>
+        <div class="text-[11px] text-slate-400 leading-relaxed">💡 顯示暱稱請至「🏢 遊戲世界大樓」帳號設定中修改。</div>
 
         <div id="rummi-auth-err" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-200 leading-relaxed"></div>
 
@@ -1492,7 +1535,7 @@
       <div id="rummi-auth-logged-sec" class="hidden space-y-3">
         <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 space-y-1">
           <div class="text-xs font-bold text-slate-200">🔐 已驗證大樓帳號：<span id="rummi-logged-id" class="text-amber-300 font-mono font-black">andy</span></div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">你的金幣、外觀框與對局收支明細皆已受 Firebase Auth 密碼保護並即時同步。</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">你的金幣、外觀框與對局收支明細皆已同步保護。如需修改暱稱，請返回「🏢 遊戲世界大樓」設定。</p>
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="closeTowerAccountModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer">關閉</button>
@@ -1672,7 +1715,9 @@
     // GLOBAL MOBILE ANTI-ZOOM, EDGE-SWIPE & BACK NAVIGATION GUARD
     // =========================================================
     let isMatchBrowserLocked = false;
-    let isGlobalHistoryArmed = false;
+    let isBootHistoryArmed = false;
+    let isUserGestureHistoryArmed = false;
+    let manualExitedFullscreen = false;
     let lastTouchTapTs = 0;
 
     function isActiveMatchLockOn() {
@@ -1684,11 +1729,26 @@
       if (vp) {
         vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
       }
-      if (isGlobalHistoryArmed) return;
+      if (isBootHistoryArmed) return;
       try {
+        window.history.replaceState({ rummiRoot: 1 }, '', window.location.href);
         window.history.pushState({ rummiGlobalGuard: 1 }, '', window.location.href);
-        isGlobalHistoryArmed = true;
+        isBootHistoryArmed = true;
       } catch (e) {}
+    }
+
+    function onUserActivationGuardAndFullscreen(e) {
+      if (!isUserGestureHistoryArmed) {
+        try {
+          window.history.pushState({ rummiUserGuard: Date.now() }, '', window.location.href);
+          isUserGestureHistoryArmed = true;
+        } catch (err) {}
+      }
+      // 進入拉密後自動強制全螢幕（除非使用者主動按下「退出全螢幕」鈕）
+      const clickedFsToggle = e?.target?.closest?.('.btn-fullscreen-toggle');
+      if (!clickedFsToggle && !manualExitedFullscreen && !isNativeFullscreen()) {
+        requestNativeFullscreenSilent();
+      }
     }
 
     function enableInGameBackGuard() {
@@ -1705,10 +1765,12 @@
       document.documentElement.classList.remove('match-locked');
     }
 
-    window.addEventListener('pointerdown', armGlobalBackGuard, { passive: true });
-    window.addEventListener('touchstart', armGlobalBackGuard, { passive: true });
+    ['click', 'touchend', 'pointerup'].forEach((evt) => {
+      window.addEventListener(evt, onUserActivationGuardAndFullscreen, { passive: true });
+    });
 
     window.addEventListener('popstate', () => {
+      isUserGestureHistoryArmed = false;
       try {
         window.history.pushState({ rummiGlobalGuard: Date.now() }, '', window.location.href);
       } catch (e) {}
@@ -1781,8 +1843,10 @@
       }, { passive: false });
     });
 
-    // 全程鎖住手機多指縮放與螢幕極邊緣側滑返回上一頁（不影響點擊與拖曳牌張）
+    // 全程鎖住手機多指縮放與螢幕左右邊緣側滑返回上一頁（28px 安全區，不影響點擊與拖曳牌張）
+    let rummiEdgeSwipeBlocked = false;
     document.addEventListener('touchstart', (e) => {
+      rummiEdgeSwipeBlocked = false;
       if (e.touches && e.touches.length > 1) {
         if (e.cancelable) e.preventDefault();
         return;
@@ -1790,18 +1854,19 @@
       if (e.touches && e.touches.length === 1) {
         const x = e.touches[0].clientX;
         const w = window.innerWidth || 0;
-        if (w > 0 && (x <= 16 || x >= w - 16)) {
+        if (w > 0 && (x <= 28 || x >= w - 28)) {
           const interactive = e.target && e.target.closest && e.target.closest('button, input, a, select, textarea, .rummi-tile, .rack-slot, [onclick]');
-          if (!interactive && e.cancelable) {
-            e.preventDefault();
+          if (!interactive) {
+            rummiEdgeSwipeBlocked = true;
+            if (e.cancelable) e.preventDefault();
           }
         }
       }
     }, { passive: false });
 
     document.addEventListener('touchmove', (e) => {
-      if (e.touches && e.touches.length > 1) {
-        if (e.cancelable) e.preventDefault();
+      if ((rummiEdgeSwipeBlocked || (e.touches && e.touches.length > 1)) && e.cancelable) {
+        e.preventDefault();
       }
     }, { passive: false });
 
@@ -1969,26 +2034,26 @@
     function syncFullscreenCutoutSafeArea() {
       const docEl = document.documentElement;
       const isAndroid = isAndroidDevice();
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || isIOSDeviceWithNotchOrIsland();
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || isAndroid || isIOS;
       const isStandaloneApp = Boolean(
         window.navigator.standalone === true ||
         window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
         window.matchMedia?.('(display-mode: standalone)')?.matches
       );
-      const shortViewport = Math.min(window.innerWidth, window.innerHeight) <= 580;
-      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || isAndroid;
-      const screenLong = Math.max(window.screen?.height || 0, window.screen?.width || 0);
-      const viewportLong = Math.max(window.innerWidth, window.innerHeight);
-      const isImmersiveFullBleed = isTouchDevice && shortViewport && screenLong > 0 && (screenLong - viewportLong) <= (isAndroid ? 56 : 24);
 
-      const fullscreenLike = isAnyFullscreenActive() || isStandaloneApp || isImmersiveFullBleed || docEl.classList.contains('force-portrait-fullscreen');
-      const compactLandscape = docEl.classList.contains('is-landscape-compact') || (window.innerWidth > window.innerHeight && shortViewport);
-      const isPortrait = !compactLandscape && (window.innerHeight >= window.innerWidth || docEl.classList.contains('force-portrait-fullscreen'));
+      const fullscreenLike = isAnyFullscreenActive() || isStandaloneApp || isTouchDevice || docEl.classList.contains('force-portrait-fullscreen');
+      const compactLandscape = docEl.classList.contains('is-landscape-compact')
+        || (window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560);
+      const isPortrait = !compactLandscape;
 
       docEl.classList.toggle('is-any-fullscreen', fullscreenLike);
       docEl.classList.toggle('is-portrait-fullscreen', Boolean(fullscreenLike && isPortrait));
       docEl.classList.toggle('is-android-cutout', Boolean(fullscreenLike && isAndroid));
+      // 只要是手機/觸控裝置處於直向（或摺疊機方螢幕），一律啟用頂部 54px 無圖示前鏡頭安全列！
+      docEl.classList.toggle('has-mobile-top-spacer', Boolean(isTouchDevice && isPortrait));
 
-      const needLandscapeCutoutGuard = Boolean(fullscreenLike && !isPortrait && (isAndroid || isTouchDevice));
+      const needLandscapeCutoutGuard = Boolean(isTouchDevice && !isPortrait);
       const side = needLandscapeCutoutGuard ? getLandscapeCutoutSide() : 'none';
       docEl.classList.toggle('is-landscape-cutout-left', side === 'left');
       docEl.classList.toggle('is-landscape-cutout-right', side === 'right');
@@ -1997,6 +2062,32 @@
       if (!docEl.hasAttribute('data-preview-cutout-lock')) {
         docEl.classList.toggle('is-tall-ios-cutout', isIOSDeviceWithNotchOrIsland());
       }
+    }
+
+    async function requestNativeFullscreenSilent() {
+      const docEl = document.documentElement;
+      docEl.classList.add('pseudo-fullscreen');
+      updateFullscreenButtons();
+      if (isNativeFullscreen()) return true;
+      try {
+        if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen({ navigationUI: 'hide' });
+          updateFullscreenButtons();
+          return true;
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+          updateFullscreenButtons();
+          return true;
+        }
+      } catch (e) {}
+      try {
+        if (window.parent && window.parent !== window && window.parent.document?.documentElement?.requestFullscreen) {
+          await window.parent.document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+          updateFullscreenButtons();
+          return true;
+        }
+      } catch (e) {}
+      return false;
     }
 
     function updateFullscreenButtons() {
@@ -2017,6 +2108,7 @@
       const currentlyActive = isAnyFullscreenActive();
 
       if (currentlyActive) {
+        manualExitedFullscreen = true;
         docEl.classList.remove('pseudo-fullscreen');
         try {
           if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
@@ -2029,6 +2121,7 @@
         return;
       }
 
+      manualExitedFullscreen = false;
       let enteredNative = false;
       try {
         if (docEl.requestFullscreen) {
@@ -2063,7 +2156,7 @@
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(evt => {
       const onFsChange = () => {
-        if (!isNativeFullscreen()) {
+        if (!isNativeFullscreen() && manualExitedFullscreen) {
           document.documentElement.classList.remove('pseudo-fullscreen');
         }
         updateFullscreenButtons();
@@ -3158,28 +3251,21 @@
       }
     }
 
-    function updatePlayerNickname(newName) {
-      const cleaned = (newName || '').trim().slice(0, 12);
-      if (!cleaned) {
-        renderLobbyHeader();
-        return;
-      }
-      deviceProfile.nickname = cleaned;
-      ArcadeWallet.syncNicknameToCloud(cleaned);
-      showToast(`暱稱已更新為「${cleaned}」`, 'success');
-      ArcadeWallet.notifyWaitingRoomProfileChanged();
+    function updatePlayerNickname() {
+      showToast('如需修改暱稱，請點「🏢 遊戲大樓」回大廳設定', 'info');
+      renderLobbyHeader();
     }
 
     function renderLobbyHeader() {
       const headerEl = document.getElementById('lobby-top-header');
-      const nickInput = document.getElementById('lobby-nickname-input');
+      const nickDisplay = document.getElementById('lobby-nickname-display');
       const avatarEl = document.getElementById('lobby-avatar');
       const devEl = document.getElementById('lobby-device-id');
       const chipsEl = document.getElementById('lobby-chips');
       const hubBtn = document.getElementById('btn-goto-arcade-hub');
 
-      if (nickInput && document.activeElement !== nickInput) {
-        nickInput.value = deviceProfile.nickname;
+      if (nickDisplay) {
+        nickDisplay.textContent = deviceProfile.nickname || '玩家';
       }
       if (avatarEl) {
         avatarEl.textContent = (deviceProfile.nickname || '玩').slice(0, 1);
@@ -5283,7 +5369,7 @@
     let masterDeckCatalog = new Map();
 
     function isCompactLandscapeViewport() {
-      return window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+      return window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560;
     }
 
     function isCompactLandscapeMode() {
@@ -9091,7 +9177,7 @@
       syncLandscapeLayoutMode();
       loadOrCreateProfile();
       renderLobbyHeader();
-      updateFullscreenButtons();
+      requestNativeFullscreenSilent();
       switchView('lobby');
 
       // 支援從「遊戲世界大樓」好友邀請或「🛗 跟隨進房」網址參數 ?join=668899 一鍵自動進房
