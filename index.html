@@ -1699,14 +1699,35 @@
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       },
 
+      getMemStore() {
+        return window.__sharedArcadeMemStore || (window.__sharedArcadeMemStore = new Map());
+      },
+
+      safeStorageGet(key) {
+        try {
+          const v = window.localStorage.getItem(key);
+          if (v !== null && v !== undefined) return v;
+        } catch (e) {}
+        const mem = this.getMemStore();
+        return mem.has(key) ? mem.get(key) : null;
+      },
+
+      safeStorageSet(key, val) {
+        const str = String(val);
+        this.getMemStore().set(key, str);
+        try {
+          window.localStorage.setItem(key, str);
+        } catch (e) {}
+      },
+
       loadDeviceMeta() {
         try {
-          const raw = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+          const raw = this.safeStorageGet(DEVICE_ID_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.deviceId) return parsed;
           }
-          const legacyRaw = localStorage.getItem(LEGACY_RUMMI_PROFILE_KEY);
+          const legacyRaw = this.safeStorageGet(LEGACY_RUMMI_PROFILE_KEY);
           if (legacyRaw) {
             const legacy = JSON.parse(legacyRaw);
             if (legacy && legacy.deviceId) {
@@ -1718,18 +1739,16 @@
       },
 
       saveDeviceMeta() {
-        try {
-          localStorage.setItem(DEVICE_ID_STORAGE_KEY, JSON.stringify({
-            deviceId: deviceProfile.deviceId,
-            muted: Boolean(deviceProfile.muted)
-          }));
-        } catch (e) {}
+        this.safeStorageSet(DEVICE_ID_STORAGE_KEY, JSON.stringify({
+          deviceId: deviceProfile.deviceId,
+          muted: Boolean(deviceProfile.muted)
+        }));
       },
 
       loadLocalMirror(playerId, fallbackName = '') {
         let saved = null;
         try {
-          const raw = localStorage.getItem(`tower_player_${playerId}`);
+          const raw = this.safeStorageGet(`tower_player_${playerId}`);
           if (raw) saved = JSON.parse(raw);
         } catch (e) { saved = null; }
 
@@ -1753,16 +1772,14 @@
       },
 
       saveLocalMirror(refreshUI = true) {
-        try {
-          localStorage.setItem(`tower_player_${deviceProfile.towerPlayerId}`, JSON.stringify({
-            nickname: deviceProfile.nickname || deviceProfile.towerPlayerId,
-            coins: deviceProfile.chips,
-            equippedFrame: deviceProfile.equippedFrame || 'frame_default',
-            ownedItems: deviceProfile.ownedItems || ['frame_default'],
-            lastClaimDate: this.lastClaimDate || '',
-            logs: this.playerLogs.slice(0, 30)
-          }));
-        } catch (e) {}
+        this.safeStorageSet(`tower_player_${deviceProfile.towerPlayerId}`, JSON.stringify({
+          nickname: deviceProfile.nickname || deviceProfile.towerPlayerId,
+          coins: deviceProfile.chips,
+          equippedFrame: deviceProfile.equippedFrame || 'frame_default',
+          ownedItems: deviceProfile.ownedItems || ['frame_default'],
+          lastClaimDate: this.lastClaimDate || '',
+          logs: this.playerLogs.slice(0, 30)
+        }));
         deviceProfile.ledger = this.playerLogs;
         if (refreshUI) renderLobbyHeader();
       },
@@ -1777,18 +1794,16 @@
           if (qHub) sessionStorage.setItem('arcade_hub_url', qHub);
           hubUrl = sessionStorage.getItem('arcade_hub_url') || DEFAULT_HUB_URL;
           queryPlayer = (params.get('player') || '').trim().toLowerCase().slice(0, 20);
-          if (queryPlayer) localStorage.setItem(TOWER_PLAYER_ID_KEY, queryPlayer);
+          if (queryPlayer) this.safeStorageSet(TOWER_PLAYER_ID_KEY, queryPlayer);
         } catch (e) {}
 
         let towerPlayerId = queryPlayer;
         if (!towerPlayerId) {
-          try {
-            towerPlayerId = (localStorage.getItem(TOWER_PLAYER_ID_KEY) || '').trim().toLowerCase().slice(0, 20);
-          } catch (e) {}
+          towerPlayerId = (this.safeStorageGet(TOWER_PLAYER_ID_KEY) || '').trim().toLowerCase().slice(0, 20);
         }
         if (!towerPlayerId) {
           towerPlayerId = `p_${devMeta.deviceId.slice(-4).toLowerCase()}`;
-          try { localStorage.setItem(TOWER_PLAYER_ID_KEY, towerPlayerId); } catch (e) {}
+          this.safeStorageSet(TOWER_PLAYER_ID_KEY, towerPlayerId);
         }
 
         deviceProfile.deviceId = devMeta.deviceId;
@@ -1934,7 +1949,7 @@
           return false;
         }
         deviceProfile.towerPlayerId = cleaned;
-        try { localStorage.setItem(TOWER_PLAYER_ID_KEY, cleaned); } catch (e) {}
+        this.safeStorageSet(TOWER_PLAYER_ID_KEY, cleaned);
         this.cloudOnline = false;
         this.loadLocalMirror(cleaned);
         renderLobbyHeader();
