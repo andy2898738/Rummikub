@@ -22,21 +22,47 @@
       --safe-right: env(safe-area-inset-right, 0px);
       --cutout-floor-top: 0px;
       --cutout-floor-bottom: 0px;
+      --cutout-floor-left: 0px;
+      --cutout-floor-right: 0px;
       --corner-safe-x: 0px;
       --effective-safe-top: max(8px, var(--cutout-floor-top), calc(var(--safe-top) + 6px));
       --effective-safe-bottom: max(8px, var(--cutout-floor-bottom), calc(var(--safe-bottom) + 4px));
+      --effective-safe-left: max(var(--cutout-floor-left), var(--safe-left));
+      --effective-safe-right: max(var(--cutout-floor-right), var(--safe-right));
     }
 
     html.is-portrait-fullscreen {
-      --cutout-floor-top: 48px;
-      --cutout-floor-bottom: 14px;
-      --corner-safe-x: 12px;
+      --cutout-floor-top: 50px;
+      --cutout-floor-bottom: 16px;
+      --corner-safe-x: 14px;
+    }
+
+    html.is-portrait-fullscreen.is-android-cutout {
+      --cutout-floor-top: 54px;
+      --cutout-floor-bottom: 18px;
+      --corner-safe-x: 16px;
     }
 
     html.is-portrait-fullscreen.is-tall-ios-cutout {
       --cutout-floor-top: 58px;
       --cutout-floor-bottom: 24px;
       --corner-safe-x: 14px;
+    }
+
+    /* 安卓與全螢幕橫向挖孔前鏡頭安全避讓（依旋轉方向保護左緣或右緣） */
+    html.is-landscape-cutout-left {
+      --cutout-floor-left: 44px;
+      --cutout-floor-right: 16px;
+    }
+
+    html.is-landscape-cutout-right {
+      --cutout-floor-left: 16px;
+      --cutout-floor-right: 44px;
+    }
+
+    html.is-landscape-cutout-both {
+      --cutout-floor-left: 40px;
+      --cutout-floor-right: 40px;
     }
 
     * {
@@ -121,21 +147,24 @@
     }
 
     html.is-portrait-fullscreen #view-lobby:not(.hidden) {
-      padding-left: max(12px, var(--corner-safe-x), var(--safe-left));
-      padding-right: max(12px, var(--corner-safe-x), var(--safe-right));
+      padding-left: max(12px, var(--corner-safe-x), var(--effective-safe-left));
+      padding-right: max(12px, var(--corner-safe-x), var(--effective-safe-right));
     }
 
-    html.is-portrait-fullscreen #game-top-header {
-      padding-left: max(8px, var(--corner-safe-x), var(--safe-left));
-      padding-right: max(8px, var(--corner-safe-x), var(--safe-right));
+    html.is-portrait-fullscreen #game-top-header,
+    html.is-portrait-fullscreen #player-rack-dock {
+      padding-left: max(8px, var(--corner-safe-x), var(--effective-safe-left));
+      padding-right: max(8px, var(--corner-safe-x), var(--effective-safe-right));
     }
 
     #gameover-modal,
-    #rules-modal {
+    #rules-modal,
+    #player-info-modal,
+    #invite-friends-modal {
       padding-top: max(16px, calc(var(--effective-safe-top) + 8px));
       padding-bottom: max(16px, calc(var(--effective-safe-bottom) + 8px));
-      padding-left: max(16px, var(--safe-left));
-      padding-right: max(16px, var(--safe-right));
+      padding-left: max(16px, var(--effective-safe-left));
+      padding-right: max(16px, var(--effective-safe-right));
     }
 
     #gameover-modal > div,
@@ -426,7 +455,7 @@
     html.is-landscape-compact #view-lobby:not(.hidden) {
       max-width: 920px;
       gap: 6px;
-      padding: max(6px, var(--safe-top)) max(12px, var(--safe-right)) max(6px, var(--safe-bottom)) max(12px, var(--safe-left));
+      padding: max(6px, var(--safe-top)) max(14px, var(--effective-safe-right)) max(6px, var(--safe-bottom)) max(14px, var(--effective-safe-left));
     }
 
     html.is-landscape-compact #lobby-top-header {
@@ -535,20 +564,35 @@
 
     html.is-landscape-compact #waiting-seats-grid {
       grid-column: 1;
-      grid-row: 2;
-      gap: 6px;
+      grid-row: 2 / 4;
+      gap: 5px;
+      min-height: 0;
+      overflow-y: auto;
+      align-content: start;
     }
 
     html.is-landscape-compact #waiting-seats-grid > div {
-      padding: 6px 8px;
+      padding: 5px 9px;
       border-radius: 12px;
     }
 
-    html.is-landscape-compact #waiting-host-controls:not(.hidden) {
-      grid-column: 1;
+    html.is-landscape-compact #waiting-chat-box {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 6px 9px;
+      border-radius: 14px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    html.is-landscape-compact #waiting-action-footer {
+      grid-column: 2;
       grid-row: 3;
-      padding-top: 4px;
       align-self: end;
+    }
+
+    html.is-landscape-compact #waiting-host-controls:not(.hidden) {
+      padding-top: 4px;
     }
 
     html.is-landscape-compact #waiting-host-controls > * {
@@ -557,35 +601,126 @@
 
     html.is-landscape-compact #waiting-host-controls > :first-child {
       margin-top: 0 !important;
-      padding: 5px 8px;
+      padding: 4px 8px;
     }
 
     html.is-landscape-compact #btn-host-start-online {
-      padding-top: 7px;
-      padding-bottom: 7px;
+      padding-top: 6px;
+      padding-bottom: 6px;
       font-size: 12px;
     }
 
     html.is-landscape-compact #online-turn-seconds,
     html.is-landscape-compact #online-entry-fee {
-      padding-top: 6px;
-      padding-bottom: 6px;
+      padding-top: 5px;
+      padding-bottom: 5px;
     }
 
     html.is-landscape-compact #waiting-guest-banner:not(.hidden) {
-      grid-column: 1;
-      grid-row: 3;
-      padding: 6px 8px;
-      font-size: 11px;
-      align-self: end;
+      padding: 5px 8px;
+      font-size: 10.5px;
     }
 
-    html.is-landscape-compact #waiting-chat-box {
-      grid-column: 2;
-      grid-row: 2 / 4;
-      padding: 7px 9px;
-      border-radius: 14px;
-      height: 100%;
+    /* =========================================================
+       REAL-WORLD DAY MODE THEME (06:00 ~ 18:00 自動日間明亮主題)
+    ========================================================= */
+    html.day-mode,
+    html.day-mode body {
+      background-color: #dbeafe;
+      background-image:
+        radial-gradient(circle at 16% 12%, rgba(250, 204, 21, 0.26), transparent 42%),
+        radial-gradient(circle at 84% 22%, rgba(56, 189, 248, 0.28), transparent 48%),
+        linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #dbeafe 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%;
+      color: #0f172a;
+    }
+
+    html.day-mode .fixed.inset-0[class*="bg-slate-950"] {
+      background-color: rgba(15, 23, 42, 0.48) !important;
+    }
+
+    html.day-mode header[class*="bg-slate-950"],
+    html.day-mode [class*="bg-slate-900"]:not(.fixed),
+    html.day-mode .modern-dock,
+    html.day-mode #game-toolbar-row,
+    html.day-mode #game-players-bar,
+    html.day-mode #game-controls-panel {
+      background: rgba(255, 255, 255, 0.9) !important;
+      border-color: rgba(148, 163, 184, 0.48) !important;
+      color: #0f172a;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    html.day-mode [class*="bg-slate-800"],
+    html.day-mode #ingame-chat-messages,
+    html.day-mode .dock-row-lane {
+      background-color: rgba(241, 245, 249, 0.94) !important;
+      border-color: rgba(148, 163, 184, 0.52) !important;
+      color: #0f172a;
+    }
+
+    html.day-mode .rack-slot {
+      background: rgba(226, 232, 240, 0.72) !important;
+      border-color: rgba(148, 163, 184, 0.48) !important;
+    }
+
+    html.day-mode #table-board-scroll {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.65) 0%, rgba(219, 234, 254, 0.78) 100%);
+    }
+
+    html.day-mode .rummi-tile {
+      border-color: #cbd5e1;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16), inset 0 1px 0 #ffffff;
+    }
+
+    html.day-mode .player-status-row.bg-indigo-950\/95 {
+      background: rgba(224, 242, 254, 0.96) !important;
+      border-color: #0284c7 !important;
+    }
+
+    html.day-mode .text-white:not([class*="from-"]):not(.bg-indigo-600):not(.bg-rose-600) {
+      color: #0f172a !important;
+    }
+
+    html.day-mode [class*="from-"].text-white,
+    html.day-mode .bg-indigo-600.text-white,
+    html.day-mode [class*="from-"] .text-white {
+      color: #ffffff !important;
+    }
+
+    html.day-mode .text-slate-100,
+    html.day-mode .text-slate-200,
+    html.day-mode .text-slate-300 {
+      color: #1e293b !important;
+    }
+
+    html.day-mode .text-slate-400,
+    html.day-mode .text-slate-500 {
+      color: #475569 !important;
+    }
+
+    html.day-mode .text-cyan-200,
+    html.day-mode .text-cyan-300 {
+      color: #0369a1 !important;
+    }
+
+    html.day-mode .text-amber-200,
+    html.day-mode .text-amber-300 {
+      color: #b45309 !important;
+    }
+
+    html.day-mode .text-emerald-300 {
+      color: #047857 !important;
+    }
+
+    html.day-mode .text-rose-200,
+    html.day-mode .text-rose-300,
+    html.day-mode .text-rose-400 {
+      color: #be123c !important;
+    }
+
+    html.day-mode .text-indigo-300 {
+      color: #4338ca !important;
     }
 
     html.is-landscape-compact #lobby-footer-bar {
@@ -650,7 +785,7 @@
       max-width: none;
       width: 100%;
       display: grid;
-      grid-template-columns: calc(114px + var(--safe-left)) minmax(0, 1fr) calc(194px + var(--safe-right));
+      grid-template-columns: calc(112px + var(--effective-safe-left)) minmax(0, 1fr) calc(192px + var(--effective-safe-right));
       grid-template-rows: auto auto minmax(0, 1fr) auto;
     }
 
@@ -665,7 +800,7 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border-right: 1px solid rgba(30, 41, 59, 0.95);
-      padding: max(6px, var(--safe-top)) 6px max(6px, var(--safe-bottom)) max(6px, var(--safe-left));
+      padding: max(6px, var(--safe-top)) 6px max(6px, var(--safe-bottom)) max(8px, var(--effective-safe-left));
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       align-content: start;
@@ -715,7 +850,7 @@
       -webkit-backdrop-filter: blur(16px);
       border-left: 1px solid rgba(30, 41, 59, 0.95);
       border-bottom: 1px solid rgba(30, 41, 59, 0.85);
-      padding: max(5px, var(--safe-top)) max(7px, var(--safe-right)) 5px 7px;
+      padding: max(5px, var(--safe-top)) max(8px, var(--effective-safe-right)) 5px 7px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -806,7 +941,7 @@
       grid-row: 3 / 5;
       border-top: none;
       border-left: 1px solid rgba(30, 41, 59, 0.95);
-      padding: 5px max(7px, var(--safe-right)) max(5px, var(--safe-bottom)) 7px;
+      padding: 5px max(8px, var(--effective-safe-right)) max(5px, var(--safe-bottom)) 7px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -907,9 +1042,9 @@
     html.is-landscape-compact #ingame-chat-panel:not(.hidden) {
       top: max(10px, var(--safe-top));
       bottom: max(10px, var(--safe-bottom));
-      left: calc(120px + var(--safe-left));
+      left: calc(118px + var(--effective-safe-left));
       right: auto;
-      width: min(430px, calc(100vw - 136px - var(--safe-left) - var(--safe-right)));
+      width: min(430px, calc(100vw - 136px - var(--effective-safe-left) - var(--effective-safe-right)));
       max-width: none;
       max-height: calc(100dvh - 20px);
       display: flex;
@@ -1111,8 +1246,9 @@
           </div>
         </div>
 
-        <div id="waiting-seats-grid" class="grid grid-cols-2 gap-2 shrink-0"></div>
+        <div id="waiting-seats-grid" class="grid grid-cols-1 gap-1.5 shrink-0"></div>
 
+        <div id="waiting-action-footer" class="space-y-1.5 shrink-0">
         <div id="waiting-host-controls" class="hidden space-y-2 pt-2 border-t border-slate-800 shrink-0">
           <div class="flex items-center justify-between gap-2 bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2">
             <label for="online-include-bots" class="text-[11px] font-bold text-slate-200 cursor-pointer">
@@ -1138,9 +1274,10 @@
           </div>
         </div>
 
-        <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 cursor-pointer transition">✋ 準備</button>
-        <div id="waiting-guest-banner" class="hidden text-center py-2 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-cyan-300 shrink-0">
-          ⏳ 已穩定連線，等待房主開始對戰...（本局底注 50 🪙）
+        <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 cursor-pointer transition">✋ 準備</button>
+        <div id="waiting-guest-banner" class="hidden text-center py-1.5 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-cyan-300 shrink-0">
+          ⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 50 🪙）
+        </div>
         </div>
 
         <div id="waiting-chat-box" class="flex-1 min-h-0 flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2.5 gap-1.5">
@@ -1754,17 +1891,56 @@
       });
     }
 
+    function isRealWorldDaytime() {
+      const h = Number.isFinite(window.__overrideHour) ? Number(window.__overrideHour) : new Date().getHours();
+      return h >= 6 && h < 18;
+    }
+
+    function syncRealWorldDayNight() {
+      const isDay = isRealWorldDaytime();
+      document.documentElement.classList.toggle('day-mode', isDay);
+      if (document.body) document.body.classList.toggle('day-mode', isDay);
+      let metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (!metaTheme) {
+        metaTheme = document.createElement('meta');
+        metaTheme.setAttribute('name', 'theme-color');
+        document.head?.appendChild(metaTheme);
+      }
+      metaTheme.setAttribute('content', isDay ? '#bae6fd' : '#090d16');
+      return isDay;
+    }
+    window.syncRealWorldDayNight = syncRealWorldDayNight;
+
+    function isParentDocumentFullscreen() {
+      try {
+        if (window.parent && window.parent !== window && window.parent.document) {
+          const pd = window.parent.document;
+          return Boolean(pd.fullscreenElement || pd.webkitFullscreenElement || pd.mozFullScreenElement || pd.msFullscreenElement);
+        }
+      } catch (e) {}
+      return false;
+    }
+
     function isNativeFullscreen() {
       return Boolean(
         document.fullscreenElement ||
         document.webkitFullscreenElement ||
         document.mozFullScreenElement ||
-        document.msFullscreenElement
+        document.msFullscreenElement ||
+        isParentDocumentFullscreen()
       );
     }
 
     function isAnyFullscreenActive() {
       return isNativeFullscreen() || document.documentElement.classList.contains('pseudo-fullscreen');
+    }
+
+    function isAndroidDevice() {
+      const ua = navigator.userAgent || '';
+      const uaPlat = navigator.userAgentData?.platform || '';
+      const navPlat = navigator.platform || '';
+      const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      return /Android/i.test(ua) || /Android/i.test(uaPlat) || (/Linux/i.test(navPlat) && hasTouch);
     }
 
     function isIOSDeviceWithNotchOrIsland() {
@@ -1776,25 +1952,48 @@
       return (longSide / shortSide) >= 1.9;
     }
 
+    function getLandscapeCutoutSide() {
+      try {
+        const oriType = window.screen?.orientation?.type || '';
+        if (oriType === 'landscape-primary') return 'left';
+        if (oriType === 'landscape-secondary') return 'right';
+        const ang = typeof window.orientation === 'number'
+          ? window.orientation
+          : (typeof window.screen?.orientation?.angle === 'number' ? window.screen.orientation.angle : null);
+        if (ang === 90) return 'left';
+        if (ang === -90 || ang === 270) return 'right';
+      } catch (e) {}
+      return 'both';
+    }
+
     function syncFullscreenCutoutSafeArea() {
       const docEl = document.documentElement;
+      const isAndroid = isAndroidDevice();
       const isStandaloneApp = Boolean(
         window.navigator.standalone === true ||
         window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
         window.matchMedia?.('(display-mode: standalone)')?.matches
       );
-      const shortViewport = Math.min(window.innerWidth, window.innerHeight) <= 560;
-      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const shortViewport = Math.min(window.innerWidth, window.innerHeight) <= 580;
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || isAndroid;
       const screenLong = Math.max(window.screen?.height || 0, window.screen?.width || 0);
       const viewportLong = Math.max(window.innerWidth, window.innerHeight);
-      const isImmersiveFullBleed = isTouchDevice && shortViewport && screenLong > 0 && (screenLong - viewportLong) <= 24;
+      const isImmersiveFullBleed = isTouchDevice && shortViewport && screenLong > 0 && (screenLong - viewportLong) <= (isAndroid ? 56 : 24);
 
       const fullscreenLike = isAnyFullscreenActive() || isStandaloneApp || isImmersiveFullBleed || docEl.classList.contains('force-portrait-fullscreen');
-      const compactLandscape = docEl.classList.contains('is-landscape-compact');
+      const compactLandscape = docEl.classList.contains('is-landscape-compact') || (window.innerWidth > window.innerHeight && shortViewport);
       const isPortrait = !compactLandscape && (window.innerHeight >= window.innerWidth || docEl.classList.contains('force-portrait-fullscreen'));
 
       docEl.classList.toggle('is-any-fullscreen', fullscreenLike);
       docEl.classList.toggle('is-portrait-fullscreen', Boolean(fullscreenLike && isPortrait));
+      docEl.classList.toggle('is-android-cutout', Boolean(fullscreenLike && isAndroid));
+
+      const needLandscapeCutoutGuard = Boolean(fullscreenLike && !isPortrait && (isAndroid || isTouchDevice));
+      const side = needLandscapeCutoutGuard ? getLandscapeCutoutSide() : 'none';
+      docEl.classList.toggle('is-landscape-cutout-left', side === 'left');
+      docEl.classList.toggle('is-landscape-cutout-right', side === 'right');
+      docEl.classList.toggle('is-landscape-cutout-both', side === 'both');
+
       if (!docEl.hasAttribute('data-preview-cutout-lock')) {
         docEl.classList.toggle('is-tall-ios-cutout', isIOSDeviceWithNotchOrIsland());
       }
@@ -1820,9 +2019,9 @@
       if (currentlyActive) {
         docEl.classList.remove('pseudo-fullscreen');
         try {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-          else if (document.msExitFullscreen) document.msExitFullscreen();
+          if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+          else if (isParentDocumentFullscreen() && window.parent?.document?.exitFullscreen) await window.parent.document.exitFullscreen();
         } catch (e) {}
         updateFullscreenButtons();
         if (typeof scheduleTableBoardScaleAdjust === 'function') scheduleTableBoardScaleAdjust();
@@ -1863,14 +2062,28 @@
     }
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(evt => {
-      document.addEventListener(evt, () => {
+      const onFsChange = () => {
         if (!isNativeFullscreen()) {
           document.documentElement.classList.remove('pseudo-fullscreen');
         }
         updateFullscreenButtons();
         if (typeof scheduleTableBoardScaleAdjust === 'function') scheduleTableBoardScaleAdjust();
-      });
+      };
+      document.addEventListener(evt, onFsChange);
+      try {
+        if (window.parent && window.parent !== window && window.parent.document) {
+          window.parent.document.addEventListener(evt, onFsChange);
+        }
+      } catch (e) {}
     });
+    try {
+      window.screen?.orientation?.addEventListener?.('change', () => {
+        setTimeout(() => {
+          syncFullscreenCutoutSafeArea();
+          if (typeof scheduleTableBoardScaleAdjust === 'function') scheduleTableBoardScaleAdjust();
+        }, 60);
+      });
+    } catch (e) {}
 
     function generateRandomDeviceId() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -4666,10 +4879,12 @@
       ArcadeWallet.renderInviteBanner();
     }
 
+    const BOT_FIXED_CHIPS = 999;
+
     const persistentBotPool = [
-      { deviceId: 'BOT_1', name: '🤖 AI_凱文', chips: 680, isBot: true, persona: 'run_master' },
-      { deviceId: 'BOT_2', name: '🤖 AI_艾莉絲', chips: 920, isBot: true, persona: 'set_master' },
-      { deviceId: 'BOT_3', name: '🤖 AI_馬可仕', chips: 810, isBot: true, persona: 'balanced_pro' }
+      { deviceId: 'BOT_1', name: '🤖 AI_凱文', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'run_master' },
+      { deviceId: 'BOT_2', name: '🤖 AI_艾莉絲', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'set_master' },
+      { deviceId: 'BOT_3', name: '🤖 AI_馬可仕', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'balanced_pro' }
     ];
 
     function buildWaitingRoomRoster() {
@@ -4696,10 +4911,9 @@
         while (roster.length < 4 && bIdx < persistentBotPool.length) {
           const spec = persistentBotPool[bIdx++];
           if (!roster.some(r => r.deviceId === spec.deviceId)) {
-            const existingBot = onlineState.players.find(pl => pl.deviceId === spec.deviceId);
             roster.push({
               ...spec,
-              chips: existingBot ? existingBot.chips : spec.chips,
+              chips: BOT_FIXED_CHIPS,
               isHost: false,
               connected: true
             });
@@ -4748,9 +4962,11 @@
       for (let i = 0; i < 4; i++) {
         const p = roster[i];
         if (p) {
-          const displayChips = p.deviceId === deviceProfile.deviceId
-            ? deviceProfile.chips
-            : (Number.isFinite(Number(p.chips)) ? Number(p.chips) : 500);
+          const displayChips = p.isBot
+            ? BOT_FIXED_CHIPS
+            : (p.deviceId === deviceProfile.deviceId
+              ? deviceProfile.chips
+              : (Number.isFinite(Number(p.chips)) ? Number(p.chips) : 500));
           const frameKey = p.deviceId === deviceProfile.deviceId
             ? (deviceProfile.equippedFrame || 'frame_default')
             : (p.equippedFrame || 'frame_default');
@@ -4759,15 +4975,18 @@
             : frameKey === 'frame_neon'
               ? 'avatar-frame-neon'
               : '';
-          const readyTag = (!p.isBot && !p.isHost)
-            ? (p.ready ? ' · ✅已準備' : ' · ⏳未準備')
-            : '';
+          const readyTag = p.isBot
+            ? ' · ✅已準備'
+            : (p.isHost ? ' · 👑房主' : (p.ready ? ' · ✅已準備' : ' · ⏳未準備'));
           const statusDot = p.isBot
-            ? '<span class="text-[10px] text-indigo-300 font-bold">🤖 陪打 · ✅</span>'
+            ? `<span class="text-[11px] text-indigo-300 font-bold">🤖 AI 陪打${readyTag}</span>`
             : p.connected === false
-              ? '<span class="text-[10px] text-amber-300 font-bold">🟡 重連中</span>'
-              : `<span class="text-[10px] text-emerald-300 font-bold">🟢 在線${readyTag}</span>`;
+              ? '<span class="text-[11px] text-amber-300 font-bold">🟡 重連中</span>'
+              : `<span class="text-[11px] text-emerald-300 font-bold">🟢 在線${readyTag}</span>`;
           const isMeSeat = p.deviceId === deviceProfile.deviceId;
+          const accTag = p.isBot
+            ? '每局照付底注'
+            : (p.accountId ? `代號 ${escapeHtml(p.accountId)}` : '訪客玩家');
           const seatClickAttr = isMeSeat
             ? ''
             : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="點擊查看玩家資訊"`;
@@ -4775,26 +4994,27 @@
             ? 'border-cyan-400/60'
             : 'border-slate-700/80 hover:border-cyan-400/70 hover:bg-slate-800 cursor-pointer transition';
           seatsHtml.push(`
-            <div ${seatClickAttr} data-seat-device-id="${escapeHtml(p.deviceId)}" class="bg-slate-800/90 border ${seatInteractiveCls} rounded-2xl p-2.5 flex items-center gap-2">
+            <div ${seatClickAttr} data-seat-device-id="${escapeHtml(p.deviceId)}" class="waiting-seat-row bg-slate-800/90 border ${seatInteractiveCls} rounded-xl px-3 py-1.5 flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-cyan-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-xs flex items-center justify-center shrink-0">
                 ${(p.name || '玩').replace('🤖 ', '').slice(0, 1)}
               </div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-1">
-                  <div class="text-xs font-black text-white truncate">${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}</div>
-                  ${isMeSeat ? '<span class="text-[10px] text-cyan-300/80 font-bold shrink-0">你</span>' : '<span class="text-[10px] text-slate-400 shrink-0">👤資訊</span>'}
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="seat-line-1 flex items-center justify-between gap-2">
+                  <div class="text-xs sm:text-[13px] font-black text-white truncate">${i + 1}. ${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}${isMeSeat ? ' <span class="text-[10px] text-cyan-300 font-bold">(你)</span>' : ''}</div>
+                  <span class="text-xs ${(!p.isBot && displayChips < fee) ? 'text-rose-300 font-black' : 'text-amber-300 font-bold'} tabular-nums shrink-0">${(!p.isBot && displayChips < fee) ? '⚠️ ' : ''}🪙${displayChips.toLocaleString()}</span>
                 </div>
-                <div class="flex items-center justify-between gap-1 mt-0.5">
+                <div class="seat-line-2 flex items-center justify-between gap-2">
                   ${statusDot}
-                  <span class="text-[10px] ${(!p.isBot && displayChips < fee) ? 'text-rose-300 font-bold' : 'text-amber-300/90'} tabular-nums">${(!p.isBot && displayChips < fee) ? '⚠️ ' : ''}🪙${displayChips.toLocaleString()}</span>
+                  <span class="text-[10px] text-slate-400 shrink-0">${accTag}${isMeSeat ? '' : ' · 👤資訊'}</span>
                 </div>
               </div>
             </div>
           `);
         } else {
           seatsHtml.push(`
-            <div class="bg-slate-900/50 border border-dashed border-slate-700/70 rounded-2xl p-2.5 flex items-center justify-center text-[11px] text-slate-500 font-semibold">
-              空席位（等待加入）
+            <div class="waiting-seat-row bg-slate-900/50 border border-dashed border-slate-700/70 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+              <span>${i + 1}. 空席位</span>
+              <span>等待玩家加入...</span>
             </div>
           `);
         }
@@ -6655,7 +6875,7 @@
           return {
             id: p.id,
             name: p.name,
-            chips: Number.isFinite(Number(p.chips)) ? Number(p.chips) : 500,
+            chips: p.isBot ? BOT_FIXED_CHIPS : (Number.isFinite(Number(p.chips)) ? Number(p.chips) : 500),
             isBot: Boolean(p.isBot),
             aiTakeover: Boolean(p.aiTakeover),
             persona: p.persona || 'balanced_pro',
@@ -6834,10 +7054,10 @@
         return;
       }
       roster.forEach(r => {
-        if (r.isBot && (Number(r.chips) || 0) < entryFee) {
-          r.chips = 800;
+        if (r.isBot) {
+          r.chips = BOT_FIXED_CHIPS;
           const spec = persistentBotPool.find(b => b.deviceId === r.deviceId);
-          if (spec) spec.chips = 800;
+          if (spec) spec.chips = BOT_FIXED_CHIPS;
         }
       });
 
@@ -6852,13 +7072,16 @@
       const players = roster.map(r => {
         const hand = deck.splice(0, 14);
         const rawChips = Number.isFinite(Number(r.chips)) ? Number(r.chips) : 500;
-        const startChips = r.deviceId === deviceProfile.deviceId
-          ? deviceProfile.chips
-          : Math.max(0, rawChips - entryFee);
+        // AI 陪打照常支付每場底注投入總彩池，但顯示金幣永遠維持 999
+        const startChips = r.isBot
+          ? BOT_FIXED_CHIPS
+          : (r.deviceId === deviceProfile.deviceId
+            ? deviceProfile.chips
+            : Math.max(0, rawChips - entryFee));
         const roomPl = onlineState.players.find(pl => pl.deviceId === r.deviceId);
         if (roomPl) roomPl.chips = startChips;
         const botSpec = persistentBotPool.find(b => b.deviceId === r.deviceId);
-        if (botSpec) botSpec.chips = startChips;
+        if (botSpec) botSpec.chips = BOT_FIXED_CHIPS;
 
         return {
           id: r.deviceId,
@@ -7600,15 +7823,17 @@
         if (onlineState.isHost) {
           scored.forEach((sp, idx) => {
             const prize = rewards[idx] ?? rewards[rewards.length - 1];
-            const updatedChips = sp.id === deviceProfile.deviceId
-              ? deviceProfile.chips
-              : (Number(sp.chips) || 0) + prize;
+            const updatedChips = sp.isBot
+              ? BOT_FIXED_CHIPS
+              : (sp.id === deviceProfile.deviceId
+                ? deviceProfile.chips
+                : (Number(sp.chips) || 0) + prize);
             const gp = gameState.players.find(pl => pl.id === sp.id);
             if (gp) gp.chips = updatedChips;
             const roomPl = onlineState.players.find(pl => pl.deviceId === sp.id);
             if (roomPl) roomPl.chips = updatedChips;
             const botSpec = persistentBotPool.find(b => b.deviceId === sp.id);
-            if (botSpec) botSpec.chips = updatedChips;
+            if (botSpec) botSpec.chips = BOT_FIXED_CHIPS;
           });
           broadcastRoomState();
         } else {
@@ -8860,6 +9085,8 @@
     }
 
     function initApp() {
+      syncRealWorldDayNight();
+      setInterval(syncRealWorldDayNight, 30000);
       armGlobalBackGuard();
       syncLandscapeLayoutMode();
       loadOrCreateProfile();
@@ -8899,6 +9126,8 @@
       });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
+          syncRealWorldDayNight();
+          syncFullscreenCutoutSafeArea();
           handleAppResumeReconnect();
           ArcadeWallet.syncPresence();
         }
