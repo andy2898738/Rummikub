@@ -1250,30 +1250,72 @@
     </div>
   </div>
 
-  <!-- MODAL: GAME TOWER ACCOUNT SWITCHER -->
+  <!-- MODAL: GAME TOWER ACCOUNT AUTHENTICATION -->
   <div id="tower-account-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-amber-300">🏢 切換「遊戲世界大樓」帳號</h3>
+        <h3 id="rummi-auth-title" class="text-base font-black text-amber-300">🔐 遊戲世界大樓帳號登入</h3>
         <button type="button" onclick="closeTowerAccountModal()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
-      <p class="text-xs text-slate-300 leading-relaxed">輸入你在《遊戲世界大樓》的玩家代號（如 <code class="text-cyan-300">andy</code>），即可即時同步雲端金幣、名牌框與收支明細：</p>
-      <input id="tower-account-input" type="text" maxlength="20" placeholder="例如：andy"
-        onkeydown="if(event.key === 'Enter') confirmTowerAccountSwitch()"
-        class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
-      <div class="flex gap-2">
-        <button type="button" onclick="closeTowerAccountModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 cursor-pointer">取消</button>
-        <button type="button" onclick="confirmTowerAccountSwitch()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs cursor-pointer">確認綁定同步</button>
+
+      <!-- 未登入：登入 / 註冊 -->
+      <div id="rummi-auth-guest-sec" class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+          <button type="button" id="rummi-tab-login" onclick="setRummiAuthTab('login')" class="py-1.5 rounded-lg text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer transition">🔑 登入帳號</button>
+          <button type="button" id="rummi-tab-register" onclick="setRummiAuthTab('register')" class="py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-white cursor-pointer transition">✨ 註冊新帳號</button>
+        </div>
+
+        <div class="space-y-1">
+          <label for="rummi-auth-id" class="block text-[11px] font-bold text-slate-300">帳號代號（2～20 碼小寫英數，如 andy）</label>
+          <input id="rummi-auth-id" type="text" maxlength="20" autocomplete="username" placeholder="例如：andy"
+            onkeydown="if(event.key === 'Enter') submitRummiAuthForm()"
+            class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="rummi-auth-pwd" class="block text-[11px] font-bold text-slate-300">登入密碼（至少 6 個字元）</label>
+          <input id="rummi-auth-pwd" type="password" autocomplete="current-password" placeholder="請輸入至少 6 碼密碼"
+            onkeydown="if(event.key === 'Enter') submitRummiAuthForm()"
+            class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
+        </div>
+
+        <div id="rummi-auth-nick-wrap" class="hidden space-y-1">
+          <label for="rummi-auth-nick" class="block text-[11px] font-bold text-slate-300">遊戲顯示暱稱（選填，可輸入中文）</label>
+          <input id="rummi-auth-nick" type="text" maxlength="12" placeholder="例如：Andy王（留空同代號）"
+            onkeydown="if(event.key === 'Enter') submitRummiAuthForm()"
+            class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
+        </div>
+
+        <div id="rummi-auth-err" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-200 leading-relaxed"></div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeTowerAccountModal()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 cursor-pointer">訪客繼續</button>
+          <button type="button" id="rummi-auth-submit" onclick="submitRummiAuthForm()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs cursor-pointer">🔐 登入並同步雲端</button>
+        </div>
+      </div>
+
+      <!-- 已登入：顯示帳號與登出 -->
+      <div id="rummi-auth-logged-sec" class="hidden space-y-3">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 space-y-1">
+          <div class="text-xs font-bold text-slate-200">🔐 已驗證大樓帳號：<span id="rummi-logged-id" class="text-amber-300 font-mono font-black">andy</span></div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">你的金幣、外觀框與對局收支明細皆已受 Firebase Auth 密碼保護並即時同步。</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeTowerAccountModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer">關閉</button>
+          <button type="button" onclick="logoutRummiTowerAccount()" class="flex-1 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-black text-xs cursor-pointer">🚪 登出帳號</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================
-    // 1. PROFILE, GAME TOWER CLOUD COINS & PEER CONFIG
+    // 1. PROFILE, GAME TOWER FIREBASE AUTH + COINS & PEER CONFIG
     // =========================================================
     const DEFAULT_HUB_URL = 'https://andy2898738.github.io/playground/';
-    const TOWER_PLAYER_ID_KEY = 'gameTower_playerId';
+    const TOWER_AUTH_DOMAIN = 'tower.arcade';
+    const MOCK_ACCOUNTS_KEY = 'tower_mock_accounts_v1';
+    const MOCK_SESSION_KEY = 'tower_mock_session_v1';
     const DEVICE_ID_STORAGE_KEY = 'rummikub_device_id_v1';
     const LEGACY_RUMMI_PROFILE_KEY = 'rummikub_online_pure_v4';
     const TOWER_FIREBASE_CONFIG = {
@@ -1682,7 +1724,12 @@
     const ArcadeWallet = {
       db: null,
       fsMod: null,
+      authInst: null,
+      authMod: null,
       unsubscribe: null,
+      isAuthenticated: false,
+      authTabMode: 'login',
+      pendingRegisterNickname: '',
       cloudOnline: false,
       cloudFailed: false,
       pendingCloudWrites: 0,
@@ -1692,6 +1739,24 @@
       normalizeEntryFee(val) {
         const n = Number(val);
         return ENTRY_FEE_TIERS.includes(n) ? n : MIN_ENTRY_FEE;
+      },
+
+      normalizeAccountId(raw) {
+        return (raw || '').trim().toLowerCase();
+      },
+
+      isValidAccountId(id) {
+        return /^[a-z0-9][a-z0-9_-]{1,19}$/.test(id);
+      },
+
+      accountIdToEmail(id) {
+        return `${this.normalizeAccountId(id)}@${TOWER_AUTH_DOMAIN}`;
+      },
+
+      emailToAccountId(email) {
+        if (!email || typeof email !== 'string') return '';
+        const at = email.indexOf('@');
+        return at > 0 ? email.slice(0, at).toLowerCase() : email.toLowerCase();
       },
 
       nowTime() {
@@ -1720,6 +1785,21 @@
         } catch (e) {}
       },
 
+      getGuestId() {
+        let gid = this.safeStorageGet('tower_guest_id');
+        if (!gid) {
+          gid = `guest_${(deviceProfile.deviceId || generateRandomDeviceId()).slice(-4).toLowerCase()}`;
+          this.safeStorageSet('tower_guest_id', gid);
+        }
+        return gid;
+      },
+
+      activeMirrorKey() {
+        return this.isAuthenticated && deviceProfile.towerPlayerId
+          ? `tower_player_${deviceProfile.towerPlayerId}`
+          : `tower_guest_wallet_${this.getGuestId()}`;
+      },
+
       loadDeviceMeta() {
         try {
           const raw = this.safeStorageGet(DEVICE_ID_STORAGE_KEY);
@@ -1745,35 +1825,39 @@
         }));
       },
 
-      loadLocalMirror(playerId, fallbackName = '') {
+      loadLocalMirror(fallbackName = '') {
         let saved = null;
         try {
-          const raw = this.safeStorageGet(`tower_player_${playerId}`);
+          const raw = this.safeStorageGet(this.activeMirrorKey());
           if (raw) saved = JSON.parse(raw);
         } catch (e) { saved = null; }
 
+        const defaultName = this.isAuthenticated
+          ? (this.pendingRegisterNickname || deviceProfile.towerPlayerId || '玩家')
+          : (fallbackName || `訪客_${deviceProfile.deviceId.slice(-4)}`);
+
         if (saved && typeof saved === 'object') {
           deviceProfile.chips = Number.isFinite(Number(saved.coins)) ? Math.max(0, Math.round(Number(saved.coins))) : 500;
-          deviceProfile.nickname = ((saved.nickname || '').trim() || fallbackName || playerId).slice(0, 12);
+          deviceProfile.nickname = ((saved.nickname || '').trim() || defaultName).slice(0, 12);
           deviceProfile.equippedFrame = saved.equippedFrame || 'frame_default';
           deviceProfile.ownedItems = Array.isArray(saved.ownedItems) ? saved.ownedItems : ['frame_default'];
           this.lastClaimDate = saved.lastClaimDate || '';
           this.playerLogs = Array.isArray(saved.logs) ? saved.logs.slice(0, 30) : [];
         } else {
           deviceProfile.chips = 500;
-          deviceProfile.nickname = (fallbackName || playerId).slice(0, 12);
+          deviceProfile.nickname = defaultName.slice(0, 12);
           deviceProfile.equippedFrame = 'frame_default';
           deviceProfile.ownedItems = ['frame_default'];
           this.lastClaimDate = '';
-          this.playerLogs = [{ floor: '2F', reason: '新玩家初始金幣', delta: 500, time: this.nowTime() }];
+          this.playerLogs = [{ floor: '2F', reason: this.isAuthenticated ? '新帳號初始金幣' : '訪客試玩初始金幣', delta: 500, time: this.nowTime() }];
           this.saveLocalMirror(false);
         }
         deviceProfile.ledger = this.playerLogs;
       },
 
       saveLocalMirror(refreshUI = true) {
-        this.safeStorageSet(`tower_player_${deviceProfile.towerPlayerId}`, JSON.stringify({
-          nickname: deviceProfile.nickname || deviceProfile.towerPlayerId,
+        this.safeStorageSet(this.activeMirrorKey(), JSON.stringify({
+          nickname: deviceProfile.nickname || deviceProfile.towerPlayerId || '訪客玩家',
           coins: deviceProfile.chips,
           equippedFrame: deviceProfile.equippedFrame || 'frame_default',
           ownedItems: deviceProfile.ownedItems || ['frame_default'],
@@ -1784,35 +1868,50 @@
         if (refreshUI) renderLobbyHeader();
       },
 
+      getMockAccounts() {
+        try {
+          const raw = this.safeStorageGet(MOCK_ACCOUNTS_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        const seed = { andy: { pwd: '123456', nickname: 'andy' } };
+        this.safeStorageSet(MOCK_ACCOUNTS_KEY, JSON.stringify(seed));
+        return seed;
+      },
+
       load() {
         const devMeta = this.loadDeviceMeta();
         let hubUrl = DEFAULT_HUB_URL;
-        let queryPlayer = '';
         try {
           const params = new URLSearchParams(window.location.search);
           const qHub = (params.get('hub') || '').trim();
           if (qHub) sessionStorage.setItem('arcade_hub_url', qHub);
           hubUrl = sessionStorage.getItem('arcade_hub_url') || DEFAULT_HUB_URL;
-          queryPlayer = (params.get('player') || '').trim().toLowerCase().slice(0, 20);
-          if (queryPlayer) this.safeStorageSet(TOWER_PLAYER_ID_KEY, queryPlayer);
         } catch (e) {}
-
-        let towerPlayerId = queryPlayer;
-        if (!towerPlayerId) {
-          towerPlayerId = (this.safeStorageGet(TOWER_PLAYER_ID_KEY) || '').trim().toLowerCase().slice(0, 20);
-        }
-        if (!towerPlayerId) {
-          towerPlayerId = `p_${devMeta.deviceId.slice(-4).toLowerCase()}`;
-          this.safeStorageSet(TOWER_PLAYER_ID_KEY, towerPlayerId);
-        }
 
         deviceProfile.deviceId = devMeta.deviceId;
         deviceProfile.muted = Boolean(devMeta.muted);
         deviceProfile.hubUrl = hubUrl;
-        deviceProfile.towerPlayerId = towerPlayerId;
-
         this.saveDeviceMeta();
-        this.loadLocalMirror(towerPlayerId, devMeta.legacyNickname);
+
+        if (window.__disableTowerCloudSync) {
+          this.getMockAccounts();
+          const mockSession = this.normalizeAccountId(this.safeStorageGet(MOCK_SESSION_KEY));
+          if (mockSession && this.isValidAccountId(mockSession)) {
+            this.isAuthenticated = true;
+            deviceProfile.towerPlayerId = mockSession;
+          } else {
+            this.isAuthenticated = false;
+            deviceProfile.towerPlayerId = '';
+          }
+          this.loadLocalMirror(devMeta.legacyNickname);
+          renderLobbyHeader();
+          return;
+        }
+
+        // 先載入安全訪客錢包渲染畫面，隨後由 Firebase Auth 自動接管已驗證雲端帳號
+        this.isAuthenticated = false;
+        deviceProfile.towerPlayerId = '';
+        this.loadLocalMirror(devMeta.legacyNickname);
         renderLobbyHeader();
         this.initCloud();
       },
@@ -1820,16 +1919,40 @@
       async initCloud() {
         if (window.__disableTowerCloudSync) return;
         try {
-          if (!this.db || !this.fsMod) {
-            const [appMod, fsMod] = await Promise.all([
+          if (!this.db || !this.fsMod || !this.authInst) {
+            const [appMod, authMod, fsMod] = await Promise.all([
               import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'),
               import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js')
             ]);
             const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(TOWER_FIREBASE_CONFIG);
+            this.authInst = authMod.getAuth(app);
+            this.authMod = authMod;
             this.db = fsMod.getFirestore(app);
             this.fsMod = fsMod;
+
+            authMod.onAuthStateChanged(this.authInst, (user) => {
+              if (this.unsubscribe) {
+                try { this.unsubscribe(); } catch (e) {}
+                this.unsubscribe = null;
+              }
+              const accId = user ? this.emailToAccountId(user.email) : '';
+              if (user && accId) {
+                this.isAuthenticated = true;
+                deviceProfile.towerPlayerId = accId;
+                this.loadLocalMirror();
+                renderLobbyHeader();
+                this.subscribeCloudPlayer();
+              } else {
+                this.isAuthenticated = false;
+                this.cloudOnline = false;
+                deviceProfile.towerPlayerId = '';
+                this.loadLocalMirror();
+                renderLobbyHeader();
+                this.notifyWaitingRoomProfileChanged();
+              }
+            });
           }
-          this.subscribeCloudPlayer();
         } catch (err) {
           this.cloudOnline = false;
           this.cloudFailed = true;
@@ -1842,21 +1965,26 @@
           try { this.unsubscribe(); } catch (e) {}
           this.unsubscribe = null;
         }
-        if (!this.db || !this.fsMod || this.cloudFailed) {
+        if (!this.isAuthenticated || !deviceProfile.towerPlayerId || !this.db || !this.fsMod || this.cloudFailed) {
           renderLobbyHeader();
           return;
         }
         const pid = deviceProfile.towerPlayerId;
         const ref = this.fsMod.doc(this.db, 'players', pid);
         this.unsubscribe = this.fsMod.onSnapshot(ref, async (snap) => {
-          if (pid !== deviceProfile.towerPlayerId) return;
+          if (!this.isAuthenticated || pid !== deviceProfile.towerPlayerId) return;
           this.cloudOnline = true;
           if (snap.exists()) {
             const data = snap.data() || {};
             if (this.pendingCloudWrites === 0 && Number.isFinite(Number(data.coins))) {
               deviceProfile.chips = Math.max(0, Math.round(Number(data.coins)));
             }
-            if (data.nickname && typeof data.nickname === 'string') {
+            if (this.pendingRegisterNickname) {
+              deviceProfile.nickname = this.pendingRegisterNickname.slice(0, 12);
+              const nextNick = deviceProfile.nickname;
+              this.pendingRegisterNickname = '';
+              try { await this.fsMod.updateDoc(ref, { nickname: nextNick }); } catch (e) {}
+            } else if (data.nickname && typeof data.nickname === 'string') {
               deviceProfile.nickname = data.nickname.trim().slice(0, 12) || pid;
             }
             deviceProfile.equippedFrame = data.equippedFrame || 'frame_default';
@@ -1868,8 +1996,10 @@
             this.saveLocalMirror(true);
             this.notifyWaitingRoomProfileChanged();
           } else {
+            const initNick = (this.pendingRegisterNickname || deviceProfile.nickname || pid).slice(0, 12);
+            this.pendingRegisterNickname = '';
             const initial = {
-              nickname: deviceProfile.nickname || pid,
+              nickname: initNick,
               coins: deviceProfile.chips,
               equippedFrame: deviceProfile.equippedFrame || 'frame_default',
               ownedItems: deviceProfile.ownedItems || ['frame_default'],
@@ -1920,7 +2050,7 @@
         this.playerLogs = [newLog, ...(this.playerLogs || [])].slice(0, 30);
         this.saveLocalMirror(true);
 
-        if (this.db && this.fsMod && !this.cloudFailed) {
+        if (this.isAuthenticated && deviceProfile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed) {
           const pid = deviceProfile.towerPlayerId;
           const ref = this.fsMod.doc(this.db, 'players', pid);
           this.pendingCloudWrites++;
@@ -1935,26 +2065,112 @@
 
       syncNicknameToCloud(newName) {
         this.saveLocalMirror(true);
-        if (this.db && this.fsMod && !this.cloudFailed) {
+        if (this.isAuthenticated && deviceProfile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed) {
           const ref = this.fsMod.doc(this.db, 'players', deviceProfile.towerPlayerId);
           this.fsMod.updateDoc(ref, { nickname: newName }).catch(() => {});
         }
       },
 
-      switchAccount(newId) {
-        const cleaned = (newId || '').trim().toLowerCase().replace(/\s+/g, '').slice(0, 20);
-        if (!cleaned) return false;
+      translateAuthError(err) {
+        const code = (err && err.code) || '';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          return '❌ 帳號代號或密碼錯誤！（若尚未註冊請切換至「✨ 註冊新帳號」）';
+        }
+        if (code === 'auth/email-already-in-use') {
+          return '⚠️ 此帳號代號已被註冊！請切換至「🔑 登入帳號」輸入密碼。';
+        }
+        if (code === 'auth/weak-password') {
+          return '⚠️ 密碼強度不足，請至少輸入 6 個字元。';
+        }
+        if (code === 'auth/too-many-requests') {
+          return '⏳ 嘗試次數過多，系統暫時鎖定保護中，請稍後再試。';
+        }
+        if (code === 'auth/operation-not-allowed') {
+          return '⚙️ 請先至 Firebase Console「Authentication → Sign-in method」開啟「電子郵件/密碼」！';
+        }
+        return err?.message || '驗證失敗，請檢查網路或帳號密碼。';
+      },
+
+      async submitAuth(mode, idRaw, pwdRaw, nickRaw = '') {
         if (onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId)) {
-          showToast('請先離開對戰房間，再切換大樓帳號', 'warning');
+          throw new Error('請先離開對戰房間，再登入或切換大樓帳號');
+        }
+        const idVal = this.normalizeAccountId(idRaw);
+        const pwdVal = (pwdRaw || '').trim();
+        const nickVal = (nickRaw || '').trim().slice(0, 12);
+
+        if (!this.isValidAccountId(idVal)) {
+          throw new Error('⚠️ 帳號代號請使用 2～20 碼小寫英數、底線或減號（例如 andy）');
+        }
+        if (pwdVal.length < 6) {
+          throw new Error('⚠️ 密碼長度至少需要 6 個字元');
+        }
+
+        if (window.__disableTowerCloudSync) {
+          const accounts = this.getMockAccounts();
+          if (mode === 'register') {
+            if (accounts[idVal]) {
+              throw new Error('⚠️ 此帳號代號已被註冊！請切換至「🔑 登入帳號」輸入密碼。');
+            }
+            accounts[idVal] = { pwd: pwdVal, nickname: nickVal || idVal };
+            this.safeStorageSet(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
+            this.pendingRegisterNickname = nickVal || idVal;
+          } else if (!accounts[idVal] || accounts[idVal].pwd !== pwdVal) {
+            throw new Error('❌ 帳號代號或密碼錯誤！（預覽預設示範帳密：andy / 123456）');
+          }
+          this.safeStorageSet(MOCK_SESSION_KEY, idVal);
+          this.isAuthenticated = true;
+          deviceProfile.towerPlayerId = idVal;
+          this.loadLocalMirror();
+          if (mode === 'register' && nickVal) {
+            deviceProfile.nickname = nickVal;
+            this.saveLocalMirror(true);
+          }
+          this.pendingRegisterNickname = '';
+          renderLobbyHeader();
+          showToast(`🔐 已登入大樓帳號「${idVal}」`, 'success');
+          return;
+        }
+
+        if (!this.authInst || !this.authMod) {
+          throw new Error('⚠️ 雲端驗證模組載入中或網路離線，請稍候再試');
+        }
+
+        const email = this.accountIdToEmail(idVal);
+        try {
+          if (mode === 'register') {
+            this.pendingRegisterNickname = nickVal || idVal;
+            await this.authMod.createUserWithEmailAndPassword(this.authInst, email, pwdVal);
+            showToast(`✨ 註冊成功！已登入雲端帳號「${idVal}」`, 'success');
+          } else {
+            await this.authMod.signInWithEmailAndPassword(this.authInst, email, pwdVal);
+            showToast(`🔐 登入成功！已同步「${idVal}」雲端金幣`, 'success');
+          }
+        } catch (err) {
+          this.pendingRegisterNickname = '';
+          throw new Error(this.translateAuthError(err));
+        }
+      },
+
+      async logout() {
+        if (onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId)) {
+          showToast('請先離開目前房間，再登出帳號', 'warning');
           return false;
         }
-        deviceProfile.towerPlayerId = cleaned;
-        this.safeStorageSet(TOWER_PLAYER_ID_KEY, cleaned);
-        this.cloudOnline = false;
-        this.loadLocalMirror(cleaned);
-        renderLobbyHeader();
-        this.subscribeCloudPlayer();
-        showToast(`已切換至大樓帳號「${cleaned}」`, 'success');
+        if (window.__disableTowerCloudSync) {
+          this.safeStorageSet(MOCK_SESSION_KEY, '');
+          this.isAuthenticated = false;
+          this.cloudOnline = false;
+          deviceProfile.towerPlayerId = '';
+          this.loadLocalMirror();
+          renderLobbyHeader();
+          showToast('🚪 已登出大樓帳號，切換回訪客模式', 'info');
+          return true;
+        }
+        if (this.authInst && this.authMod) {
+          try { await this.authMod.signOut(this.authInst); } catch (e) {}
+        }
+        showToast('🚪 已安全登出大樓帳號', 'info');
         return true;
       },
 
@@ -1976,7 +2192,7 @@
           const newLog = { floor: '2F', reason: `拉密第${rank}名結算 (淨${netStr}幣)`, delta: 0, time: this.nowTime() };
           this.playerLogs = [newLog, ...(this.playerLogs || [])].slice(0, 30);
           this.saveLocalMirror(true);
-          if (this.db && this.fsMod && !this.cloudFailed) {
+          if (this.isAuthenticated && deviceProfile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed) {
             const ref = this.fsMod.doc(this.db, 'players', deviceProfile.towerPlayerId);
             this.fsMod.updateDoc(ref, { logs: this.playerLogs }).catch(() => {});
           }
@@ -1992,7 +2208,6 @@
         let targetHref = DEFAULT_HUB_URL;
         try {
           const u = new URL(deviceProfile.hubUrl || DEFAULT_HUB_URL, window.location.href);
-          u.searchParams.set('player', deviceProfile.towerPlayerId);
           u.searchParams.set('floor', targetFloor);
           targetHref = u.toString();
         } catch (e) {}
@@ -2008,24 +2223,80 @@
     function loadOrCreateProfile() { ArcadeWallet.load(); }
     function saveProfile() { ArcadeWallet.save(); }
 
+    function setRummiAuthError(msg) {
+      const errEl = document.getElementById('rummi-auth-err');
+      if (!errEl) return;
+      errEl.textContent = msg || '';
+      errEl.classList.toggle('hidden', !msg);
+    }
+
+    function setRummiAuthTab(mode) {
+      ArcadeWallet.authTabMode = mode === 'register' ? 'register' : 'login';
+      const isReg = ArcadeWallet.authTabMode === 'register';
+      const tabLogin = document.getElementById('rummi-tab-login');
+      const tabReg = document.getElementById('rummi-tab-register');
+      if (tabLogin) {
+        tabLogin.className = isReg
+          ? 'py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-white cursor-pointer transition'
+          : 'py-1.5 rounded-lg text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer transition';
+      }
+      if (tabReg) {
+        tabReg.className = isReg
+          ? 'py-1.5 rounded-lg text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer transition'
+          : 'py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-white cursor-pointer transition';
+      }
+      document.getElementById('rummi-auth-nick-wrap')?.classList.toggle('hidden', !isReg);
+      const submitBtn = document.getElementById('rummi-auth-submit');
+      if (submitBtn) submitBtn.textContent = isReg ? '✨ 註冊並領取 500 幣' : '🔐 登入並同步雲端';
+      setRummiAuthError('');
+    }
+
     function openTowerAccountModal() {
       if (onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId)) {
-        showToast('請先離開目前房間，再切換大樓帳號', 'warning');
+        showToast('請先離開目前房間，再登入或切換大樓帳號', 'warning');
         return;
       }
-      const inp = document.getElementById('tower-account-input');
-      if (inp) inp.value = deviceProfile.towerPlayerId || '';
+      setRummiAuthError('');
+      const isAuth = ArcadeWallet.isAuthenticated;
+      document.getElementById('rummi-auth-guest-sec')?.classList.toggle('hidden', isAuth);
+      document.getElementById('rummi-auth-logged-sec')?.classList.toggle('hidden', !isAuth);
+      const titleEl = document.getElementById('rummi-auth-title');
+      if (titleEl) titleEl.textContent = isAuth ? '🔐 大樓帳號資訊' : '🔐 遊戲世界大樓帳號登入';
+      if (isAuth) {
+        const idEl = document.getElementById('rummi-logged-id');
+        if (idEl) idEl.textContent = deviceProfile.towerPlayerId;
+      } else {
+        setRummiAuthTab(ArcadeWallet.authTabMode);
+        setTimeout(() => document.getElementById('rummi-auth-id')?.focus(), 40);
+      }
       document.getElementById('tower-account-modal')?.classList.remove('hidden');
-      setTimeout(() => inp?.focus(), 40);
     }
 
     function closeTowerAccountModal() {
       document.getElementById('tower-account-modal')?.classList.add('hidden');
     }
 
-    function confirmTowerAccountSwitch() {
-      const inp = document.getElementById('tower-account-input');
-      if (ArcadeWallet.switchAccount(inp ? inp.value : '')) {
+    async function submitRummiAuthForm() {
+      setRummiAuthError('');
+      const idVal = document.getElementById('rummi-auth-id')?.value || '';
+      const pwdVal = document.getElementById('rummi-auth-pwd')?.value || '';
+      const nickVal = document.getElementById('rummi-auth-nick')?.value || '';
+      const btn = document.getElementById('rummi-auth-submit');
+      if (btn) btn.disabled = true;
+      try {
+        await ArcadeWallet.submitAuth(ArcadeWallet.authTabMode, idVal, pwdVal, nickVal);
+        const pwdEl = document.getElementById('rummi-auth-pwd');
+        if (pwdEl) pwdEl.value = '';
+        closeTowerAccountModal();
+      } catch (err) {
+        setRummiAuthError(err?.message || '登入失敗');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function logoutRummiTowerAccount() {
+      if (await ArcadeWallet.logout()) {
         closeTowerAccountModal();
       }
     }
@@ -2062,8 +2333,12 @@
         headerEl.classList.toggle('floor2-gold-theme', (deviceProfile.ownedItems || []).includes('floor2_gold'));
       }
       if (devEl) {
-        const syncIcon = ArcadeWallet.cloudOnline ? '☁️' : '📦';
-        devEl.textContent = `🏢 帳號: ${deviceProfile.towerPlayerId || '--'} ${syncIcon}`;
+        if (ArcadeWallet.isAuthenticated && deviceProfile.towerPlayerId) {
+          const syncIcon = ArcadeWallet.cloudOnline ? '☁️' : '🔒';
+          devEl.textContent = `🔐 帳號: ${deviceProfile.towerPlayerId} ${syncIcon}`;
+        } else {
+          devEl.textContent = '👤 訪客模式 · 點此登入大樓帳號';
+        }
       }
       if (chipsEl) {
         chipsEl.textContent = deviceProfile.chips.toLocaleString();
@@ -7151,7 +7426,7 @@
       });
       window.addEventListener('storage', (e) => {
         if (gameState && gameState.mode === 'online' && !gameState.winnerId) return;
-        if (e.key === `tower_player_${deviceProfile.towerPlayerId}` && e.newValue && !ArcadeWallet.cloudOnline) {
+        if (e.key === ArcadeWallet.activeMirrorKey() && e.newValue && !ArcadeWallet.cloudOnline) {
           try {
             const d = JSON.parse(e.newValue);
             if (d && Number.isFinite(Number(d.coins))) {
