@@ -339,23 +339,6 @@
       box-shadow: 0 0 14px rgba(251, 191, 36, 0.22), 0 4px 12px rgba(2, 6, 23, 0.35);
     }
 
-    .prev-turn-meld-tag {
-      position: absolute;
-      top: calc(-7px * var(--tbl-scale, 1));
-      right: calc(5px * var(--tbl-scale, 1));
-      padding: 1px calc(4.5px * var(--tbl-scale, 1));
-      border-radius: 999px;
-      background: linear-gradient(90deg, #f59e0b, #fbbf24);
-      color: #0f172a;
-      font-size: max(8px, calc(9px * var(--tbl-scale, 1)));
-      font-weight: 900;
-      line-height: 1.15;
-      white-space: nowrap;
-      pointer-events: none;
-      box-shadow: 0 2px 6px rgba(2, 6, 23, 0.55);
-      z-index: 5;
-    }
-
     .meld-group.invalid-meld {
       border-color: #f43f5e;
       background: rgba(136, 19, 55, 0.42);
@@ -4094,12 +4077,13 @@
           playTileSound('tick');
         }
 
+        const isHostEditingBoard = isMyTurn() && (gameState.turnOwnedTableTileIds || []).length > 0;
         broadcastToGuests({
           type: 'TIMER_SYNC',
           turnTimeLeft: gameState.turnTimeLeft,
           currentTurnIdx: gameState.currentTurnIdx,
           stateVersion: gameState.stateVersion,
-          checksum: computeStateChecksum(gameState)
+          checksum: isHostEditingBoard ? '' : computeStateChecksum(gameState)
         });
 
         if (gameState.turnTimeLeft <= 0) {
@@ -5645,16 +5629,10 @@
 
       const ownedSet = new Set(gameState.turnOwnedTableTileIds || []);
       const prevPlayedSet = new Set(gameState.lastTurnPlayedTileIds || []);
-      const rawActor = (gameState.lastTurnActorName || '').replace(/^🤖\s*/, '').trim();
-      const shortActor = rawActor ? rawActor.slice(0, 4) : '';
 
       container.innerHTML = melds.map(meld => {
         const valid = isValidMeld(meld.tiles);
         const isPrevModified = Boolean(meld.modifiedLastTurn && !meld.isNewThisTurn);
-        const hasPrevNewTile = isPrevModified && (meld.tiles || []).some(t => prevPlayedSet.has(t.id));
-        const tagLabel = isPrevModified
-          ? `${shortActor ? escapeHtml(shortActor) + '·' : ''}${hasPrevNewTile ? '新出' : '重組'}`
-          : '';
 
         const tilesHtml = (meld.tiles || []).map(tile => {
           const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
@@ -5683,7 +5661,6 @@
             ondragover="onTableMeldDragOver(event)"
             ondrop="onTableMeldDrop(event, '${meld.id}')"
             class="meld-group ${valid ? '' : 'invalid-meld'} ${meld.isNewThisTurn ? 'new-meld' : ''} ${isPrevModified ? 'prev-turn-meld' : ''}">
-            ${tagLabel ? `<span class="prev-turn-meld-tag">${tagLabel}</span>` : ''}
             ${tilesHtml}
           </div>
         `;
