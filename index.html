@@ -2868,11 +2868,18 @@
     // =========================================================
     // ENHANCED JOKER-AWARE MELD ENUMERATION & MULTI-STRATEGY SOLVER
     // =========================================================
-    function enumerateCandidateMelds(tiles) {
+    function enumerateCandidateMelds(tiles, requiredIds = new Set()) {
       const candidates = [];
       const seenKeys = new Set();
       const jokers = tiles.filter(t => t.isJoker);
       const nonJokers = tiles.filter(t => !t.isJoker);
+
+      // 讓桌面上既有的牌（requiredIds）優先排在每組的第一層，確保重組時都能被覆蓋
+      const prioritizeRequired = (a, b) => {
+        const ra = requiredIds.has(a.id) ? 0 : 1;
+        const rb = requiredIds.has(b.id) ? 0 : 1;
+        return ra - rb;
+      };
 
       const addCandidate = (meldTiles, jokerSlots = 0) => {
         if (!Array.isArray(meldTiles) || meldTiles.length < 3) return;
@@ -2892,78 +2899,109 @@
         });
       };
 
+      // 1. 順子候選（支援雙副牌：同時枚舉 copy 0 與 copy 1）
       for (const color of COLORS) {
-        const cTiles = nonJokers.filter(t => t.color === color).sort((a, b) => a.number - b.number);
+        const cTiles = nonJokers.filter(t => t.color === color).sort((a, b) => (a.number - b.number) || prioritizeRequired(a, b));
         if (cTiles.length === 0) continue;
 
         const byNum = new Map();
+        let hasDuplicate = false;
         for (const t of cTiles) {
-          if (!byNum.has(t.number)) byNum.set(t.number, t);
+          if (!byNum.has(t.number)) byNum.set(t.number, [t]);
+          else {
+            byNum.get(t.number).push(t);
+            hasDuplicate = true;
+          }
         }
 
-        for (let start = 1; start <= 11; start++) {
-          for (let len = 3; len <= Math.min(13, 14 - start); len++) {
-            const picked = [];
-            let jUsed = 0;
-            let realCount = 0;
-            let possible = true;
-            for (let n = start; n < start + len; n++) {
-              const realTile = byNum.get(n);
-              if (realTile) {
-                picked.push(realTile);
-                realCount++;
-              } else if (jUsed < jokers.length) {
-                picked.push(jokers[jUsed++]);
-              } else {
-                possible = false;
-                break;
+        const maxLayer = hasDuplicate ? 1 : 0;
+        for (let layer = 0; layer <= maxLayer; layer++) {
+          for (let start = 1; start <= 11; start++) {
+            for (let len = 3; len <= Math.min(13, 14 - start); len++) {
+              const picked = [];
+              let jUsed = 0;
+              let realCount = 0;
+              let usedSecondCopy = false;
+              let possible = true;
+              for (let n = start; n < start + len; n++) {
+                const copies = byNum.get(n);
+                const realTile = copies ? (layer === 1 && copies.length > 1 ? copies[1] : copies[0]) : null;
+                if (realTile) {
+                  if (layer === 1 && copies.length > 1) usedSecondCopy = true;
+                  picked.push(realTile);
+                  realCount++;
+                } else if (jUsed < jokers.length) {
+                  picked.push(jokers[jUsed++]);
+                } else {
+                  possible = false;
+                  break;
+                }
               }
-            }
-            if (possible && realCount >= 1 && picked.length === len) {
-              addCandidate(picked, jUsed);
+              if (possible && realCount >= 1 && picked.length === len && (layer === 0 || usedSecondCopy)) {
+                addCandidate(picked, jUsed);
+              }
             }
           }
         }
       }
 
+      // 2. 群組候選（支援雙副牌：同時枚舉 copy 0 與 copy 1）
       for (let num = 1; num <= 13; num++) {
-        const nTiles = nonJokers.filter(t => t.number === num);
+        const nTiles = nonJokers.filter(t => t.number === num).sort(prioritizeRequired);
         if (nTiles.length === 0) continue;
 
-        const distinctByColor = [];
-        const usedColors = new Set();
+        const byColor = new Map();
+        let hasDuplicate = false;
         for (const t of nTiles) {
-          if (!usedColors.has(t.color)) {
-            usedColors.add(t.color);
-            distinctByColor.push(t);
+          if (!byColor.has(t.color)) byColor.set(t.color, [t]);
+          else {
+            byColor.get(t.color).push(t);
+            hasDuplicate = true;
           }
         }
 
-        for (let targetLen = 3; targetLen <= 4; targetLen++) {
-          if (distinctByColor.length + jokers.length < targetLen) continue;
-          const minReal = Math.max(1, targetLen - jokers.length);
-          const maxReal = Math.min(distinctByColor.length, targetLen);
+        const maxLayer = hasDuplicate ? 1 : 0;
+        for (let layer = 0; layer <= maxLayer; layer++) {
+          const distinctByColor = [];
+          let usedSecondCopy = false;
+          for (const color of COLORS) {
+            const copies = byColor.get(color);
+            if (!copies || copies.length === 0) continue;
+            if (layer === 1 && copies.length > 1) {
+              distinctByColor.push(copies[1]);
+              usedSecondCopy = true;
+            } else {
+              distinctByColor.push(copies[0]);
+            }
+          }
+          if (layer === 1 && !usedSecondCopy) continue;
 
-          for (let rCount = minReal; rCount <= maxReal; rCount++) {
-            const needJokers = targetLen - rCount;
-            if (needJokers > jokers.length) continue;
+          for (let targetLen = 3; targetLen <= 4; targetLen++) {
+            if (distinctByColor.length + jokers.length < targetLen) continue;
+            const minReal = Math.max(1, targetLen - jokers.length);
+            const maxReal = Math.min(distinctByColor.length, targetLen);
 
-            if (rCount === distinctByColor.length) {
-              addCandidate([...distinctByColor, ...jokers.slice(0, needJokers)], needJokers);
-            } else if (rCount === 3 && distinctByColor.length === 4) {
-              for (let skip = 0; skip < 4; skip++) {
-                const sub = distinctByColor.filter((_, idx) => idx !== skip);
-                addCandidate([...sub, ...jokers.slice(0, needJokers)], needJokers);
-              }
-            } else if (rCount === 2 && distinctByColor.length >= 3) {
-              for (let i = 0; i < distinctByColor.length; i++) {
-                for (let j = i + 1; j < distinctByColor.length; j++) {
-                  addCandidate([distinctByColor[i], distinctByColor[j], ...jokers.slice(0, needJokers)], needJokers);
+            for (let rCount = minReal; rCount <= maxReal; rCount++) {
+              const needJokers = targetLen - rCount;
+              if (needJokers > jokers.length) continue;
+
+              if (rCount === distinctByColor.length) {
+                addCandidate([...distinctByColor, ...jokers.slice(0, needJokers)], needJokers);
+              } else if (rCount === 3 && distinctByColor.length === 4) {
+                for (let skip = 0; skip < 4; skip++) {
+                  const sub = distinctByColor.filter((_, idx) => idx !== skip);
+                  addCandidate([...sub, ...jokers.slice(0, needJokers)], needJokers);
                 }
-              }
-            } else if (rCount === 1) {
-              for (let i = 0; i < distinctByColor.length; i++) {
-                addCandidate([distinctByColor[i], ...jokers.slice(0, needJokers)], needJokers);
+              } else if (rCount === 2 && distinctByColor.length >= 3) {
+                for (let i = 0; i < distinctByColor.length; i++) {
+                  for (let j = i + 1; j < distinctByColor.length; j++) {
+                    addCandidate([distinctByColor[i], distinctByColor[j], ...jokers.slice(0, needJokers)], needJokers);
+                  }
+                }
+              } else if (rCount === 1) {
+                for (let i = 0; i < distinctByColor.length; i++) {
+                  addCandidate([distinctByColor[i], ...jokers.slice(0, needJokers)], needJokers);
+                }
               }
             }
           }
@@ -2975,7 +3013,11 @@
 
     function solveMaxTilePlayCombination(tiles, requiredIds = new Set(), persona = 'balanced_pro', minRequiredPoints = 0) {
       if (!Array.isArray(tiles) || tiles.length < 3) return null;
-      const baseCandidates = enumerateCandidateMelds(tiles);
+      const startMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const timeBudgetMs = requiredIds.size > 0 ? 45 : 28;
+      const getNowMs = () => ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
+
+      const baseCandidates = enumerateCandidateMelds(tiles, requiredIds);
       if (baseCandidates.length === 0) return null;
 
       const tileById = new Map(tiles.map(t => [t.id, t]));
@@ -3006,9 +3048,31 @@
 
       let bestSolution = null;
       let bestScore = -1;
+      const maxCandCount = requiredIds.size > 0 ? 180 : 120;
 
       for (const sortFn of strategies) {
-        const candidates = [...baseCandidates].sort(sortFn).slice(0, 120);
+        if (getNowMs() - startMs > timeBudgetMs) break;
+
+        const candidates = [...baseCandidates].sort(sortFn).slice(0, maxCandCount);
+
+        // 預先計算每張必出桌面牌在候選清單中最後出現的索引，供回溯剪枝
+        const lastIdxForReq = new Map();
+        if (reqArray.length > 0) {
+          for (let i = 0; i < candidates.length; i++) {
+            for (const id of candidates[i].ids) {
+              if (requiredIds.has(id)) lastIdxForReq.set(id, i);
+            }
+          }
+          let allCovered = true;
+          for (const rid of reqArray) {
+            if (!lastIdxForReq.has(rid)) {
+              allCovered = false;
+              break;
+            }
+          }
+          if (!allCovered) continue;
+        }
+
         const usedIds = new Set();
         const chosen = [];
         let steps = 0;
@@ -3038,8 +3102,16 @@
 
         const backtrack = (startIdx, curPoints) => {
           steps++;
-          if (steps > maxSteps) return;
+          if (steps > maxSteps || (steps % 64 === 0 && getNowMs() - startMs > timeBudgetMs)) return;
           evaluateCurrent(chosen, usedIds, curPoints);
+
+          if (reqArray.length > 0) {
+            for (const rid of reqArray) {
+              if (!usedIds.has(rid) && lastIdxForReq.get(rid) < startIdx) {
+                return;
+              }
+            }
+          }
 
           for (let i = startIdx; i < candidates.length; i++) {
             const cand = candidates[i];
@@ -3297,8 +3369,9 @@
         }
       }
 
+      const keptTableTileInHand = workingHand.some(t => requiredTableIds.has(t.id));
       const heuristicPlayedCount = botRack.length - workingHand.length;
-      if (heuristicPlayedCount > bestPlayedCount || (heuristicPlayedCount === bestPlayedCount && workingMelds.length > bestMeldCount)) {
+      if (!keptTableTileInHand && (heuristicPlayedCount > bestPlayedCount || (heuristicPlayedCount === bestPlayedCount && workingMelds.length > bestMeldCount))) {
         bestTableMelds = workingMelds;
         bestRemainingRack = workingHand;
         bestPlayedCount = heuristicPlayedCount;
