@@ -814,15 +814,6 @@
       }
     }, { passive: false });
 
-    document.addEventListener('touchend', (e) => {
-      if (!isActiveMatchLockOn()) return;
-      const now = Date.now();
-      if (now - lastTouchTapTs < 280) {
-        if (e.cancelable) e.preventDefault();
-      }
-      lastTouchTapTs = now;
-    }, { passive: false });
-
     function playTileSound(type = 'tap') {
       if (deviceProfile.muted) return;
       try {
@@ -1776,9 +1767,16 @@
         }
 
         const chatPanel = document.getElementById('ingame-chat-panel');
-        if (gameState && gameState.mode === 'online' && newlyAdded.length > 0 && chatPanel && chatPanel.classList.contains('hidden')) {
-          onlineState.unreadChatCount = (Number(onlineState.unreadChatCount) || 0) + newlyAdded.length;
-          updateUnreadChatBadge();
+        if (gameState && gameState.mode === 'online' && newlyAdded.length > 0) {
+          if (chatPanel && chatPanel.classList.contains('hidden')) {
+            onlineState.unreadChatCount = (Number(onlineState.unreadChatCount) || 0) + newlyAdded.length;
+            updateUnreadChatBadge();
+          }
+          const latestMsg = newlyAdded[newlyAdded.length - 1];
+          const matchedPlayer = (gameState.players || []).find(p => p.name === latestMsg.sender);
+          if (matchedPlayer && latestMsg.text) {
+            showPlayerChatBubble(matchedPlayer.id, latestMsg.text);
+          }
         }
 
         renderWaitingRoom();
@@ -5001,19 +4999,33 @@
 
     // Tap interactions
     function toggleSelectRackTile(tileId) {
-      if (selectedRackTileIds.has(tileId)) selectedRackTileIds.delete(tileId);
-      else selectedRackTileIds.add(tileId);
+      const willSelect = !selectedRackTileIds.has(tileId);
+      if (willSelect) selectedRackTileIds.add(tileId);
+      else selectedRackTileIds.delete(tileId);
       playTileSound('tap');
-      renderRack();
+
+      const tileEl = document.querySelector(`#player-rack-dock [data-tile-id="${tileId}"]`);
+      if (tileEl) {
+        tileEl.classList.toggle('selected', willSelect);
+      } else {
+        renderRack();
+      }
       updateSelectedPointsBadge();
     }
 
     function toggleSelectTableTile(tileId) {
       if (!isMyTurn()) return;
-      if (selectedTableTileIds.has(tileId)) selectedTableTileIds.delete(tileId);
-      else selectedTableTileIds.add(tileId);
+      const willSelect = !selectedTableTileIds.has(tileId);
+      if (willSelect) selectedTableTileIds.add(tileId);
+      else selectedTableTileIds.delete(tileId);
       playTileSound('tap');
-      renderTableBoard();
+
+      const tileEl = document.querySelector(`#table-melds-container [data-tile-id="${tileId}"]`);
+      if (tileEl) {
+        tileEl.classList.toggle('selected', willSelect);
+      } else {
+        renderTableBoard();
+      }
     }
 
     function onClickEmptyRackSlot(slotIdx) {
@@ -5088,6 +5100,33 @@
     // =========================================================
     // 8. FULL UI RENDERERS
     // =========================================================
+    let cachedReadyRackSig = '';
+    let cachedReadyTileIds = new Set();
+    let tableScaleRafId = null;
+
+    function getCachedReadyTileIds(rack) {
+      if (!Array.isArray(rack) || rack.length < 3) {
+        cachedReadyRackSig = '';
+        cachedReadyTileIds = new Set();
+        return cachedReadyTileIds;
+      }
+      const sig = rack.map(t => t.id).sort().join(',');
+      if (sig !== cachedReadyRackSig) {
+        cachedReadyRackSig = sig;
+        const readyMelds = findAllValidMeldsInRack(rack, 'balanced_pro', 0);
+        cachedReadyTileIds = new Set(readyMelds.flat().map(t => t.id));
+      }
+      return cachedReadyTileIds;
+    }
+
+    function scheduleTableBoardScaleAdjust() {
+      if (tableScaleRafId) cancelAnimationFrame(tableScaleRafId);
+      tableScaleRafId = requestAnimationFrame(() => {
+        tableScaleRafId = null;
+        adjustTableBoardScaleToFitOnePage();
+      });
+    }
+
     function renderAllGameUI() {
       if (!gameState) return;
       verifyAndEnforce106CardConservation();
@@ -5173,7 +5212,7 @@
       if (container.scrollHeight > availH || container.scrollWidth > availW) {
         let low = 0.36;
         let high = 1.0;
-        for (let step = 0; step < 10; step++) {
+        for (let step = 0; step < 7; step++) {
           const mid = (low + high) / 2;
           container.style.setProperty('--tbl-scale', mid.toFixed(3));
           if (container.scrollHeight <= availH && container.scrollWidth <= availW) {
@@ -5211,6 +5250,7 @@
           const isTurnOwned = ownedSet.has(tile.id);
           return `
             <div draggable="true"
+              data-tile-id="${tile.id}"
               ondragstart="onTableTileDragStart(event, '${meld.id}', '${tile.id}')"
               ondragend="onTileDragEnd()"
               ontouchstart="onTableTileTouchStart(event, '${meld.id}', '${tile.id}')"
@@ -5252,8 +5292,7 @@
       row0.style.setProperty('--cols', String(colsPerRow));
       row1.style.setProperty('--cols', String(colsPerRow));
 
-      const readyMelds = me ? findAllValidMeldsInRack(me.rack, 'balanced_pro', 0) : [];
-      const readyIds = new Set(readyMelds.flat().map(t => t.id));
+      const readyIds = me ? getCachedReadyTileIds(me.rack) : new Set();
 
       const buildRowHtml = (startIdx, endIdx) => {
         const html = [];
@@ -5270,6 +5309,7 @@
                 ondrop="onSlotDrop(event, ${i})"
                 class="rack-slot has-tile">
                 <div draggable="true"
+                  data-tile-id="${tile.id}"
                   ondragstart="onTileDragStart(event, ${i}, '${tile.id}')"
                   ondragend="onTileDragEnd()"
                   ontouchstart="onSlotTouchStart(event, ${i}, '${tile.id}')"
@@ -5417,7 +5457,7 @@
       renderLobbyHeader();
       updateFullscreenButtons();
       switchView('lobby');
-      window.addEventListener('resize', adjustTableBoardScaleToFitOnePage);
+      window.addEventListener('resize', scheduleTableBoardScaleAdjust);
       window.addEventListener('dragend', clearAllDragVisuals);
       window.addEventListener('touchcancel', () => {
         touchDragState = null;
