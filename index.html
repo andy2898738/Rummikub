@@ -302,7 +302,23 @@
       }
     }
 
+    .rummi-tile.table-tile.prev-played-tile {
+      box-shadow:
+        0 0 0 1.8px rgba(251, 191, 36, 0.85),
+        0 4px 10px rgba(2, 6, 23, 0.45);
+    }
+
+    .rummi-tile.table-tile.prev-played-tile.selected {
+      transform: translateY(-3px);
+      border-color: #22d3ee;
+      box-shadow:
+        0 0 0 2px #22d3ee,
+        0 0 0 3.8px rgba(251, 191, 36, 0.75),
+        0 6px 14px rgba(34, 211, 238, 0.45);
+    }
+
     .meld-group {
+      position: relative;
       background: rgba(30, 41, 59, 0.65);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(148, 163, 184, 0.22);
@@ -315,6 +331,29 @@
       flex-wrap: wrap;
       box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .meld-group.prev-turn-meld {
+      border-color: rgba(251, 191, 36, 0.72);
+      background: rgba(51, 41, 24, 0.52);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.22), 0 4px 12px rgba(2, 6, 23, 0.35);
+    }
+
+    .prev-turn-meld-tag {
+      position: absolute;
+      top: calc(-7px * var(--tbl-scale, 1));
+      right: calc(5px * var(--tbl-scale, 1));
+      padding: 1px calc(4.5px * var(--tbl-scale, 1));
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      color: #0f172a;
+      font-size: max(8px, calc(9px * var(--tbl-scale, 1)));
+      font-weight: 900;
+      line-height: 1.15;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(2, 6, 23, 0.55);
+      z-index: 5;
     }
 
     .meld-group.invalid-meld {
@@ -3764,6 +3803,54 @@
       } catch (e) {}
     }
 
+    function markPrevTurnModifiedMelds(oldMelds, newMelds, actorName = '') {
+      const oldSigs = new Map();
+      const oldTileIds = new Set();
+      (oldMelds || []).forEach(m => {
+        const tiles = m?.tiles || [];
+        if (tiles.length === 0) return;
+        tiles.forEach(t => { if (t?.id) oldTileIds.add(t.id); });
+        const sig = getMeldTileIdSignature(m);
+        oldSigs.set(sig, (oldSigs.get(sig) || 0) + 1);
+      });
+
+      const newlyAddedTileIds = [];
+      const seenNewTile = new Set();
+      (newMelds || []).forEach(m => {
+        const tiles = m?.tiles || [];
+        tiles.forEach(t => {
+          if (t?.id && !oldTileIds.has(t.id) && !seenNewTile.has(t.id)) {
+            seenNewTile.add(t.id);
+            newlyAddedTileIds.push(t.id);
+          }
+        });
+        const sig = getMeldTileIdSignature(m);
+        const count = oldSigs.get(sig) || 0;
+        if (count > 0) {
+          oldSigs.set(sig, count - 1);
+          m.modifiedLastTurn = false;
+        } else {
+          m.modifiedLastTurn = true;
+        }
+        m.isNewThisTurn = false;
+      });
+
+      if (gameState) {
+        gameState.lastTurnActorName = actorName || '';
+        gameState.lastTurnPlayedTileIds = newlyAddedTileIds;
+      }
+    }
+
+    function clearPrevTurnModifiedMelds() {
+      if (!gameState) return;
+      (gameState.tableMelds || []).forEach(m => {
+        m.modifiedLastTurn = false;
+        m.isNewThisTurn = false;
+      });
+      gameState.lastTurnActorName = '';
+      gameState.lastTurnPlayedTileIds = [];
+    }
+
     function sanitizeSyncedGameState(raw) {
       if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
       const poolArr = Array.isArray(raw.pool) ? raw.pool : [];
@@ -3781,6 +3868,8 @@
         poolCount: Number.isFinite(raw.poolCount) ? raw.poolCount : poolArr.length,
         tableMelds: Array.isArray(raw.tableMelds) ? raw.tableMelds : [],
         turnOwnedTableTileIds: Array.isArray(raw.turnOwnedTableTileIds) ? raw.turnOwnedTableTileIds : [],
+        lastTurnActorName: raw.lastTurnActorName || '',
+        lastTurnPlayedTileIds: Array.isArray(raw.lastTurnPlayedTileIds) ? raw.lastTurnPlayedTileIds : [],
         players: raw.players.map(p => {
           const rackArr = Array.isArray(p.rack) ? p.rack : [];
           return {
@@ -3958,6 +4047,8 @@
         pool: deck,
         tableMelds: [],
         turnOwnedTableTileIds: [],
+        lastTurnActorName: '',
+        lastTurnPlayedTileIds: [],
         players,
         lastPlaySummary: '對局開始！首輪出牌須滿 30 分破冰',
         winnerId: null,
@@ -4058,6 +4149,7 @@
 
       const prevCount = bot.rack.length;
       const persona = bot.persona || 'balanced_pro';
+      const oldTableSnapshot = JSON.parse(JSON.stringify(gameState.tableMelds || []));
       let playedAny = false;
 
       if (!bot.hasIcebroken) {
@@ -4091,8 +4183,10 @@
       }
 
       if (playedAny) {
+        markPrevTurnModifiedMelds(oldTableSnapshot, gameState.tableMelds, bot.name);
         gameState.consecutivePassCount = 0;
       } else {
+        clearPrevTurnModifiedMelds();
         if (gameState.pool.length > 0) {
           const drawn = gameState.pool.pop();
           bot.rack.push(drawn);
@@ -4204,6 +4298,7 @@
           if (!activeCur || activeCur.id !== cur.id) return;
 
           awaitingRemoteTimeoutPlayerId = null;
+          clearPrevTurnModifiedMelds();
           if (gameState.pool.length > 0) {
             activeCur.rack.push(gameState.pool.pop());
             gameState.consecutivePassCount = 0;
@@ -4274,6 +4369,7 @@
       me.lastActionText = `${prevCount}→${me.rack.length}張 · 出${ownedCount}張`;
       gameState.lastPlaySummary = `${me.name}${isAutoTimeout ? '（倒數自動結算）' : ''} 打出 ${ownedCount} 張牌`;
       gameState.consecutivePassCount = 0;
+      markPrevTurnModifiedMelds(turnSnapshot ? turnSnapshot.tableMelds : [], gameState.tableMelds, me.name);
       selectedRackTileIds.clear();
       selectedTableTileIds.clear();
 
@@ -4330,6 +4426,7 @@
       if (turnSnapshot && (gameState.turnOwnedTableTileIds || []).length === 0) {
         gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
       }
+      clearPrevTurnModifiedMelds();
 
       syncMeRackFromSlots();
       (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
@@ -4495,8 +4592,10 @@
           return;
         }
 
+        const oldTableSnapshot = JSON.parse(JSON.stringify(gameState.tableMelds || []));
         const prevCount = (cur.rack || []).length;
         gameState.tableMelds = validation.tableMelds;
+        markPrevTurnModifiedMelds(oldTableSnapshot, gameState.tableMelds, cur.name);
         cur.rack = validation.rack;
         cur.rackCount = cur.rack.length;
         cur.hasIcebroken = validation.hasIcebroken;
@@ -4515,6 +4614,7 @@
         }
         advanceToNextTurn();
       } else if (msg.action === 'DRAW_TURN') {
+        clearPrevTurnModifiedMelds();
         (cur.rack || []).forEach(t => { delete t.isNewlyDrawn; });
         const prevCount = (cur.rack || []).length;
         if ((gameState.pool || []).length > 0) {
@@ -5544,13 +5644,23 @@
       emptyHint?.classList.add('hidden');
 
       const ownedSet = new Set(gameState.turnOwnedTableTileIds || []);
+      const prevPlayedSet = new Set(gameState.lastTurnPlayedTileIds || []);
+      const rawActor = (gameState.lastTurnActorName || '').replace(/^🤖\s*/, '').trim();
+      const shortActor = rawActor ? rawActor.slice(0, 4) : '';
 
       container.innerHTML = melds.map(meld => {
         const valid = isValidMeld(meld.tiles);
+        const isPrevModified = Boolean(meld.modifiedLastTurn && !meld.isNewThisTurn);
+        const hasPrevNewTile = isPrevModified && (meld.tiles || []).some(t => prevPlayedSet.has(t.id));
+        const tagLabel = isPrevModified
+          ? `${shortActor ? escapeHtml(shortActor) + '·' : ''}${hasPrevNewTile ? '新出' : '重組'}`
+          : '';
+
         const tilesHtml = (meld.tiles || []).map(tile => {
           const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
           const isSelected = selectedTableTileIds.has(tile.id);
           const isTurnOwned = ownedSet.has(tile.id);
+          const isPrevPlayed = !isTurnOwned && prevPlayedSet.has(tile.id);
           return `
             <div draggable="true"
               data-tile-id="${tile.id}"
@@ -5561,7 +5671,7 @@
               ontouchend="onTableTileTouchEnd(event, '${meld.id}', '${tile.id}')"
               ontouchcancel="onTileDragEnd()"
               onclick="event.stopPropagation(); toggleSelectTableTile('${tile.id}')"
-              class="rummi-tile table-tile ${colorClass} ${isSelected ? 'selected' : ''} ${isTurnOwned ? 'turn-owned' : ''} font-black">
+              class="rummi-tile table-tile ${colorClass} ${isSelected ? 'selected' : ''} ${isTurnOwned ? 'turn-owned' : ''} ${isPrevPlayed ? 'prev-played-tile' : ''} font-black">
               ${tile.isJoker ? '😊' : tile.number}
             </div>
           `;
@@ -5572,7 +5682,8 @@
             onclick="onTableMeldTap(event, '${meld.id}')"
             ondragover="onTableMeldDragOver(event)"
             ondrop="onTableMeldDrop(event, '${meld.id}')"
-            class="meld-group ${valid ? '' : 'invalid-meld'} ${meld.isNewThisTurn ? 'new-meld' : ''}">
+            class="meld-group ${valid ? '' : 'invalid-meld'} ${meld.isNewThisTurn ? 'new-meld' : ''} ${isPrevModified ? 'prev-turn-meld' : ''}">
+            ${tagLabel ? `<span class="prev-turn-meld-tag">${tagLabel}</span>` : ''}
             ${tilesHtml}
           </div>
         `;
