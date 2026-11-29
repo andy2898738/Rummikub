@@ -3021,21 +3021,27 @@
       const tileById = new Map(tiles.map(t => [t.id, t]));
       const reqArray = Array.from(requiredIds);
 
+      const isSetCandidate = (c) => c.size <= 4 && new Set(c.tiles.filter(t => !t.isJoker).map(t => t.number)).size === 1;
+
       const strategies = [
         (a, b) => {
           const reqA = a.ids.filter(id => requiredIds.has(id)).length;
           const reqB = b.ids.filter(id => requiredIds.has(id)).length;
           if (reqB !== reqA) return reqB - reqA;
           if (persona === 'set_master') {
-            const isSetA = a.size <= 4 && new Set(a.tiles.filter(t => !t.isJoker).map(t => t.number)).size === 1 ? 1 : 0;
-            const isSetB = b.size <= 4 && new Set(b.tiles.filter(t => !t.isJoker).map(t => t.number)).size === 1 ? 1 : 0;
-            if (isSetB !== isSetA) return isSetB - isSetA;
+            const setDiff = (isSetCandidate(b) ? 1 : 0) - (isSetCandidate(a) ? 1 : 0);
+            if (setDiff !== 0) return setDiff;
+          } else if (persona === 'run_master') {
+            const runDiff = (isSetCandidate(a) ? 1 : 0) - (isSetCandidate(b) ? 1 : 0);
+            if (runDiff !== 0) return runDiff;
           }
+          if (a.jokerUsed !== b.jokerUsed) return a.jokerUsed - b.jokerUsed;
           if (b.size !== a.size) return b.size - a.size;
           return b.points - a.points;
         },
         (a, b) => {
           if (b.points !== a.points) return b.points - a.points;
+          if (a.jokerUsed !== b.jokerUsed) return a.jokerUsed - b.jokerUsed;
           return b.size - a.size;
         },
         (a, b) => {
@@ -3074,7 +3080,7 @@
         const usedIds = new Set();
         const chosen = [];
         let steps = 0;
-        const maxSteps = 2200;
+        const maxSteps = 2400;
 
         const evaluateCurrent = (curChosen, curUsed, curPoints) => {
           for (const rid of reqArray) {
@@ -3086,14 +3092,28 @@
           if (requiredIds.size === 0 && newTilesPlayed < 3) return;
           if (requiredIds.size > 0 && newTilesPlayed <= 0) return;
 
-          const score = newTilesPlayed * 10000 + curChosen.length * 180 + curPoints;
+          let handJokersSpent = 0;
+          let personaBonus = 0;
+          for (const c of curChosen) {
+            for (const t of c.tiles) {
+              if (t.isJoker && !requiredIds.has(t.id)) handJokersSpent++;
+            }
+            if (persona === 'set_master' && isSetCandidate(c)) personaBonus += 90;
+            else if (persona === 'run_master' && !isSetCandidate(c)) personaBonus += 90;
+          }
+
+          // 若能清空全部手牌則不扣百搭保留分；否則同張數時優先保留手牌百搭並先清高點數大牌
+          const clearsAllHand = curUsed.size === tiles.length;
+          const jokerPenalty = clearsAllHand ? 0 : handJokersSpent * 450;
+          const score = newTilesPlayed * 10000 + curChosen.length * 160 + curPoints * 4 + personaBonus - jokerPenalty;
           if (score > bestScore) {
             bestScore = score;
             bestSolution = {
               melds: curChosen.map(c => c.tiles),
               usedIds: new Set(curUsed),
               newTilesPlayed,
-              totalPoints: curPoints
+              totalPoints: curPoints,
+              handJokersSpent
             };
           }
         };
@@ -3145,6 +3165,14 @@
 
     function findAllValidMeldsInRack(rack, persona = 'balanced_pro', minPoints = 0) {
       if (!Array.isArray(rack) || rack.length < 3) return [];
+      // 破冰或一般手牌組牌時，若不靠百搭就能達標，優先保留百搭
+      const nonJokerRack = rack.filter(t => !t.isJoker);
+      if (minPoints > 0 && nonJokerRack.length >= 3 && nonJokerRack.length < rack.length) {
+        const noJokerSolved = solveMaxTilePlayCombination(nonJokerRack, new Set(), persona, minPoints);
+        if (noJokerSolved && noJokerSolved.melds && noJokerSolved.melds.length > 0) {
+          return noJokerSolved.melds;
+        }
+      }
       const solved = solveMaxTilePlayCombination(rack, new Set(), persona, minPoints);
       if (solved && solved.melds && solved.melds.length > 0) {
         return solved.melds;
@@ -3306,86 +3334,361 @@
       return { melds: clonedMelds, hand, swappedCount };
     }
 
-    function planBestAiBoardReorganization(botRack, tableMelds, persona = 'balanced_pro') {
-      const existingTableTiles = (tableMelds || []).flatMap(m => m.tiles || []);
-      const { melds: jokerSwappedMelds, hand: handAfterJokerSwap, swappedCount } = extractFreeJokersFromTableMelds(tableMelds, botRack);
-
-      const combinedTiles = [...existingTableTiles, ...botRack];
-      const requiredTableIds = new Set(existingTableTiles.map(t => t.id));
-      const fullBoardPlan = solveMaxTilePlayCombination(combinedTiles, requiredTableIds, persona, 0);
-
-      let bestTableMelds = null;
-      let bestRemainingRack = null;
-      let bestPlayedCount = 0;
-      let bestMeldCount = 0;
-
-      if (fullBoardPlan && fullBoardPlan.newTilesPlayed > 0) {
-        const usedIds = fullBoardPlan.usedIds;
-        if (existingTableTiles.every(t => usedIds.has(t.id))) {
-          const nextMelds = fullBoardPlan.melds.map(mTiles => ({
-            id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-            tiles: sortMeldTilesForDisplay(mTiles),
-            isNewThisTurn: true
-          }));
-          const remRack = botRack.filter(t => !usedIds.has(t.id));
-          bestTableMelds = nextMelds;
-          bestRemainingRack = remRack;
-          bestPlayedCount = fullBoardPlan.newTilesPlayed;
-          bestMeldCount = nextMelds.length;
+    // 挑選與手牌高度相關的局部桌面牌組（支援 2 階關聯擴展），讓後期大牌桌也能秒解連環重組
+    function selectRelevantSubBoardIndices(melds, handTiles, maxTileCap = 22) {
+      if (!Array.isArray(melds) || melds.length === 0 || !Array.isArray(handTiles) || handTiles.length === 0) {
+        return [];
+      }
+      const interestNums = new Set();
+      const interestColorNums = new Set();
+      const addTileInterest = (t) => {
+        if (!t || t.isJoker) return;
+        interestNums.add(t.number);
+        for (let d = -2; d <= 2; d++) {
+          const n = t.number + d;
+          if (n >= 1 && n <= 13) interestColorNums.add(`${t.color}:${n}`);
         }
+      };
+      handTiles.forEach(addTileInterest);
+
+      const scored = melds.map((m, idx) => {
+        const tiles = m.tiles || [];
+        let relevance = 0;
+        for (const t of tiles) {
+          if (t.isJoker) relevance += 4;
+          else {
+            if (interestNums.has(t.number)) relevance += 3;
+            if (interestColorNums.has(`${t.color}:${t.number}`)) relevance += 3;
+          }
+        }
+        // 長順子與 4 張群組有可拆借的彈性，給予額外權重
+        if (tiles.length >= 4 && relevance > 0) relevance += 2;
+        return { idx, relevance, size: tiles.length };
+      }).filter(x => x.relevance > 0);
+
+      scored.sort((a, b) => (b.relevance - a.relevance) || (a.size - b.size));
+
+      const chosen = [];
+      const chosenSet = new Set();
+      let tileSum = 0;
+      for (const item of scored) {
+        if (tileSum + item.size > maxTileCap) continue;
+        chosen.push(item.idx);
+        chosenSet.add(item.idx);
+        tileSum += item.size;
+        (melds[item.idx].tiles || []).forEach(addTileInterest);
       }
 
-      const workingMelds = JSON.parse(JSON.stringify(jokerSwappedMelds));
-      let workingHand = [...handAfterJokerSwap];
-      const handPlan = solveMaxTilePlayCombination(workingHand, new Set(), persona, 0);
-
-      if (handPlan && handPlan.melds.length > 0) {
-        const usedHandIds = handPlan.usedIds;
-        workingHand = workingHand.filter(t => !usedHandIds.has(t.id));
-        handPlan.melds.forEach(mTiles => {
-          workingMelds.push({
-            id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-            tiles: sortMeldTilesForDisplay(mTiles),
-            isNewThisTurn: true
-          });
-        });
-      }
-
-      let attached = true;
-      while (attached && workingHand.length > 0) {
-        attached = false;
-        for (let i = 0; i < workingHand.length; i++) {
-          const tile = workingHand[i];
-          const target = workingMelds.find(m => isValidMeld([...m.tiles, tile]));
-          if (target) {
-            workingHand.splice(i, 1);
-            target.tiles = sortMeldTilesForDisplay([...target.tiles, tile]);
-            target.isNewThisTurn = true;
-            attached = true;
-            break;
+      // 第二輪：加入與第一輪選中牌組可連動的橋接牌組
+      if (tileSum < maxTileCap) {
+        for (let idx = 0; idx < melds.length; idx++) {
+          if (chosenSet.has(idx)) continue;
+          const tiles = melds[idx].tiles || [];
+          if (tileSum + tiles.length > maxTileCap) continue;
+          const linked = tiles.some(t => t.isJoker || interestNums.has(t.number) || interestColorNums.has(`${t.color}:${t.number}`));
+          if (linked) {
+            chosen.push(idx);
+            chosenSet.add(idx);
+            tileSum += tiles.length;
           }
         }
       }
 
-      const keptTableTileInHand = workingHand.some(t => requiredTableIds.has(t.id));
-      const heuristicPlayedCount = botRack.length - workingHand.length;
-      if (!keptTableTileInHand && (heuristicPlayedCount > bestPlayedCount || (heuristicPlayedCount === bestPlayedCount && workingMelds.length > bestMeldCount))) {
-        bestTableMelds = workingMelds;
-        bestRemainingRack = workingHand;
-        bestPlayedCount = heuristicPlayedCount;
-        bestMeldCount = workingMelds.length;
+      return chosen;
+    }
+
+    // 精準戰術動作：1) 單張接牌 2) 拆長順插入手牌 3) 從 ≥4 張牌組借 1 張湊手牌 2 張成新組 4) 雙牌組交叉借 2 張配 1 張手牌
+    function applyTacticalSplitAndBorrowMoves(melds, hand, persona = 'balanced_pro') {
+      let progress = true;
+      // 優先嘗試打出高點數非百搭牌，百搭留到最後萬不得已才貼
+      hand.sort((a, b) => {
+        if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
+        return b.number - a.number;
+      });
+
+      while (progress && hand.length > 0) {
+        progress = false;
+
+        // 動作 A：直接將手牌（非百搭優先）貼入現有牌組
+        for (let i = 0; i < hand.length; i++) {
+          const tile = hand[i];
+          if (tile.isJoker && hand.length > 1) continue;
+          const target = melds.find(m => isValidMeld([...m.tiles, tile]));
+          if (target) {
+            hand.splice(i, 1);
+            target.tiles = sortMeldTilesForDisplay([...target.tiles, tile]);
+            target.isNewThisTurn = true;
+            progress = true;
+            break;
+          }
+        }
+        if (progress) continue;
+
+        // 動作 B：切開 ≥5 張的順子，插入 1 張同色手牌拆成兩組合法順子（例如 [4,5,6,7,8] + 手牌 6 -> [4,5,6] + [6,7,8]）
+        for (let i = 0; i < hand.length && !progress; i++) {
+          const tile = hand[i];
+          if (tile.isJoker) continue;
+          for (let mIdx = 0; mIdx < melds.length; mIdx++) {
+            const mTiles = melds[mIdx].tiles || [];
+            if (mTiles.length < 5) continue;
+            const splitParts = partitionTilesIntoValidMelds([...mTiles, tile]);
+            if (splitParts && splitParts.length >= 2) {
+              hand.splice(i, 1);
+              const replacementMelds = splitParts.map(pt => ({
+                id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: sortMeldTilesForDisplay(pt),
+                isNewThisTurn: true
+              }));
+              melds.splice(mIdx, 1, ...replacementMelds);
+              progress = true;
+              break;
+            }
+          }
+        }
+        if (progress) continue;
+
+        // 動作 C：從任一 ≥4 張的牌組借出 1 張（剩餘仍合法），與手牌中 2 張牌湊成新牌組
+        if (hand.length >= 2) {
+          for (let mIdx = 0; mIdx < melds.length && !progress; mIdx++) {
+            const mTiles = melds[mIdx].tiles || [];
+            if (mTiles.length < 4) continue;
+            for (let tIdx = 0; tIdx < mTiles.length && !progress; tIdx++) {
+              const borrowed = mTiles[tIdx];
+              const remMeld = mTiles.filter((_, idx) => idx !== tIdx);
+              if (!isValidMeld(remMeld)) continue;
+
+              for (let a = 0; a < hand.length && !progress; a++) {
+                for (let b = a + 1; b < hand.length; b++) {
+                  if ((hand[a].isJoker || hand[b].isJoker) && hand.length > 2) continue;
+                  const newTriplet = [borrowed, hand[a], hand[b]];
+                  if (isValidMeld(newTriplet)) {
+                    const second = hand.splice(b, 1)[0];
+                    const first = hand.splice(a, 1)[0];
+                    melds[mIdx].tiles = sortMeldTilesForDisplay(remMeld);
+                    melds[mIdx].isNewThisTurn = true;
+                    melds.push({
+                      id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                      tiles: sortMeldTilesForDisplay([borrowed, first, second]),
+                      isNewThisTurn: true
+                    });
+                    progress = true;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (progress) continue;
+
+        // 動作 D：從兩個不同的 ≥4 張牌組各借 1 張（剩餘皆合法），搭配手牌 1 張湊成新牌組
+        for (let hIdx = 0; hIdx < hand.length && !progress; hIdx++) {
+          const hTile = hand[hIdx];
+          if (hTile.isJoker && hand.length > 1) continue;
+
+          const borrowables = [];
+          for (let mIdx = 0; mIdx < melds.length; mIdx++) {
+            const mTiles = melds[mIdx].tiles || [];
+            if (mTiles.length < 4) continue;
+            for (let tIdx = 0; tIdx < mTiles.length; tIdx++) {
+              const rem = mTiles.filter((_, idx) => idx !== tIdx);
+              if (isValidMeld(rem)) {
+                borrowables.push({ mIdx, tIdx, tile: mTiles[tIdx], rem });
+              }
+            }
+          }
+
+          for (let i = 0; i < borrowables.length && !progress; i++) {
+            for (let j = i + 1; j < borrowables.length; j++) {
+              const b1 = borrowables[i];
+              const b2 = borrowables[j];
+              if (b1.mIdx === b2.mIdx) continue;
+              if (isValidMeld([hTile, b1.tile, b2.tile])) {
+                hand.splice(hIdx, 1);
+                melds[b1.mIdx].tiles = sortMeldTilesForDisplay(b1.rem);
+                melds[b1.mIdx].isNewThisTurn = true;
+                melds[b2.mIdx].tiles = sortMeldTilesForDisplay(b2.rem);
+                melds[b2.mIdx].isNewThisTurn = true;
+                melds.push({
+                  id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                  tiles: sortMeldTilesForDisplay([hTile, b1.tile, b2.tile]),
+                  isNewThisTurn: true
+                });
+                progress = true;
+                break;
+              }
+            }
+          }
+        }
+        if (progress) continue;
+
+        // 動作 E：在單組 ≥6 張的牌組與 2 張手牌之間局部重組（例如拆 6 張順借中間牌）
+        if (hand.length >= 1) {
+          for (let mIdx = 0; mIdx < melds.length && !progress; mIdx++) {
+            const mTiles = melds[mIdx].tiles || [];
+            if (mTiles.length < 5) continue;
+            const nonJokerHand = hand.length > 1 ? hand.filter(t => !t.isJoker) : hand;
+            const reqSet = new Set(mTiles.map(t => t.id));
+            const miniPlan = solveMaxTilePlayCombination([...mTiles, ...nonJokerHand], reqSet, persona, 0);
+            if (miniPlan && miniPlan.newTilesPlayed > 0 && mTiles.every(t => miniPlan.usedIds.has(t.id))) {
+              for (let k = hand.length - 1; k >= 0; k--) {
+                if (miniPlan.usedIds.has(hand[k].id)) hand.splice(k, 1);
+              }
+              const rep = miniPlan.melds.map(pt => ({
+                id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: sortMeldTilesForDisplay(pt),
+                isNewThisTurn: true
+              }));
+              melds.splice(mIdx, 1, ...rep);
+              progress = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    function planBestAiBoardReorganization(botRack, tableMelds, persona = 'balanced_pro') {
+      const existingTableTiles = (tableMelds || []).flatMap(m => m.tiles || []);
+      const requiredTableIds = new Set(existingTableTiles.map(t => t.id));
+      const { melds: jokerSwappedMelds, hand: handAfterJokerSwap, swappedCount } = extractFreeJokersFromTableMelds(tableMelds, botRack);
+
+      const candidatesPlans = [];
+      const registerCandidatePlan = (melds, remRack, usedJokerSwapFlag = false) => {
+        if (!Array.isArray(melds) || !Array.isArray(remRack)) return;
+        const playedCount = botRack.length - remRack.length;
+        if (playedCount <= 0) return;
+        if (remRack.some(t => requiredTableIds.has(t.id))) return;
+        if (!melds.every(m => isValidMeld(m.tiles))) return;
+
+        // 確認桌面所有原有牌張皆仍在牌桌上
+        const afterTableIds = new Set(melds.flatMap(m => (m.tiles || []).map(t => t.id)));
+        for (const reqId of requiredTableIds) {
+          if (!afterTableIds.has(reqId)) return;
+        }
+
+        const clearsRack = remRack.length === 0;
+        const keptJokers = remRack.filter(t => t.isJoker).length;
+        const initialJokers = botRack.filter(t => t.isJoker).length;
+        const jokersSpentFromHand = Math.max(0, initialJokers - keptJokers);
+        const realTilesPlayed = playedCount - jokersSpentFromHand;
+        const remPenalty = remRack.reduce((s, t) => s + (t.isJoker ? 30 : t.number), 0);
+        // 評分：清空手牌獲勝最高優先 > 打出更多真牌 > 保留百搭（除非1張百搭能多帶走≥2張真牌，否則留到衝刺獲勝） > 降低剩餘手牌點數
+        const rankScore = (clearsRack ? 1000000 : 0)
+          + realTilesPlayed * 10000
+          - jokersSpentFromHand * 14000
+          - remPenalty * 12
+          + melds.length * 5;
+
+        candidatesPlans.push({
+          tableMelds: melds,
+          remainingRack: remRack,
+          playedCount,
+          meldCount: melds.length,
+          usedJokerSwap: usedJokerSwapFlag,
+          rankScore
+        });
+      };
+
+      // 策略 1：小中盤全桌面精確重組（先試保留手牌百搭，再試含百搭）
+      if (existingTableTiles.length <= 26) {
+        const nonJokerRack = botRack.filter(t => !t.isJoker);
+        const heldJokers = botRack.filter(t => t.isJoker);
+        if (heldJokers.length > 0 && nonJokerRack.length > 0) {
+          const noJokerFull = solveMaxTilePlayCombination([...existingTableTiles, ...nonJokerRack], requiredTableIds, persona, 0);
+          if (noJokerFull && noJokerFull.newTilesPlayed > 0 && existingTableTiles.every(t => noJokerFull.usedIds.has(t.id))) {
+            registerCandidatePlan(
+              noJokerFull.melds.map(mTiles => ({
+                id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: sortMeldTilesForDisplay(mTiles),
+                isNewThisTurn: true
+              })),
+              [...nonJokerRack.filter(t => !noJokerFull.usedIds.has(t.id)), ...heldJokers],
+              false
+            );
+          }
+        }
+
+        const fullBoardPlan = solveMaxTilePlayCombination([...existingTableTiles, ...botRack], requiredTableIds, persona, 0);
+        if (fullBoardPlan && fullBoardPlan.newTilesPlayed > 0 && existingTableTiles.every(t => fullBoardPlan.usedIds.has(t.id))) {
+          registerCandidatePlan(
+            fullBoardPlan.melds.map(mTiles => ({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(mTiles),
+              isNewThisTurn: true
+            })),
+            botRack.filter(t => !fullBoardPlan.usedIds.has(t.id)),
+            false
+          );
+        }
       }
 
-      if (bestPlayedCount > 0 && bestTableMelds && bestTableMelds.every(m => isValidMeld(m.tiles))) {
-        return {
-          tableMelds: bestTableMelds,
-          remainingRack: bestRemainingRack,
-          playedCount: bestPlayedCount,
-          meldCount: bestMeldCount,
-          usedJokerSwap: swappedCount > 0
-        };
+      // 策略 2：百搭抽換 + 局部相關子盤面迭代重組 + 戰術拆順/借牌（主力處理中後期大牌桌）
+      const runLocalizedAndTacticalPipeline = (baseMelds, startHand, allowHandJokers, hadSwap) => {
+        let curMelds = JSON.parse(JSON.stringify(baseMelds || []));
+        const withheldJokers = allowHandJokers ? [] : startHand.filter(t => t.isJoker && !requiredTableIds.has(t.id));
+        let curHand = allowHandJokers
+          ? [...startHand]
+          : startHand.filter(t => !t.isJoker || requiredTableIds.has(t.id));
+
+        // 2a. 先把手中能直接成組的牌打出
+        const directHandPlan = solveMaxTilePlayCombination(curHand, new Set(), persona, 0);
+        if (directHandPlan && directHandPlan.melds.length > 0) {
+          curHand = curHand.filter(t => !directHandPlan.usedIds.has(t.id));
+          directHandPlan.melds.forEach(mTiles => {
+            curMelds.push({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(mTiles),
+              isNewThisTurn: true
+            });
+          });
+        }
+
+        // 2b. 挑選與剩餘手牌相關的局部子盤面（最多 22 張桌面牌）進行深度連環重組，最多迭代 2 輪
+        for (let pass = 0; pass < 2 && curHand.length > 0 && curMelds.length > 0; pass++) {
+          const subIndices = selectRelevantSubBoardIndices(curMelds, curHand, 22);
+          if (subIndices.length === 0) break;
+          const idxSet = new Set(subIndices);
+          const subMelds = subIndices.map(i => curMelds[i]);
+          const untouchedMelds = curMelds.filter((_, i) => !idxSet.has(i));
+          const subTiles = subMelds.flatMap(m => m.tiles || []);
+          const subReqIds = new Set(subTiles.map(t => t.id));
+
+          const subSolved = solveMaxTilePlayCombination([...subTiles, ...curHand], subReqIds, persona, 0);
+          if (subSolved && subSolved.newTilesPlayed > 0 && subTiles.every(t => subSolved.usedIds.has(t.id))) {
+            curHand = curHand.filter(t => !subSolved.usedIds.has(t.id));
+            const rebuilt = subSolved.melds.map(mTiles => ({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(mTiles),
+              isNewThisTurn: true
+            }));
+            curMelds = [...untouchedMelds, ...rebuilt];
+          } else {
+            break;
+          }
+        }
+
+        // 2c. 執行戰術拆順、4張群組借牌、雙組交叉借牌與單張貼牌
+        if (curHand.length > 0) {
+          applyTacticalSplitAndBorrowMoves(curMelds, curHand, persona);
+        }
+
+        registerCandidatePlan(curMelds, [...curHand, ...withheldJokers], hadSwap);
+      };
+
+      // 先跑「保護手牌百搭」版本，再跑「允許動用全部百搭（含清空手牌衝刺）」版本
+      if (botRack.some(t => t.isJoker)) {
+        runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, false, swappedCount > 0);
       }
-      return null;
+      runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, true, swappedCount > 0);
+      if (swappedCount > 0) {
+        // 若抽換桌面百搭反而卡住，也測試不抽換百搭的原盤面路徑
+        runLocalizedAndTacticalPipeline(tableMelds, botRack, true, false);
+      }
+
+      if (candidatesPlans.length === 0) return null;
+      candidatesPlans.sort((a, b) => b.rankScore - a.rankScore);
+      return candidatesPlans[0];
     }
 
     // =========================================================
