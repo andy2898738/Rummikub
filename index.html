@@ -551,7 +551,8 @@
       font-size: 12px;
     }
 
-    html.is-landscape-compact #online-turn-seconds {
+    html.is-landscape-compact #online-turn-seconds,
+    html.is-landscape-compact #online-entry-fee {
       padding-top: 6px;
       padding-bottom: 6px;
     }
@@ -951,11 +952,11 @@
         <button type="button" onclick="toggleFullscreenMode()" class="btn-fullscreen-toggle px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="切換全螢幕模式">⛶ 全螢幕</button>
         <button type="button" onclick="toggleSoundMute()" class="btn-sound-toggle px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="切換音效">🔊</button>
         <div class="bg-slate-800/90 border border-indigo-500/35 rounded-xl px-2.5 py-1 text-right whitespace-nowrap shrink-0">
-          <div class="text-[9px] text-slate-400 leading-none">持有籌碼</div>
+          <div class="text-[9px] text-slate-400 leading-none">帳號籌碼</div>
           <div class="text-xs sm:text-sm font-black text-cyan-300 tabular-nums mt-0.5">💎 <span id="lobby-chips">1,000</span></div>
         </div>
-        <button type="button" id="btn-daily-chips" onclick="claimEmergencyChips()" class="hidden px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap shrink-0 cursor-pointer shadow" title="領取低籌碼救濟金">
-          +500
+        <button type="button" id="btn-goto-arcade-hub" onclick="ArcadeWallet.navigateToHub('lobby_header')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="返回遊戲總大廳（每日簽到與救濟金統一於總大廳領取）">
+          🏛️ 總大廳
         </button>
       </div>
     </header>
@@ -1003,7 +1004,7 @@
 
         <div id="entry-safety-bar" class="bg-slate-800/60 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-300">
           <span>🛡️ 斷線自動重連保護已啟用</span>
-          <span>⚡ 2秒心跳 · 狀態校驗補同步</span>
+          <span>💎 帳號籌碼已支援跨遊戲連動</span>
         </div>
 
         <div id="online-connect-status" class="hidden text-xs text-center text-cyan-300 bg-slate-800/90 border border-cyan-500/40 rounded-xl py-2 px-3 font-bold"></div>
@@ -1046,20 +1047,25 @@
             <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-4 h-4 accent-cyan-400 cursor-pointer shrink-0" />
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="online-turn-seconds" class="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 font-bold text-xs text-white focus:outline-none shrink-0">
-              <option value="45">45s</option>
-              <option value="60" selected>60s</option>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="online-turn-seconds" class="rounded-xl bg-slate-800 border border-slate-700 px-2.5 py-2 font-bold text-xs text-white focus:outline-none shrink-0">
+              <option value="45">⏱ 45s</option>
+              <option value="60" selected>⏱ 60s</option>
+            </select>
+            <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="rounded-xl bg-slate-800 border border-indigo-500/45 px-2.5 py-2 font-bold text-xs text-cyan-300 focus:outline-none shrink-0">
+              <option value="100" selected>💎 底注 100</option>
+              <option value="300">💎 底注 300</option>
+              <option value="1000">💎 底注 1,000</option>
             </select>
             <button type="button" id="btn-host-start-online" onclick="hostStartOnlineGame()"
-              class="flex-1 min-w-[180px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/20 whitespace-nowrap cursor-pointer transition">
-              🚀 開始連線對戰（入場 100 💎）
+              class="flex-1 min-w-[155px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/20 whitespace-nowrap cursor-pointer transition">
+              🚀 開始對戰（底注 100 💎）
             </button>
           </div>
         </div>
 
         <div id="waiting-guest-banner" class="hidden text-center py-2 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-cyan-300 shrink-0">
-          ⏳ 已穩定連線，等待房主開始對戰...（入場費 100 💎）
+          ⏳ 已穩定連線，等待房主開始對戰...（本局底注 100 💎）
         </div>
 
         <div id="waiting-chat-box" class="flex-1 min-h-0 flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2.5 gap-1.5">
@@ -1181,13 +1187,19 @@
       <div class="text-center space-y-1">
         <div class="text-3xl">🏆</div>
         <h2 id="gameover-title" class="text-xl font-black text-cyan-300">對局結束！</h2>
-        <p id="gameover-subtitle" class="text-xs text-slate-400">依剩餘手牌點數結算本場名次與籌碼獎勵</p>
+        <p id="gameover-subtitle" class="text-xs text-slate-400">依剩餘手牌點數結算本場名次與淨損益</p>
       </div>
       <div id="gameover-rankings" class="space-y-2"></div>
-      <button type="button" onclick="returnToLobbyAfterGame()"
-        class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-sm shadow-lg cursor-pointer transition">
-        返回連線大廳
-      </button>
+      <div class="space-y-2">
+        <button type="button" id="btn-gameover-goto-hub" onclick="ArcadeWallet.navigateToHub('gameover_low_chips')"
+          class="hidden w-full py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-black text-xs cursor-pointer transition">
+          🏛️ 籌碼不足 100 💎，前往「遊戲總大廳」領取救濟金
+        </button>
+        <button type="button" onclick="returnToLobbyAfterGame()"
+          class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-sm shadow-lg cursor-pointer transition">
+          返回連線大廳
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1224,7 +1236,10 @@
     // =========================================================
     // 1. PROFILE, CHIPS, SOUND FX & DUAL-TRANSPORT PEER CONFIG
     // =========================================================
-    const PROFILE_STORAGE_KEY = 'rummikub_online_pure_v4';
+    const ARCADE_SHARED_WALLET_KEY = 'arcade_shared_wallet_v1';
+    const LEGACY_RUMMI_PROFILE_KEY = 'rummikub_online_pure_v4';
+    const ENTRY_FEE_TIERS = [100, 300, 1000];
+    const MIN_ENTRY_FEE = ENTRY_FEE_TIERS[0];
     const COLORS = ['black', 'red', 'blue', 'orange'];
     const COLOR_ORDER = { black: 0, red: 1, blue: 2, orange: 3, joker: 4 };
 
@@ -1265,7 +1280,9 @@
       deviceId: '',
       nickname: '',
       chips: 1000,
-      muted: false
+      muted: false,
+      hubUrl: '',
+      ledger: []
     };
 
     const onlineState = {
@@ -1275,6 +1292,7 @@
       transportMode: 'auto',
       roomCode: '',
       isHost: false,
+      entryFee: 100,
       hostConn: null,
       guestConns: new Map(),
       guestLastSeen: new Map(),
@@ -1612,39 +1630,91 @@
       return code;
     }
 
-    function loadOrCreateProfile() {
-      try {
-        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.deviceId) {
-            deviceProfile = {
-              deviceId: parsed.deviceId,
-              nickname: (parsed.nickname || '').trim() || `玩家_${parsed.deviceId.slice(-4)}`,
-              chips: Number.isFinite(parsed.chips) ? parsed.chips : 1000,
-              muted: Boolean(parsed.muted)
-            };
-            return;
+    const ArcadeWallet = {
+      normalizeEntryFee(val) {
+        const n = Number(val);
+        return ENTRY_FEE_TIERS.includes(n) ? n : 100;
+      },
+      load() {
+        let data = null;
+        try {
+          const raw = localStorage.getItem(ARCADE_SHARED_WALLET_KEY);
+          if (raw) data = JSON.parse(raw);
+          if (!data || !data.deviceId) {
+            const legacy = localStorage.getItem(LEGACY_RUMMI_PROFILE_KEY);
+            if (legacy) data = JSON.parse(legacy);
           }
+        } catch (e) { data = null; }
+        let hubUrl = '';
+        try {
+          const q = new URLSearchParams(location.search).get('hub');
+          if (q) sessionStorage.setItem('arcade_hub_url', q);
+          hubUrl = sessionStorage.getItem('arcade_hub_url') || '';
+        } catch (e) {}
+        if (data && data.deviceId) {
+          deviceProfile = {
+            deviceId: data.deviceId,
+            nickname: (data.nickname || '').trim() || `玩家_${data.deviceId.slice(-4)}`,
+            chips: Number.isFinite(data.chips) ? data.chips : 1000,
+            muted: Boolean(data.muted),
+            hubUrl: hubUrl || data.hubUrl || '',
+            ledger: Array.isArray(data.ledger) ? data.ledger.slice(-25) : []
+          };
+          if (!localStorage.getItem(ARCADE_SHARED_WALLET_KEY)) this.save();
+          return;
         }
-      } catch (e) {}
-
-      const devId = generateRandomDeviceId();
-      deviceProfile = {
-        deviceId: devId,
-        nickname: `玩家_${devId.slice(-4)}`,
-        chips: 1000,
-        muted: false
-      };
-      saveProfile();
-    }
-
-    function saveProfile() {
-      try {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(deviceProfile));
-      } catch (e) {}
-      renderLobbyHeader();
-    }
+        const devId = generateRandomDeviceId();
+        deviceProfile = { deviceId: devId, nickname: `玩家_${devId.slice(-4)}`, chips: 1000, muted: false, hubUrl, ledger: [] };
+        this.save();
+      },
+      save() {
+        try {
+          localStorage.setItem(ARCADE_SHARED_WALLET_KEY, JSON.stringify({
+            version: 1, accountId: deviceProfile.deviceId, ...deviceProfile, updatedAt: Date.now()
+          }));
+        } catch (e) {}
+        renderLobbyHeader();
+        try {
+          const target = window.parent !== window ? window.parent : null;
+          if (target) target.postMessage({ type: 'ARCADE_WALLET_UPDATED', gameId: 'rummikub', profile: { deviceId: deviceProfile.deviceId, nickname: deviceProfile.nickname, chips: deviceProfile.chips } }, '*');
+        } catch (e) {}
+      },
+      recordTransaction({ type, matchId = '', delta = 0, note = '' }) {
+        deviceProfile.ledger = (deviceProfile.ledger || []).concat([{
+          type, gameId: 'rummikub', matchId, delta, balanceAfter: deviceProfile.chips, note, at: Date.now()
+        }]).slice(-25);
+      },
+      canAfford(amount) { return deviceProfile.chips >= amount; },
+      lockEntryFee({ matchId, amount }) {
+        if (hasChargedMatchFee(matchId)) return false;
+        deviceProfile.chips = Math.max(0, deviceProfile.chips - amount);
+        markMatchFeeCharged(matchId);
+        this.recordTransaction({ type: 'entry_fee', matchId, delta: -amount, note: '拉密底注' });
+        this.save();
+        return true;
+      },
+      settleMatch({ matchId, entryFee, grossReward, rank }) {
+        deviceProfile.chips += grossReward;
+        this.recordTransaction({ type: 'settle', matchId, delta: grossReward - entryFee, note: `拉密第${rank}名` });
+        this.save();
+      },
+      navigateToHub(reason) {
+        if (typeof gameState !== 'undefined' && gameState && gameState.mode === 'online' && !gameState.gameOver) {
+          showToast('對局進行中，請結束後再前往總大廳', 'warning');
+          return;
+        }
+        const payload = { type: 'ARCADE_NAVIGATE_HUB', gameId: 'rummikub', reason, profile: { deviceId: deviceProfile.deviceId, nickname: deviceProfile.nickname, chips: deviceProfile.chips } };
+        try {
+          if (window.parent !== window) { window.parent.postMessage(payload, '*'); return; }
+          if (window.opener) { window.opener.postMessage(payload, '*'); }
+        } catch (e) {}
+        if (deviceProfile.hubUrl) { location.href = deviceProfile.hubUrl; return; }
+        showToast(`🏛️ 遊戲總大廳串接接口已就緒（每日簽到與救濟金將於總大廳發放）· 目前籌碼 ${deviceProfile.chips.toLocaleString()} 💎`, 'info');
+      }
+    };
+    window.ArcadeWallet = ArcadeWallet;
+    function loadOrCreateProfile() { ArcadeWallet.load(); }
+    function saveProfile() { ArcadeWallet.save(); }
 
     function updatePlayerNickname(newName) {
       const cleaned = (newName || '').trim().slice(0, 12);
@@ -1676,50 +1746,23 @@
       }
     }
 
-    function claimEmergencyChips() {
-      if (deviceProfile.chips >= 300) {
-        showToast('籌碼充足（300 以上無需領取救濟金）', 'info');
-        return;
-      }
-      deviceProfile.chips += 500;
-      saveProfile();
-      playTileSound('icebreak');
-      showToast('已領取 +500 救濟籌碼！', 'success');
-
-      if (onlineState.roomCode) {
-        if (onlineState.isHost) {
-          const me = onlineState.players.find(p => p.deviceId === deviceProfile.deviceId);
-          if (me) me.chips = deviceProfile.chips;
-          renderWaitingRoom();
-          broadcastRoomState();
-        } else {
-          sendToHostTransport({
-            type: 'HELLO',
-            deviceId: deviceProfile.deviceId,
-            name: deviceProfile.nickname,
-            chips: deviceProfile.chips
-          });
-        }
-      }
-    }
-
     function renderLobbyHeader() {
       const nickInput = document.getElementById('lobby-nickname-input');
       const avatarEl = document.getElementById('lobby-avatar');
       const devEl = document.getElementById('lobby-device-id');
       const chipsEl = document.getElementById('lobby-chips');
-      const reliefBtn = document.getElementById('btn-daily-chips');
+      const hubBtn = document.getElementById('btn-goto-arcade-hub');
 
       if (nickInput && document.activeElement !== nickInput) {
         nickInput.value = deviceProfile.nickname;
       }
       if (avatarEl) avatarEl.textContent = (deviceProfile.nickname || '玩').slice(0, 1);
       if (devEl) devEl.textContent = `ID: ${deviceProfile.deviceId}`;
-      if (chipsEl) chipsEl.textContent = deviceProfile.chips.toLocaleString();
-      if (reliefBtn) {
-        if (deviceProfile.chips < 300) reliefBtn.classList.remove('hidden');
-        else reliefBtn.classList.add('hidden');
+      if (chipsEl) {
+        chipsEl.textContent = deviceProfile.chips.toLocaleString();
+        chipsEl.classList.toggle('text-amber-300', deviceProfile.chips < MIN_ENTRY_FEE);
       }
+      if (hubBtn) hubBtn.classList.toggle('animate-pulse', deviceProfile.chips < MIN_ENTRY_FEE);
       updateSoundToggleButtons();
     }
 
@@ -1955,6 +1998,7 @@
       showOnlineConnectStatus('');
       setWaitingConnLight(isSandboxMode ? 'warn' : 'ok');
       updateNetworkPingBadges(null, isSandboxMode ? 'local' : 'ok');
+      onlineState.entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || 100);
       onlineState.players = [{
         deviceId: deviceProfile.deviceId,
         name: deviceProfile.nickname,
@@ -2114,6 +2158,10 @@
     }
 
     function createOnlineRoom(preferredCode = '') {
+      if (!preferredCode && !ArcadeWallet.canAfford(MIN_ENTRY_FEE)) {
+        showToast(`籌碼不足 ${MIN_ENTRY_FEE} 💎，無法建立房間，請至「🏛️ 總大廳」領取救濟金`, 'warning');
+        return;
+      }
       cleanupOnlineSession();
       const code = preferredCode || generateRoomCode();
       onlineState.roomCode = code;
@@ -2371,6 +2419,7 @@
       }
 
       if (msg.type === 'ROOM_STATE') {
+        if (msg.entryFee) onlineState.entryFee = ArcadeWallet.normalizeEntryFee(msg.entryFee);
         onlineState.isConnecting = false;
         if (onlineState.connectTimeout) {
           clearTimeout(onlineState.connectTimeout);
@@ -2486,13 +2535,7 @@
         onlineState.hasActiveMatch = !gameState.winnerId;
 
         if (isFirstSync) {
-          if (!hasChargedMatchFee(gameState.matchId)) {
-            if (deviceProfile.chips >= 100) {
-              deviceProfile.chips -= 100;
-              saveProfile();
-            }
-            markMatchFeeCharged(gameState.matchId);
-          }
+          ArcadeWallet.lockEntryFee({ matchId: gameState.matchId, amount: ArcadeWallet.normalizeEntryFee(gameState.entryFee) });
           onlineState.unreadChatCount = 0;
           updateUnreadChatBadge();
           enableInGameBackGuard();
@@ -2524,6 +2567,10 @@
         return;
       }
       if (onlineState.isConnecting) return;
+      if (!isAutoRetry && !ArcadeWallet.canAfford(MIN_ENTRY_FEE)) {
+        showToast(`籌碼不足 ${MIN_ENTRY_FEE} 💎，無法加入房間，請至「🏛️ 總大廳」領取救濟金`, 'warning');
+        return;
+      }
 
       if (onlineState.connectTimeout) {
         clearTimeout(onlineState.connectTimeout);
@@ -2916,6 +2963,20 @@
       if (!grid) return;
 
       const roster = buildWaitingRoomRoster();
+      const fee = ArcadeWallet.normalizeEntryFee(onlineState.entryFee);
+      const feeSel = document.getElementById('online-entry-fee');
+      if (feeSel && feeSel.value !== String(fee)) feeSel.value = String(fee);
+      const startBtn = document.getElementById('btn-host-start-online');
+      if (startBtn) startBtn.textContent = `🚀 開始對戰（底注 ${fee.toLocaleString()} 💎）`;
+      const guestBanner = document.getElementById('waiting-guest-banner');
+      if (guestBanner) {
+        const poor = deviceProfile.chips < fee;
+        guestBanner.textContent = poor
+          ? `⚠️ 你的籌碼不足本局底注 ${fee.toLocaleString()} 💎（請房主調降底注或回總大廳補充）`
+          : `⏳ 已穩定連線，等待房主開始對戰...（本局底注 ${fee.toLocaleString()} 💎）`;
+        guestBanner.classList.toggle('text-rose-300', poor);
+        guestBanner.classList.toggle('text-cyan-300', !poor);
+      }
       const seatsHtml = [];
       for (let i = 0; i < 4; i++) {
         const p = roster[i];
@@ -2937,7 +2998,7 @@
                 <div class="text-xs font-black text-white truncate">${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}</div>
                 <div class="flex items-center justify-between gap-1 mt-0.5">
                   ${statusDot}
-                  <span class="text-[10px] text-slate-400 tabular-nums">💎${displayChips.toLocaleString()}</span>
+                  <span class="text-[10px] ${(!p.isBot && displayChips < fee) ? 'text-rose-300 font-bold' : 'text-slate-400'} tabular-nums">${(!p.isBot && displayChips < fee) ? '⚠️ ' : ''}💎${displayChips.toLocaleString()}</span>
                 </div>
               </div>
             </div>
@@ -2995,8 +3056,16 @@
       broadcastToGuests({
         type: 'ROOM_STATE',
         players: roster,
+        entryFee: ArcadeWallet.normalizeEntryFee(onlineState.entryFee),
         chatHistory: onlineState.chatHistory
       });
+    }
+
+    function onHostChangeEntryFee(val) {
+      if (!onlineState.isHost) return;
+      onlineState.entryFee = ArcadeWallet.normalizeEntryFee(val);
+      renderWaitingRoom();
+      broadcastRoomState();
     }
 
     function toggleIngameChat() {
@@ -4676,6 +4745,7 @@
         roomCode: raw.roomCode || onlineState.roomCode,
         stateVersion: Number(raw.stateVersion) || 1,
         turnDuration: Number(raw.turnDuration) || 60,
+        entryFee: ArcadeWallet.normalizeEntryFee(raw.entryFee),
         turnTimeLeft: Number.isFinite(raw.turnTimeLeft) ? raw.turnTimeLeft : 60,
         currentTurnIdx: Number(raw.currentTurnIdx) || 0,
         consecutivePassCount: Math.max(0, Number(raw.consecutivePassCount) || 0),
@@ -4815,23 +4885,38 @@
         return;
       }
 
+      const entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || onlineState.entryFee);
+      onlineState.entryFee = entryFee;
+      if (!ArcadeWallet.canAfford(entryFee)) {
+        showToast(`你的籌碼不足底注 ${entryFee.toLocaleString()} 💎，請調降底注或至「🏛️ 總大廳」補充`, 'warning');
+        return;
+      }
+      const underfunded = roster.find(r => !r.isBot && r.deviceId !== deviceProfile.deviceId && (Number(r.chips) || 0) < entryFee);
+      if (underfunded) {
+        showToast(`⚠️ 「${underfunded.name}」籌碼不足 ${entryFee.toLocaleString()} 💎，請調降底注或等待補充`, 'warning');
+        return;
+      }
+      roster.forEach(r => {
+        if (r.isBot && (Number(r.chips) || 0) < entryFee) {
+          r.chips = 3000;
+          const spec = persistentBotPool.find(b => b.deviceId === r.deviceId);
+          if (spec) spec.chips = 3000;
+        }
+      });
+
       const turnSeconds = Number(document.getElementById('online-turn-seconds')?.value || 60);
       const matchId = `MATCH_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const deck = createFullDeck106();
       masterDeckCatalog.clear();
       deck.forEach(t => masterDeckCatalog.set(t.id, { ...t }));
 
-      if (deviceProfile.chips >= 100) {
-        deviceProfile.chips -= 100;
-        saveProfile();
-      }
-      markMatchFeeCharged(matchId);
+      ArcadeWallet.lockEntryFee({ matchId, amount: entryFee });
 
       const players = roster.map(r => {
         const hand = deck.splice(0, 14);
         const startChips = r.deviceId === deviceProfile.deviceId
           ? deviceProfile.chips
-          : Math.max(0, (Number(r.chips) || 1000) - 100);
+          : Math.max(0, (Number(r.chips) || 1000) - entryFee);
         const roomPl = onlineState.players.find(pl => pl.deviceId === r.deviceId);
         if (roomPl) roomPl.chips = startChips;
         const botSpec = persistentBotPool.find(b => b.deviceId === r.deviceId);
@@ -4856,6 +4941,7 @@
         roomCode: onlineState.roomCode,
         stateVersion: 1,
         turnDuration: turnSeconds,
+        entryFee,
         turnTimeLeft: turnSeconds,
         currentTurnIdx: 0,
         consecutivePassCount: 0,
@@ -5477,19 +5563,19 @@
         return { ...p, penalty };
       }).sort((a, b) => (a.penalty - b.penalty) || ((a.rack || []).length - (b.rack || []).length));
 
-      const rewards = [200, 100, 60, 40];
+      const fee = ArcadeWallet.normalizeEntryFee(gameState.entryFee);
+      const rewards = [fee * 2, fee, Math.round(fee * 0.6), Math.round(fee * 0.4)];
       if (!gameState.settled) {
         gameState.settled = true;
         const myRankIdx = scored.findIndex(p => p.id === deviceProfile.deviceId);
         if (myRankIdx !== -1) {
-          const prize = rewards[myRankIdx] || 40;
-          deviceProfile.chips += prize;
-          saveProfile();
+          const prize = rewards[myRankIdx] ?? rewards[3];
+          ArcadeWallet.settleMatch({ matchId: gameState.matchId, entryFee: fee, grossReward: prize, rank: myRankIdx + 1 });
         }
 
         if (onlineState.isHost) {
           scored.forEach((sp, idx) => {
-            const prize = rewards[idx] || 40;
+            const prize = rewards[idx] ?? rewards[3];
             const updatedChips = sp.id === deviceProfile.deviceId
               ? deviceProfile.chips
               : (Number(sp.chips) || 0) + prize;
@@ -5529,7 +5615,10 @@
       const rankContainer = document.getElementById('gameover-rankings');
       if (rankContainer) {
         rankContainer.innerHTML = scored.map((p, idx) => {
-          const prize = rewards[idx] || 40;
+          const prize = rewards[idx] ?? rewards[3];
+          const net = prize - fee;
+          const netCls = net > 0 ? 'text-emerald-300' : net < 0 ? 'text-rose-300' : 'text-cyan-300';
+          const netTxt = net > 0 ? `+${net.toLocaleString()}` : net < 0 ? `-${Math.abs(net).toLocaleString()}` : '±0';
           return `
             <div class="flex items-center justify-between bg-slate-800/90 border ${p.id === deviceProfile.deviceId ? 'border-cyan-400/60' : 'border-slate-700'} rounded-2xl px-3.5 py-2.5">
               <div class="flex items-center gap-2.5">
@@ -5539,12 +5628,18 @@
                   <div class="text-[10px] text-slate-400">剩餘 ${(p.rack || []).length} 張（扣 ${p.penalty} 分）</div>
                 </div>
               </div>
-              <div class="text-xs font-black text-emerald-300 tabular-nums">+${prize} 💎</div>
+              <div class="text-right">
+                <div class="text-sm font-black ${netCls} tabular-nums">${netTxt} 💎</div>
+                <div class="text-[10px] text-slate-400 tabular-nums">獎金 +${prize.toLocaleString()}</div>
+              </div>
             </div>
           `;
         }).join('');
       }
 
+      const subEl = document.getElementById('gameover-subtitle');
+      if (subEl) subEl.textContent = `本局底注 ${fee.toLocaleString()} 💎 · 依剩餘手牌點數結算淨損益`;
+      document.getElementById('btn-gameover-goto-hub')?.classList.toggle('hidden', deviceProfile.chips >= MIN_ENTRY_FEE);
       document.getElementById('gameover-modal')?.classList.remove('hidden');
     }
 
@@ -6719,6 +6814,28 @@
       });
       window.addEventListener('online', () => {
         handleAppResumeReconnect();
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key !== ARCADE_SHARED_WALLET_KEY || !e.newValue) return;
+        if (gameState && gameState.mode === 'online' && !gameState.winnerId) return;
+        try {
+          const d = JSON.parse(e.newValue);
+          if (d && d.deviceId === deviceProfile.deviceId && Number.isFinite(d.chips)) {
+            deviceProfile.chips = d.chips;
+            deviceProfile.ledger = Array.isArray(d.ledger) ? d.ledger : deviceProfile.ledger;
+            renderLobbyHeader();
+            if (onlineState.roomCode) renderWaitingRoom();
+          }
+        } catch (err) {}
+      });
+      window.addEventListener('message', (e) => {
+        const d = e.data;
+        if (!d || d.type !== 'ARCADE_HUB_SYNC_WALLET' || !d.profile) return;
+        if (gameState && gameState.mode === 'online' && !gameState.winnerId) return;
+        if (Number.isFinite(d.profile.chips)) deviceProfile.chips = d.profile.chips;
+        if (d.hubUrl) deviceProfile.hubUrl = d.hubUrl;
+        ArcadeWallet.save();
+        if (onlineState.roomCode) renderWaitingRoom();
       });
     }
 
