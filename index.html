@@ -1221,6 +1221,9 @@
         clearTimeout(onlineState.connectTimeout);
         onlineState.connectTimeout = null;
       }
+      if (typeof clearLiveDraftBoard === 'function') {
+        clearLiveDraftBoard();
+      }
       if (onlineState.localChannel) {
         try { onlineState.localChannel.close(); } catch (e) {}
         onlineState.localChannel = null;
@@ -1684,6 +1687,11 @@
         return;
       }
 
+      if (msg.type === 'LIVE_BOARD_DRAFT') {
+        handleHostReceiveLiveBoardDraft(msg);
+        return;
+      }
+
       if (msg.type === 'PLAYER_ACTION') {
         handleHostReceivePlayerAction(msg);
       }
@@ -1836,7 +1844,13 @@
         return;
       }
 
+      if (msg.type === 'LIVE_BOARD_DRAFT') {
+        applyIncomingLiveBoardDraft(msg);
+        return;
+      }
+
       if (msg.type === 'ACTION_REJECTED') {
+        clearLiveDraftBoard();
         isSubmittingTimeoutResolve = false;
         showToast(msg.reason || '操作未通過房主驗證，已同步回最新牌局', 'error');
         return;
@@ -1854,6 +1868,7 @@
 
         const wasMyTurn = isMyTurn();
         const isFirstSync = !gameState || gameState.mode !== 'online';
+        clearLiveDraftBoard();
         gameState = cleanState;
         isSubmittingTimeoutResolve = false;
         onlineState.hasActiveMatch = !gameState.winnerId;
@@ -3739,6 +3754,178 @@
       };
     }
 
+    let liveDraftBoard = null;
+    let liveDraftSendTimer = null;
+    let lastLiveDraftSentAt = 0;
+    let localLiveDraftSeq = 0;
+
+    function clearLiveDraftBoard() {
+      liveDraftBoard = null;
+      if (liveDraftSendTimer) {
+        clearTimeout(liveDraftSendTimer);
+        liveDraftSendTimer = null;
+      }
+    }
+
+    function getActiveLiveDraftForView() {
+      if (!gameState || gameState.winnerId || isMyTurn() || !liveDraftBoard) return null;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== liveDraftBoard.playerId) return null;
+      if (Number(liveDraftBoard.turnIdx) !== Number(gameState.currentTurnIdx)) return null;
+      return liveDraftBoard;
+    }
+
+    function dispatchLiveBoardDraftNow() {
+      if (!gameState || gameState.winnerId || !isMyTurn()) return;
+      const me = getMyPlayer();
+      if (!me) return;
+      lastLiveDraftSentAt = Date.now();
+      localLiveDraftSeq += 1;
+
+      const payload = {
+        type: 'LIVE_BOARD_DRAFT',
+        deviceId: deviceProfile.deviceId,
+        turnIdx: gameState.currentTurnIdx,
+        seq: localLiveDraftSeq,
+        tableMelds: gameState.tableMelds || [],
+        turnOwnedTableTileIds: gameState.turnOwnedTableTileIds || [],
+        rackCount: (me.rack || []).length
+      };
+
+      if (onlineState.isHost) {
+        broadcastToGuests(payload);
+      } else {
+        sendToHostTransport(payload);
+      }
+    }
+
+    function scheduleBroadcastLiveBoardDraft() {
+      if (!gameState || gameState.winnerId || !isMyTurn() || !onlineState.roomCode) return;
+      const elapsed = Date.now() - lastLiveDraftSentAt;
+      if (elapsed >= 110) {
+        if (liveDraftSendTimer) {
+          clearTimeout(liveDraftSendTimer);
+          liveDraftSendTimer = null;
+        }
+        dispatchLiveBoardDraftNow();
+      } else if (!liveDraftSendTimer) {
+        liveDraftSendTimer = setTimeout(() => {
+          liveDraftSendTimer = null;
+          dispatchLiveBoardDraftNow();
+        }, Math.max(25, 110 - elapsed));
+      }
+    }
+
+    function handleHostReceiveLiveBoardDraft(msg) {
+      if (!onlineState.isHost || !gameState || gameState.winnerId || !msg) return;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== msg.deviceId) return;
+      if (!Array.isArray(msg.tableMelds)) return;
+
+      const seq = Number(msg.seq) || 0;
+      if (liveDraftBoard && liveDraftBoard.playerId === cur.id && seq > 0 && seq <= (liveDraftBoard.seq || 0)) {
+        return;
+      }
+
+      // 房主端僅做無破壞性真實牌張映射（不覆蓋正式 gameState.tableMelds，確保超時/斷線可瞬間安全還原）
+      const allowedIds = new Set();
+      (gameState.tableMelds || []).forEach(m => (m.tiles || []).forEach(t => { if (t?.id) allowedIds.add(t.id); }));
+      (cur.rack || []).forEach(t => { if (t?.id) allowedIds.add(t.id); });
+
+      const seen = new Set();
+      const safeMelds = [];
+      for (const m of msg.tableMelds) {
+        if (!m || !Array.isArray(m.tiles) || m.tiles.length === 0) continue;
+        const cleanTiles = [];
+        for (const t of m.tiles) {
+          if (!t?.id || !allowedIds.has(t.id) || seen.has(t.id)) continue;
+          const canon = masterDeckCatalog.get(t.id);
+          if (canon) {
+            seen.add(canon.id);
+            cleanTiles.push({ ...canon });
+          }
+        }
+        if (cleanTiles.length > 0) {
+          safeMelds.push({
+            id: String(m.id || `M_LIVE_${safeMelds.length}`),
+            tiles: cleanTiles,
+            isNewThisTurn: Boolean(m.isNewThisTurn),
+            modifiedLastTurn: Boolean(m.modifiedLastTurn)
+          });
+        }
+      }
+
+      const safeOwnedIds = Array.isArray(msg.turnOwnedTableTileIds)
+        ? msg.turnOwnedTableTileIds.filter(id => seen.has(id))
+        : [];
+      const liveRackCount = Math.max(0, (cur.rack || []).length - safeOwnedIds.length);
+
+      liveDraftBoard = {
+        playerId: cur.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq,
+        tableMelds: safeMelds,
+        turnOwnedTableTileIds: safeOwnedIds,
+        rackCount: liveRackCount
+      };
+
+      renderPlayersBar();
+      renderBanners();
+      renderTableBoard();
+
+      const relayPayload = {
+        type: 'LIVE_BOARD_DRAFT',
+        deviceId: cur.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq,
+        tableMelds: safeMelds,
+        turnOwnedTableTileIds: safeOwnedIds,
+        rackCount: liveRackCount
+      };
+
+      // 轉發給除了操作者以外的其他賓客
+      onlineState.guestConns.forEach((conn, devId) => {
+        if (devId !== cur.id && conn && conn.open && !conn.__isLocalBridge) {
+          try { conn.send(relayPayload); } catch (e) {}
+        }
+      });
+      if (onlineState.localChannel) {
+        try {
+          onlineState.localChannel.postMessage({
+            __fromHost: true,
+            targetDeviceId: null,
+            payload: relayPayload
+          });
+        } catch (e) {}
+      }
+    }
+
+    function applyIncomingLiveBoardDraft(msg) {
+      if (onlineState.isHost || !gameState || gameState.winnerId || !msg) return;
+      if (msg.deviceId === deviceProfile.deviceId) return;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== msg.deviceId) return;
+      if (Number(msg.turnIdx) !== Number(gameState.currentTurnIdx)) return;
+
+      const seq = Number(msg.seq) || 0;
+      if (liveDraftBoard && liveDraftBoard.playerId === cur.id && seq > 0 && seq <= (liveDraftBoard.seq || 0)) {
+        return;
+      }
+
+      liveDraftBoard = {
+        playerId: cur.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq,
+        tableMelds: Array.isArray(msg.tableMelds) ? msg.tableMelds : [],
+        turnOwnedTableTileIds: Array.isArray(msg.turnOwnedTableTileIds) ? msg.turnOwnedTableTileIds : [],
+        rackCount: Number.isFinite(msg.rackCount) ? Math.max(0, msg.rackCount) : getPlayerRackCount(cur)
+      };
+
+      renderPlayersBar();
+      renderBanners();
+      renderTableBoard();
+    }
+
     function getPoolCount(state) {
       if (!state) return 0;
       if (onlineState.isHost) return (state.pool || []).length;
@@ -3747,6 +3934,10 @@
 
     function getPlayerRackCount(player) {
       if (!player) return 0;
+      const liveDraft = getActiveLiveDraftForView();
+      if (liveDraft && liveDraft.playerId === player.id && Number.isFinite(liveDraft.rackCount)) {
+        return liveDraft.rackCount;
+      }
       if (onlineState.isHost || player.id === deviceProfile.deviceId || gameState?.winnerId) {
         return (player.rack || []).length;
       }
@@ -4201,6 +4392,7 @@
 
     function advanceToNextTurn() {
       if (!gameState) return;
+      clearLiveDraftBoard();
       if (remoteTimeoutGraceTimer) {
         clearTimeout(remoteTimeoutGraceTimer);
         remoteTimeoutGraceTimer = null;
@@ -4282,6 +4474,7 @@
           if (!activeCur || activeCur.id !== cur.id) return;
 
           awaitingRemoteTimeoutPlayerId = null;
+          clearLiveDraftBoard();
           clearPrevTurnModifiedMelds();
           if (gameState.pool.length > 0) {
             activeCur.rack.push(gameState.pool.pop());
@@ -4347,6 +4540,7 @@
         playTileSound('place');
       }
 
+      clearLiveDraftBoard();
       syncMeRackFromSlots();
       (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
       const prevCount = turnSnapshot ? turnSnapshot.myRack.length : (me.rack.length + ownedCount);
@@ -4410,6 +4604,7 @@
       if (turnSnapshot && (gameState.turnOwnedTableTileIds || []).length === 0) {
         gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
       }
+      clearLiveDraftBoard();
       clearPrevTurnModifiedMelds();
 
       syncMeRackFromSlots();
@@ -4559,6 +4754,7 @@
       const cur = gameState.players[gameState.currentTurnIdx];
       if (!cur || cur.id !== msg.deviceId) return;
 
+      clearLiveDraftBoard();
       if (remoteTimeoutGraceTimer) {
         clearTimeout(remoteTimeoutGraceTimer);
         remoteTimeoutGraceTimer = null;
@@ -4622,6 +4818,7 @@
 
     function handleGameFinishedSettlement() {
       if (!gameState || !gameState.winnerId) return;
+      clearLiveDraftBoard();
       if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
       if (botActionTimer) { clearTimeout(botActionTimer); botActionTimer = null; }
       if (remoteTimeoutGraceTimer) { clearTimeout(remoteTimeoutGraceTimer); remoteTimeoutGraceTimer = null; }
@@ -4800,6 +4997,7 @@
       verifyAndEnforce106CardConservation();
       playTileSound('place');
       renderAllGameUI();
+      scheduleBroadcastLiveBoardDraft();
     }
 
     function mergeOrSplitTilesIntoTargetMeld(targetMeldId, incomingTiles) {
@@ -4926,6 +5124,7 @@
       verifyAndEnforce106CardConservation();
       playTileSound('tap');
       renderAllGameUI();
+      scheduleBroadcastLiveBoardDraft();
     }
 
     // =========================================================
@@ -4982,6 +5181,7 @@
 
       gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
       me.rack = JSON.parse(JSON.stringify(turnSnapshot.myRack));
+      me.rackCount = me.rack.length;
       rackSlots = JSON.parse(JSON.stringify(turnSnapshot.rackSlots));
       me.hasIcebroken = turnSnapshot.hasIcebroken;
       gameState.turnOwnedTableTileIds = [...(turnSnapshot.turnOwnedTableTileIds || [])];
@@ -4991,6 +5191,7 @@
       verifyAndEnforce106CardConservation();
       playTileSound('tap');
       renderAllGameUI();
+      scheduleBroadcastLiveBoardDraft();
       showToast('已還原至本回合開始狀態', 'info');
     }
 
@@ -5130,6 +5331,7 @@
           verifyAndEnforce106CardConservation();
           playTileSound('place');
           renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
         }
       }
       dragPayload = null;
@@ -5164,6 +5366,7 @@
           selectedTableTileIds.clear();
           playTileSound('place');
           renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
         }
       }
       dragPayload = null;
@@ -5354,6 +5557,7 @@
             selectedTableTileIds.clear();
             playTileSound('place');
             renderAllGameUI();
+            scheduleBroadcastLiveBoardDraft();
           }
         }
         return;
@@ -5380,6 +5584,7 @@
           verifyAndEnforce106CardConservation();
           playTileSound('place');
           renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
         }
       }
     }
@@ -5458,6 +5663,7 @@
           verifyAndEnforce106CardConservation();
           playTileSound('place');
           renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
         }
       }
     }
@@ -5480,6 +5686,7 @@
           selectedTableTileIds.clear();
           playTileSound('place');
           renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
         }
       }
     }
@@ -5561,11 +5768,15 @@
       const lastBanner = document.getElementById('last-play-banner');
       const iceBadge = document.getElementById('my-icebreak-badge');
       const me = getMyPlayer();
+      const liveDraft = getActiveLiveDraftForView();
 
       if (turnBanner) {
         if (isMyTurn()) {
           turnBanner.textContent = '⚡ 輪到你的回合（拖移或點選自由組牌）';
           turnBanner.className = 'font-black text-cyan-300';
+        } else if (liveDraft) {
+          turnBanner.textContent = `👀 ${cur ? cur.name : '對手'} 正在桌面組牌中...`;
+          turnBanner.className = 'font-bold text-amber-300';
         } else {
           turnBanner.textContent = `⏳ 等待 ${cur ? cur.name : '對手'} 思考出牌...`;
           turnBanner.className = 'font-bold text-slate-300';
@@ -5588,7 +5799,9 @@
     function adjustTableBoardScaleToFitOnePage() {
       const board = document.getElementById('table-board-scroll');
       const container = document.getElementById('table-melds-container');
-      if (!board || !container || !gameState || !(gameState.tableMelds || []).length) return;
+      const liveDraft = getActiveLiveDraftForView();
+      const activeMelds = liveDraft ? (liveDraft.tableMelds || []) : (gameState?.tableMelds || []);
+      if (!board || !container || !gameState || !activeMelds.length) return;
 
       const availH = Math.max(80, board.clientHeight - 10);
       const availW = Math.max(200, board.clientWidth - 12);
@@ -5618,7 +5831,8 @@
       const emptyHint = document.getElementById('table-empty-hint');
       if (!container || !gameState) return;
 
-      const melds = gameState.tableMelds || [];
+      const liveDraft = getActiveLiveDraftForView();
+      const melds = liveDraft ? (liveDraft.tableMelds || []) : (gameState.tableMelds || []);
       if (melds.length === 0) {
         container.innerHTML = '';
         container.style.setProperty('--tbl-scale', '1');
@@ -5627,7 +5841,7 @@
       }
       emptyHint?.classList.add('hidden');
 
-      const ownedSet = new Set(gameState.turnOwnedTableTileIds || []);
+      const ownedSet = new Set(liveDraft ? (liveDraft.turnOwnedTableTileIds || []) : (gameState.turnOwnedTableTileIds || []));
       const prevPlayedSet = new Set(gameState.lastTurnPlayedTileIds || []);
 
       container.innerHTML = melds.map(meld => {
@@ -5636,7 +5850,7 @@
 
         const tilesHtml = (meld.tiles || []).map(tile => {
           const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
-          const isSelected = selectedTableTileIds.has(tile.id);
+          const isSelected = !liveDraft && selectedTableTileIds.has(tile.id);
           const isTurnOwned = ownedSet.has(tile.id);
           const isPrevPlayed = !isTurnOwned && prevPlayedSet.has(tile.id);
           return `
