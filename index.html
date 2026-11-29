@@ -1112,6 +1112,7 @@
           </div>
         </div>
 
+        <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 cursor-pointer transition">✋ 準備</button>
         <div id="waiting-guest-banner" class="hidden text-center py-2 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-cyan-300 shrink-0">
           ⏳ 已穩定連線，等待房主開始對戰...（本局底注 50 🪙）
         </div>
@@ -1339,6 +1340,18 @@
   </div>
 
   <!-- MODAL: INVITE TOWER FRIENDS TO WAITING ROOM -->
+  <div id="rejoin-match-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-amber-400/50 rounded-3xl p-5 shadow-2xl space-y-3 text-center">
+      <div class="text-3xl">🀄</div>
+      <h3 class="text-base font-black text-amber-300">偵測到上次尚未結束的對局</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">你離線期間由 AI 暫時代打。<br>要重新加入房間 <span id="rejoin-room-code" class="font-black text-cyan-300 tabular-nums"></span> 繼續遊戲嗎？</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="dismissRejoinMatch()" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm cursor-pointer">不加入</button>
+        <button type="button" onclick="confirmRejoinMatch()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-black text-sm cursor-pointer">✅ 加入對局</button>
+      </div>
+    </div>
+  </div>
+
   <div id="invite-friends-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
@@ -1465,6 +1478,13 @@
       pingMs: null,
       lastSyncRequestAt: 0,
       hasActiveMatch: false,
+      removedDevices: new Set(),
+      migrating: false,
+      migrationTries: 0,
+      noMigrateUntil: 0,
+      migrationGraceUntil: 0,
+      hostBackup: null,
+      rejoinPending: false,
       wakeLock: null
     };
 
@@ -2952,6 +2972,13 @@
       onlineState.reconnectAttempts = 0;
       onlineState.isConnecting = false;
       onlineState.hasActiveMatch = false;
+      onlineState.removedDevices = new Set();
+      onlineState.migrating = false;
+      onlineState.migrationTries = 0;
+      onlineState.noMigrateUntil = 0;
+      onlineState.migrationGraceUntil = 0;
+      onlineState.hostBackup = null;
+      if (hostBackupTimer) { clearTimeout(hostBackupTimer); hostBackupTimer = null; }
       updateUnreadChatBadge();
       updateNetworkPingBadges(null, 'ok');
     }
@@ -3135,6 +3162,10 @@
         if (!opened) {
           try { peer.destroy(); } catch (e) {}
           onlineState.peer = null;
+          if (onlineState.migrating) {
+            handleMigrationClaimFailure(code);
+            return;
+          }
           onlineState.transportMode = 'broadcast';
           if (!isRetry) {
             enterWaitingRoomAsHost(code, true);
@@ -3154,6 +3185,10 @@
         }
         opened = true;
         onlineState.transportMode = 'peerjs';
+        if (onlineState.migrating) {
+          finalizeHostMigration(code);
+          return;
+        }
         if (!isRetry) {
           enterWaitingRoomAsHost(code, false);
         } else {
@@ -3187,6 +3222,17 @@
         }
         if (err && err.type === 'unavailable-id' && !preferredCode && !isRetry) {
           createOnlineRoom();
+          return;
+        }
+        if (opened && err && err.type === 'unavailable-id' && !onlineState.migrating && onlineState.isHost) {
+          try { peer.destroy(); } catch (e) {}
+          demoteToGuestAfterMigration(code);
+          return;
+        }
+        if (onlineState.migrating) {
+          try { peer.destroy(); } catch (e) {}
+          onlineState.peer = null;
+          handleMigrationClaimFailure(code);
           return;
         }
         if (!opened) {
@@ -3244,26 +3290,60 @@
       });
     }
 
+    function isAiControlled(p) {
+      return Boolean(p && (p.isBot || p.aiTakeover));
+    }
+
+    function broadcastPlayerStatus(gp) {
+      if (!gp) return;
+      broadcastToGuests({
+        type: 'PLAYER_STATUS',
+        id: gp.id,
+        connected: gp.connected !== false,
+        aiTakeover: Boolean(gp.aiTakeover),
+        lastActionText: gp.lastActionText || ''
+      });
+    }
+
     function markGuestTemporarilyDisconnected(devId, voluntaryLeave = false) {
       onlineState.guestConns.delete(devId);
       onlineState.guestLastSeen.delete(devId);
+      const inMatch = Boolean(gameState && gameState.mode === 'online' && onlineState.hasActiveMatch);
+
+      if (!inMatch) {
+        // 等待房：玩家斷線即直接離開房間（下次上線會停留在遊戲大廳，不會自動回房）
+        const idx = onlineState.players.findIndex(pl => pl.deviceId === devId && !pl.isHost);
+        if (idx !== -1) {
+          const [removed] = onlineState.players.splice(idx, 1);
+          if (!voluntaryLeave) onlineState.removedDevices.add(devId);
+          appendChatHistory('系統', voluntaryLeave ? `${removed.name} 已離開房間` : `${removed.name} 斷線，已離開房間`, true);
+          broadcastRoomState();
+          renderWaitingRoom();
+        }
+        return;
+      }
+
       const p = onlineState.players.find(pl => pl.deviceId === devId);
       if (p && p.connected !== false) {
         p.connected = false;
         appendChatHistory(
           '系統',
-          voluntaryLeave ? `${p.name} 已離開對局` : `${p.name} 暫時斷線，保留席位等待重連...`,
+          voluntaryLeave ? `${p.name} 已離開對局，改由 AI 代打` : `${p.name} 斷線，改由 AI 暫時代打（可隨時重新加入）`,
           true
         );
         broadcastRoomState();
         renderWaitingRoom();
       }
-      if (gameState && gameState.mode === 'online') {
-        const gp = gameState.players.find(pl => pl.id === devId);
-        if (gp && gp.connected !== false) {
-          gp.connected = false;
-          gp.lastActionText = voluntaryLeave ? '🔴 已離開' : '🟡 重連中...';
-          renderPlayersBar();
+      const gp = gameState.players.find(pl => pl.id === devId);
+      if (gp && !gp.isBot && gp.connected !== false) {
+        gp.connected = false;
+        gp.aiTakeover = true;
+        gp.lastActionText = voluntaryLeave ? '🔴 已離開 · 🤖AI代打' : '🟡 斷線 · 🤖AI代打';
+        renderPlayersBar();
+        broadcastPlayerStatus(gp);
+        const cur = gameState.players[gameState.currentTurnIdx];
+        if (cur && cur.id === gp.id) {
+          scheduleBotTurnIfNeeded();
         }
       }
     }
@@ -3283,6 +3363,16 @@
       if (msg.type === 'PONG') {
         if (typeof msg.ts === 'number') {
           updateNetworkPingBadges(Date.now() - msg.ts, 'ok');
+        }
+        return;
+      }
+
+      if (msg.type === 'SET_READY') {
+        const rdy = senderDevId ? onlineState.players.find(pl => pl.deviceId === senderDevId && !pl.isHost && !pl.isBot) : null;
+        if (rdy && !onlineState.hasActiveMatch) {
+          rdy.ready = Boolean(msg.ready);
+          broadcastRoomState();
+          renderWaitingRoom();
         }
         return;
       }
@@ -3316,6 +3406,17 @@
         const name = (msg.name || '好友').slice(0, 12);
         const chips = Number.isFinite(Number(msg.chips)) ? Number(msg.chips) : 500;
         const equippedFrame = msg.equippedFrame || 'frame_default';
+
+        if (!onlineState.hasActiveMatch) {
+          if (onlineState.removedDevices.has(devId)) {
+            if (msg.fresh) {
+              onlineState.removedDevices.delete(devId);
+            } else {
+              try { conn.send({ type: 'ROOM_REMOVED' }); } catch (e) {}
+              return;
+            }
+          }
+        }
 
         const humanCount = onlineState.players.filter(p => !p.isBot && p.deviceId !== devId).length;
         if (humanCount >= 4) {
@@ -3351,6 +3452,7 @@
             equippedFrame,
             isHost: false,
             isBot: false,
+            ready: false,
             connected: true
           });
           appendChatHistory('系統', `${name} 加入了房間`, true);
@@ -3362,11 +3464,14 @@
             gp.name = name;
             gp.chips = chips;
             gp.connected = true;
-            if (gp.lastActionText === '🟡 重連中...' || gp.lastActionText === '🔴 已離開') {
+            gp.aiTakeover = false;
+            if (gp.lastActionText && /AI代打|重連中|已離開/.test(gp.lastActionText)) {
               gp.lastActionText = '🟢 已連回';
             }
+            broadcastPlayerStatus(gp);
           }
           renderPlayersBar();
+          scheduleHostBackup();
           // 僅對該名重連賓客單獨發送同步與即時桌面草稿，不遞增全體 stateVersion，避免洗掉正在擺牌的玩家回合
           sendGameSyncToSingleGuest(devId);
         }
@@ -3417,11 +3522,20 @@
     }
 
     function scheduleAutoReconnect(code) {
-      if (!code || onlineState.isHost || onlineState.reconnectTimer) return;
-      if (onlineState.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      if (!code || onlineState.isHost || onlineState.reconnectTimer || onlineState.migrating) return;
+      maybeStartHostMigration(code);
+      if (onlineState.migrating) return;
+
+      const ceiling = onlineState.transportMode === 'peerjs' ? 24 : MAX_RECONNECT_ATTEMPTS;
+      if (onlineState.reconnectAttempts >= ceiling) {
         setWaitingConnLight('err');
         updateNetworkPingBadges(null, 'err');
-        showToast('與房主連線中斷，請點擊「🔄 重連」或「🔄 同步」手動重試', 'error');
+        if (!onlineState.hasActiveMatch) {
+          showToast('與房間連線中斷，已回到遊戲大廳', 'warning');
+          leaveOnlineRoom(false);
+        } else {
+          showToast('與房主連線中斷，請點擊「🔄 重連」或「🔄 同步」手動重試', 'error');
+        }
         return;
       }
       onlineState.reconnectAttempts += 1;
@@ -3435,6 +3549,231 @@
           joinOnlineRoom(code, true);
         }
       }, delay);
+    }
+
+    // =========================================================
+    // HOST MIGRATION（房主離線 → 由其他真人玩家接手同一房號，房間不中斷）
+    // =========================================================
+    let hostBackupTimer = null;
+
+    function getMigrationCandidates() {
+      return onlineState.players.filter(p => !p.isBot && !p.isHost && p.connected !== false);
+    }
+
+    // 房主端：把完整牌局（含牌庫與各家手牌）備份給前 2 順位接班人，供房主離線時無縫接手
+    function scheduleHostBackup() {
+      if (!onlineState.isHost || !gameState || gameState.mode !== 'online' || gameState.winnerId) return;
+      if (hostBackupTimer) return;
+      hostBackupTimer = setTimeout(() => {
+        hostBackupTimer = null;
+        if (!onlineState.isHost || !gameState || gameState.winnerId || !onlineState.hasActiveMatch) return;
+        getMigrationCandidates().slice(0, 2).forEach((c) => {
+          sendToSpecificGuest(c.deviceId, {
+            type: 'HOST_BACKUP',
+            gameState: gameState
+          });
+        });
+      }, 250);
+    }
+
+    function maybeStartHostMigration(code) {
+      if (onlineState.isHost || onlineState.migrating || onlineState.transportMode !== 'peerjs') return;
+      if (Date.now() < (onlineState.noMigrateUntil || 0)) return;
+      const cands = getMigrationCandidates();
+      const rank = cands.findIndex(p => p.deviceId === deviceProfile.deviceId);
+      if (rank < 0) return;
+      if (onlineState.reconnectAttempts < 3 + rank * 2) return;
+      if (onlineState.hasActiveMatch && !onlineState.hostBackup) return;
+      startHostMigration(code);
+    }
+
+    function startHostMigration(code) {
+      if (onlineState.reconnectTimer) { clearTimeout(onlineState.reconnectTimer); onlineState.reconnectTimer = null; }
+      if (onlineState.connectTimeout) { clearTimeout(onlineState.connectTimeout); onlineState.connectTimeout = null; }
+      if (onlineState.hostConn) {
+        try { onlineState.hostConn.close(); } catch (e) {}
+        onlineState.hostConn = null;
+      }
+      onlineState.migrating = true;
+      onlineState.isConnecting = false;
+      onlineState.isHost = true;
+      showToast('房主離線，正在接手房間...', 'warning');
+      attachHostPeerSession(code, true);
+    }
+
+    function handleMigrationClaimFailure(code) {
+      onlineState.migrationTries = (onlineState.migrationTries || 0) + 1;
+      onlineState.migrating = false;
+      onlineState.isHost = false;
+      onlineState.isConnecting = false;
+      if (onlineState.migrationTries > 15) {
+        onlineState.migrationTries = 0;
+        onlineState.noMigrateUntil = Date.now() + 60000;
+      }
+      setTimeout(() => {
+        if (onlineState.roomCode === code && !onlineState.isHost && !onlineState.migrating) {
+          joinOnlineRoom(code, true);
+        }
+      }, 1500);
+    }
+
+    function finalizeHostMigration(code) {
+      onlineState.migrating = false;
+      onlineState.migrationTries = 0;
+      onlineState.isHost = true;
+      onlineState.transportMode = 'peerjs';
+      onlineState.reconnectAttempts = 0;
+      onlineState.migrationGraceUntil = Date.now() + 15000;
+      onlineState.guestConns = new Map();
+      onlineState.guestLastSeen = new Map();
+      onlineState.removedDevices = new Set();
+
+      const oldHost = onlineState.players.find(p => p.isHost && p.deviceId !== deviceProfile.deviceId);
+      const inMatch = Boolean(onlineState.hasActiveMatch && onlineState.hostBackup);
+
+      if (oldHost && !inMatch) {
+        onlineState.players = onlineState.players.filter(p => p !== oldHost);
+        onlineState.removedDevices.add(oldHost.deviceId);
+      } else if (oldHost) {
+        oldHost.isHost = false;
+        oldHost.connected = false;
+      }
+      onlineState.players.forEach((p) => {
+        if (p.deviceId === deviceProfile.deviceId) {
+          p.isHost = true;
+          p.connected = true;
+          p.ready = false;
+        }
+      });
+      const botBox = document.getElementById('online-include-bots');
+      if (botBox) botBox.checked = onlineState.players.some(p => p.isBot);
+      const feeSel = document.getElementById('online-entry-fee');
+      if (feeSel) feeSel.value = String(ArcadeWallet.normalizeEntryFee(onlineState.entryFee));
+
+      if (inMatch) {
+        const restored = JSON.parse(JSON.stringify(onlineState.hostBackup.gameState));
+        restored.mode = 'online';
+        restored.stateVersion = (Number(restored.stateVersion) || 1) + 1;
+        restored.turnTimeLeft = Math.max(15, Number(restored.turnTimeLeft) || 15);
+        masterDeckCatalog.clear();
+        createFullDeck106().forEach(t => masterDeckCatalog.set(t.id, { ...t }));
+        (restored.players || []).forEach((gp) => {
+          if (gp.id === deviceProfile.deviceId) {
+            gp.connected = true;
+            gp.aiTakeover = false;
+          } else if (oldHost && gp.id === oldHost.deviceId) {
+            gp.connected = false;
+            gp.aiTakeover = true;
+            gp.lastActionText = '🟡 斷線 · 🤖AI代打';
+          }
+        });
+        clearLiveDraftBoard();
+        gameState = restored;
+        awaitingRemoteTimeoutPlayerId = null;
+        isSubmittingTimeoutResolve = false;
+        onlineState.hasActiveMatch = true;
+        syncMyRackSlotsFromGameState();
+        turnSnapshot = createTurnSnapshot();
+        saveActiveMatchRecord();
+        renderAllGameUI();
+        startHostMatchLoop();
+        syncOnlineGameState();
+      }
+
+      onlineState.hostBackup = null;
+      appendChatHistory('系統', `${deviceProfile.nickname} 接手成為新房主，房間持續進行`, true);
+      setWaitingConnLight('ok');
+      updateNetworkPingBadges(onlineState.pingMs, 'ok');
+      startConnectionHeartbeat();
+      showToast('你已成為新房主，房間保持不中斷 👑', 'success');
+      broadcastRoomState();
+      renderWaitingRoom();
+      ArcadeWallet.syncPresence();
+    }
+
+    // 舊房主（背景凍結/斷線後回來）發現房號已被接班人取得 → 自動降為一般玩家重新加入
+    function demoteToGuestAfterMigration(code) {
+      if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
+      if (botActionTimer) { clearTimeout(botActionTimer); botActionTimer = null; }
+      if (hostResumeResyncTimer) { clearTimeout(hostResumeResyncTimer); hostResumeResyncTimer = null; }
+      onlineState.guestConns.forEach(c => { try { c.close(); } catch (e) {} });
+      onlineState.guestConns = new Map();
+      onlineState.guestLastSeen = new Map();
+      onlineState.isHost = false;
+      onlineState.migrating = false;
+      onlineState.peer = null;
+      onlineState.reconnectAttempts = 0;
+      onlineState.isConnecting = false;
+      showToast('房主已由其他玩家接手，正在以玩家身分重新加入...', 'info');
+      setTimeout(() => {
+        if (onlineState.roomCode === code && !onlineState.isHost) joinOnlineRoom(code, true);
+      }, 800);
+    }
+
+    // =========================================================
+    // 對局續玩紀錄（離線後下次上線詢問是否加入前次遊戲）
+    // =========================================================
+    const ACTIVE_MATCH_KEY = 'rummi_active_match_v1';
+
+    function saveActiveMatchRecord() {
+      if (!onlineState.roomCode) return;
+      try {
+        ArcadeWallet.safeStorageSet(ACTIVE_MATCH_KEY, JSON.stringify({
+          roomCode: onlineState.roomCode,
+          matchId: gameState?.matchId || '',
+          deviceId: deviceProfile.deviceId,
+          at: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function clearActiveMatchRecord() {
+      try { ArcadeWallet.safeStorageSet(ACTIVE_MATCH_KEY, ''); } catch (e) {}
+    }
+
+    function readActiveMatchRecord() {
+      try {
+        const raw = ArcadeWallet.safeStorageGet(ACTIVE_MATCH_KEY);
+        if (!raw) return null;
+        const rec = JSON.parse(raw);
+        if (!rec || !/^\d{6}$/.test(String(rec.roomCode || ''))) return null;
+        if (Date.now() - Number(rec.at || 0) > 2 * 60 * 60 * 1000) return null;
+        return rec;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function checkRejoinPrompt() {
+      if (onlineState.roomCode || onlineState.isConnecting) return;
+      const rec = readActiveMatchRecord();
+      if (!rec) return;
+      if (rec.deviceId && deviceProfile.deviceId && rec.deviceId !== deviceProfile.deviceId) return;
+      const el = document.getElementById('rejoin-room-code');
+      if (el) el.textContent = rec.roomCode;
+      document.getElementById('rejoin-match-modal')?.classList.remove('hidden');
+    }
+
+    function dismissRejoinMatch() {
+      document.getElementById('rejoin-match-modal')?.classList.add('hidden');
+      clearActiveMatchRecord();
+    }
+
+    function confirmRejoinMatch() {
+      document.getElementById('rejoin-match-modal')?.classList.add('hidden');
+      const rec = readActiveMatchRecord();
+      if (!rec) return;
+      cleanupOnlineSession();
+      joinOnlineRoom(rec.roomCode, false, true);
+    }
+
+    function toggleGuestReady() {
+      if (onlineState.isHost || !onlineState.roomCode || onlineState.hasActiveMatch) return;
+      const me = onlineState.players.find(p => p.deviceId === deviceProfile.deviceId);
+      if (!me) return;
+      me.ready = !me.ready;
+      sendToHostTransport({ type: 'SET_READY', deviceId: deviceProfile.deviceId, ready: me.ready });
+      renderWaitingRoom();
     }
 
     function handleGuestIncomingMessage(msg, code) {
@@ -3455,6 +3794,32 @@
       if (msg.type === 'ROOM_FULL') {
         showToast('該房間已滿 4 人', 'error');
         leaveOnlineRoom(false);
+        return;
+      }
+
+      if (msg.type === 'ROOM_REMOVED') {
+        showToast('你已斷線離開房間，已回到遊戲大廳', 'warning');
+        leaveOnlineRoom(false);
+        return;
+      }
+
+      if (msg.type === 'HOST_BACKUP') {
+        if (msg.gameState && typeof msg.gameState === 'object') {
+          onlineState.hostBackup = { gameState: msg.gameState, at: Date.now() };
+        }
+        return;
+      }
+
+      if (msg.type === 'PLAYER_STATUS') {
+        if (gameState && gameState.mode === 'online') {
+          const gp = (gameState.players || []).find(p => p.id === msg.id);
+          if (gp) {
+            gp.connected = msg.connected !== false;
+            gp.aiTakeover = Boolean(msg.aiTakeover);
+            if (msg.lastActionText) gp.lastActionText = msg.lastActionText;
+            renderPlayersBar();
+          }
+        }
         return;
       }
 
@@ -3632,6 +3997,7 @@
 
         if (isFirstSync) {
           ArcadeWallet.lockEntryFee({ matchId: gameState.matchId, amount: ArcadeWallet.normalizeEntryFee(gameState.entryFee) });
+          saveActiveMatchRecord();
           onlineState.unreadChatCount = 0;
           updateUnreadChatBadge();
           enableInGameBackGuard();
@@ -3657,7 +4023,7 @@
       }
     }
 
-    function joinOnlineRoom(overrideCode = '', isAutoRetry = false) {
+    function joinOnlineRoom(overrideCode = '', isAutoRetry = false, isRejoin = false) {
       const input = document.getElementById('join-room-code-input');
       const code = (overrideCode || (input ? input.value : '')).trim().replace(/[^0-9]/g, '');
       if (code.length !== 6) {
@@ -3665,7 +4031,7 @@
         return;
       }
       if (onlineState.isConnecting) return;
-      if (!isAutoRetry && !ArcadeWallet.canAfford(MIN_ENTRY_FEE)) {
+      if (!isAutoRetry && !isRejoin && !ArcadeWallet.canAfford(MIN_ENTRY_FEE)) {
         showToast(`金幣不足 ${MIN_ENTRY_FEE} 🪙，無法加入房間，請點右上「🏢 遊戲大樓」至 1F 領取救濟金`, 'warning');
         return;
       }
@@ -3699,7 +4065,8 @@
         deviceId: deviceProfile.deviceId,
         name: deviceProfile.nickname,
         chips: deviceProfile.chips,
-        equippedFrame: deviceProfile.equippedFrame || 'frame_default'
+        equippedFrame: deviceProfile.equippedFrame || 'frame_default',
+        fresh: !isAutoRetry
       });
 
       const handleGuestJoinFailure = (reasonText = '') => {
@@ -3724,6 +4091,10 @@
 
         if (!isAutoRetry && stillOnEntry) {
           const errMsg = reasonText || `無法連線至房間 ${code}（請確認房號正確、房主仍在線，或稍後重試）`;
+          if (isRejoin) {
+            clearActiveMatchRecord();
+            showToast('原對局房間已不存在或已結束', 'warning');
+          }
           cleanupOnlineSession();
           showOnlineConnectStatus(errMsg);
           showToast(`連線房間 ${code} 失敗`, 'error');
@@ -3780,7 +4151,8 @@
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
             name: deviceProfile.nickname,
-            chips: deviceProfile.chips
+            chips: deviceProfile.chips,
+            fresh: !isAutoRetry
           });
 
           document.getElementById('online-entry-card')?.classList.add('hidden');
@@ -3889,6 +4261,7 @@
 
           toCheckIds.forEach((devId) => {
             const conn = onlineState.guestConns.get(devId);
+            if (!conn && now < (onlineState.migrationGraceUntil || 0)) return;
             const lastSeen = onlineState.guestLastSeen.get(devId) || 0;
             const iceState = conn?.peerConnection?.iceConnectionState;
             const isDead = !conn || !conn.open || iceState === 'closed' || iceState === 'failed' || (lastSeen > 0 && now - lastSeen > 10000);
@@ -4008,10 +4381,13 @@
     function leaveOnlineRoom(notifyRemote = true) {
       if (notifyRemote && onlineState.roomCode) {
         if (onlineState.isHost) {
-          broadcastToGuests({ type: 'HOST_LEFT' });
+          // 仍有其他真人時不廣播 HOST_LEFT，讓他們走房主接班流程保持房間不中斷
+          const hasOtherHumans = onlineState.transportMode === 'peerjs' && getMigrationCandidates().length > 0;
+          if (!hasOtherHumans) broadcastToGuests({ type: 'HOST_LEFT' });
         } else {
           sendToHostTransport({ type: 'GUEST_LEFT', deviceId: deviceProfile.deviceId });
         }
+        clearActiveMatchRecord();
       }
       cleanupOnlineSession();
       document.getElementById('invite-friends-modal')?.classList.add('hidden');
@@ -4074,13 +4450,29 @@
       const feeSel = document.getElementById('online-entry-fee');
       if (feeSel && feeSel.value !== String(fee)) feeSel.value = String(fee);
       const startBtn = document.getElementById('btn-host-start-online');
-      if (startBtn) startBtn.textContent = `🚀 開始對戰（底注 ${fee.toLocaleString()} 🪙）`;
+      const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
+      if (startBtn) {
+        startBtn.textContent = notReadyHumans.length > 0
+          ? `⏳ 等待 ${notReadyHumans.length} 位玩家準備`
+          : `🚀 開始對戰（底注 ${fee.toLocaleString()} 🪙）`;
+        startBtn.classList.toggle('opacity-50', notReadyHumans.length > 0);
+      }
+      const readyBtn = document.getElementById('btn-guest-ready');
+      if (readyBtn) {
+        const meSeat = roster.find(r => r.deviceId === deviceProfile.deviceId);
+        const showReady = !onlineState.isHost && Boolean(onlineState.roomCode);
+        readyBtn.classList.toggle('hidden', !showReady);
+        const amReady = Boolean(meSeat && meSeat.ready);
+        readyBtn.textContent = amReady ? '❎ 取消準備' : '✋ 準備';
+        readyBtn.classList.toggle('bg-emerald-500', !amReady);
+        readyBtn.classList.toggle('bg-slate-600', amReady);
+      }
       const guestBanner = document.getElementById('waiting-guest-banner');
       if (guestBanner) {
         const poor = deviceProfile.chips < fee;
         guestBanner.textContent = poor
           ? `⚠️ 你的金幣不足本局底注 ${fee.toLocaleString()} 🪙（請房主調降底注或回遊戲大樓 1F 補充）`
-          : `⏳ 已穩定連線，等待房主開始對戰...（本局底注 ${fee.toLocaleString()} 🪙）`;
+          : `⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 ${fee.toLocaleString()} 🪙）`;
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
@@ -4099,11 +4491,14 @@
             : frameKey === 'frame_neon'
               ? 'avatar-frame-neon'
               : '';
+          const readyTag = (!p.isBot && !p.isHost)
+            ? (p.ready ? ' · ✅已準備' : ' · ⏳未準備')
+            : '';
           const statusDot = p.isBot
-            ? '<span class="text-[10px] text-indigo-300 font-bold">🤖 陪打</span>'
+            ? '<span class="text-[10px] text-indigo-300 font-bold">🤖 陪打 · ✅</span>'
             : p.connected === false
               ? '<span class="text-[10px] text-amber-300 font-bold">🟡 重連中</span>'
-              : '<span class="text-[10px] text-emerald-300 font-bold">🟢 在線</span>';
+              : `<span class="text-[10px] text-emerald-300 font-bold">🟢 在線${readyTag}</span>`;
           seatsHtml.push(`
             <div class="bg-slate-800/90 border ${p.deviceId === deviceProfile.deviceId ? 'border-cyan-400/60' : 'border-slate-700/80'} rounded-2xl p-2.5 flex items-center gap-2">
               <div class="w-8 h-8 rounded-xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-cyan-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-xs flex items-center justify-center shrink-0">
@@ -4179,6 +4574,7 @@
     function onHostChangeEntryFee(val) {
       if (!onlineState.isHost) return;
       onlineState.entryFee = ArcadeWallet.normalizeEntryFee(val);
+      onlineState.players.forEach(p => { if (!p.isHost && !p.isBot) p.ready = false; });
       renderWaitingRoom();
       broadcastRoomState();
       ArcadeWallet.syncPresence();
@@ -5879,6 +6275,7 @@
             name: p.name,
             chips: Number.isFinite(Number(p.chips)) ? Number(p.chips) : 500,
             isBot: Boolean(p.isBot),
+            aiTakeover: Boolean(p.aiTakeover),
             persona: p.persona || 'balanced_pro',
             connected: p.connected !== false,
             hasIcebroken: Boolean(p.hasIcebroken),
@@ -6026,6 +6423,7 @@
           gameState: redacted
         });
       });
+      scheduleHostBackup();
     }
 
     function hostStartOnlineGame() {
@@ -6033,6 +6431,12 @@
       const roster = buildWaitingRoomRoster();
       if (roster.length < 2) {
         showToast('至少需要 2 位玩家（可勾選加入陪打人員）', 'warning');
+        return;
+      }
+
+      const notReady = roster.filter(r => !r.isBot && r.deviceId !== deviceProfile.deviceId && !r.ready);
+      if (notReady.length > 0) {
+        showToast(`還有玩家未準備：${notReady.map(r => r.name).join('、')}`, 'warning');
         return;
       }
 
@@ -6121,6 +6525,8 @@
       syncMyRackSlotsFromGameState();
       turnSnapshot = createTurnSnapshot();
 
+      onlineState.players.forEach(p => { if (!p.isHost) p.ready = false; });
+      saveActiveMatchRecord();
       enableInGameBackGuard();
       switchView('game');
       const badge = document.getElementById('game-room-badge');
@@ -6189,10 +6595,12 @@
       if (botActionTimer) clearTimeout(botActionTimer);
       if (!gameState || gameState.winnerId || !onlineState.isHost) return;
       const cur = gameState.players[gameState.currentTurnIdx];
-      if (!cur || !cur.isBot) return;
+      if (!cur || !isAiControlled(cur)) return;
 
       botActionTimer = setTimeout(() => {
-        executeBotTurn(cur);
+        const nowCur = gameState && gameState.players[gameState.currentTurnIdx];
+        if (!nowCur || nowCur.id !== cur.id || !isAiControlled(nowCur)) return;
+        executeBotTurn(nowCur);
       }, 1400);
     }
 
@@ -6220,7 +6628,7 @@
     function executeBotTurn(bot) {
       if (!gameState || gameState.winnerId || !onlineState.isHost) return;
       const cur = gameState.players[gameState.currentTurnIdx];
-      if (!cur || cur.id !== bot.id) return;
+      if (!cur || cur.id !== bot.id || !isAiControlled(cur)) return;
 
       const prevCount = bot.rack.length;
       const persona = bot.persona || 'balanced_pro';
@@ -6356,6 +6764,10 @@
         );
         drawOneTileAndEndTurn(true);
       } else if (onlineState.isHost) {
+        if (isAiControlled(cur)) {
+          executeBotTurn(cur);
+          return;
+        }
         if (awaitingRemoteTimeoutPlayerId === cur.id) return;
         awaitingRemoteTimeoutPlayerId = cur.id;
         cur.lastActionText = '⏰ 結算中...';
@@ -6725,6 +7137,11 @@
       awaitingRemoteTimeoutPlayerId = null;
       isSubmittingTimeoutResolve = false;
       onlineState.hasActiveMatch = false;
+      clearActiveMatchRecord();
+      if (onlineState.isHost) {
+        onlineState.players.forEach(p => { if (!p.isHost) p.ready = false; });
+        (gameState.players || []).forEach(p => { p.aiTakeover = false; });
+      }
       disableInGameBackGuard();
 
       const isStalemate = gameState.endReason === 'stalemate';
@@ -6823,6 +7240,7 @@
     }
 
     function returnToLobbyAfterGame() {
+      clearActiveMatchRecord();
       document.getElementById('gameover-modal')?.classList.add('hidden');
       gameState = null;
       onlineState.hasActiveMatch = false;
@@ -7667,7 +8085,7 @@
         return `
           <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1.5">
             <div class="min-w-0 flex-1 flex items-center gap-1">
-              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight break-all">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}</span>
+              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight break-all">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
               <span class="text-[10px] leading-none shrink-0">${p.hasIcebroken ? '🔥' : '❄️'}</span>
             </div>
             <div class="px-1.5 py-0.5 rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[10px] leading-tight tabular-nums shrink-0">
@@ -8036,6 +8454,8 @@
           }, 220);
         }
       } catch (e) {}
+
+      setTimeout(() => { try { checkRejoinPrompt(); } catch (e) {} }, 700);
 
       window.addEventListener('resize', () => syncLandscapeLayoutMode());
       window.addEventListener('orientationchange', () => {
