@@ -649,10 +649,27 @@
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
           { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' }
+          { urls: 'stun:stun.cloudflare.com:3478' },
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
         ]
       }
     };
+
+    const MAX_RECONNECT_ATTEMPTS = 8;
 
     let deviceProfile = {
       deviceId: '',
@@ -664,6 +681,7 @@
     const onlineState = {
       peer: null,
       localChannel: null,
+      localBroadcastVerified: false,
       transportMode: 'auto',
       roomCode: '',
       isHost: false,
@@ -675,6 +693,7 @@
       unreadChatCount: 0,
       heartbeatTimer: null,
       reconnectTimer: null,
+      connectTimeout: null,
       reconnectAttempts: 0,
       isConnecting: false,
       lastPongAt: 0,
@@ -1137,11 +1156,13 @@
       const val = onlineState.pingMs;
       const label = status === 'err'
         ? '🔴 斷線'
-        : status === 'warn'
-          ? '🟡 重連'
-          : val !== null
-            ? `🟢 ${val}ms`
-            : '🟢 就緒';
+        : status === 'local'
+          ? '🟡 僅限本機'
+          : status === 'warn'
+            ? '🟡 重連'
+            : val !== null
+              ? `🟢 ${val}ms`
+              : '🟢 就緒';
 
       ['waiting-ping-badge', 'ingame-ping-badge'].forEach(id => {
         const el = document.getElementById(id);
@@ -1183,6 +1204,10 @@
         clearTimeout(onlineState.reconnectTimer);
         onlineState.reconnectTimer = null;
       }
+      if (onlineState.connectTimeout) {
+        clearTimeout(onlineState.connectTimeout);
+        onlineState.connectTimeout = null;
+      }
       if (onlineState.localChannel) {
         try { onlineState.localChannel.close(); } catch (e) {}
         onlineState.localChannel = null;
@@ -1200,6 +1225,7 @@
       }
       onlineState.roomCode = '';
       onlineState.isHost = false;
+      onlineState.localBroadcastVerified = false;
       onlineState.transportMode = 'auto';
       onlineState.players = [];
       onlineState.chatHistory = [];
@@ -1219,7 +1245,10 @@
           return true;
         } catch (e) {}
       }
-      if (onlineState.localChannel && !onlineState.isHost) {
+      const allowLocalFallback = onlineState.transportMode === 'broadcast'
+        || onlineState.localBroadcastVerified
+        || payload?.type === 'HELLO';
+      if (onlineState.localChannel && !onlineState.isHost && allowLocalFallback) {
         try {
           onlineState.localChannel.postMessage({
             __toHost: true,
@@ -1234,6 +1263,10 @@
 
     function initLocalBroadcastBridge(code, asHost) {
       if (typeof BroadcastChannel === 'undefined') return null;
+      if (onlineState.localChannel) {
+        try { onlineState.localChannel.close(); } catch (e) {}
+        onlineState.localChannel = null;
+      }
       try {
         const ch = new BroadcastChannel(`rummi_room_bridge_${code}`);
         onlineState.localChannel = ch;
@@ -1243,6 +1276,7 @@
           if (asHost && packet.__toHost) {
             const virtualConn = {
               open: true,
+              __isLocalBridge: true,
               metadata: { deviceId: packet.fromDeviceId },
               peerConnection: { iceConnectionState: 'connected' },
               send: (reply) => {
@@ -1259,6 +1293,14 @@
             handleHostIncomingMessage(packet.payload, virtualConn);
           } else if (!asHost && packet.__fromHost) {
             if (!packet.targetDeviceId || packet.targetDeviceId === deviceProfile.deviceId) {
+              // 若已透過 PeerJS 穩定連線，忽略同瀏覽器重複廣播封包
+              if (onlineState.transportMode === 'peerjs' && onlineState.hostConn && onlineState.hostConn.open) {
+                return;
+              }
+              onlineState.localBroadcastVerified = true;
+              if (onlineState.transportMode !== 'peerjs') {
+                onlineState.transportMode = 'broadcast';
+              }
               handleGuestIncomingMessage(packet.payload, code);
             }
           }
@@ -1283,7 +1325,8 @@
 
     function enterWaitingRoomAsHost(code, isSandboxMode = false) {
       showOnlineConnectStatus('');
-      setWaitingConnLight('ok');
+      setWaitingConnLight(isSandboxMode ? 'warn' : 'ok');
+      updateNetworkPingBadges(null, isSandboxMode ? 'local' : 'ok');
       onlineState.players = [{
         deviceId: deviceProfile.deviceId,
         name: deviceProfile.nickname,
@@ -1293,7 +1336,7 @@
         connected: true
       }];
       const modeTip = isSandboxMode
-        ? `房間 ${code} 已建立！同瀏覽器開新分頁輸入 6 位數字房號即可直連，或直接勾選陪打人員開局。`
+        ? `P2P 伺服器連線逾時，房間 ${code} 目前為本機模式（僅限同瀏覽器分頁或 AI 陪打，可點右上「🔄 重連」重新取得跨裝置連線）。`
         : `房間 ${code} 已建立，分享 6 位數字房號給好友即可直連開戰！`;
       onlineState.chatHistory = [{
         sender: '系統',
@@ -1309,25 +1352,42 @@
       renderWaitingRoom();
       startConnectionHeartbeat();
       playTileSound('place');
-      showToast(`房間 ${code} 建立成功！`, 'success');
+      showToast(
+        isSandboxMode
+          ? `房間 ${code} 已進入本機模式（跨裝置連線逾時，可點「🔄 重連」重試）`
+          : `房間 ${code} 建立成功！`,
+        isSandboxMode ? 'warning' : 'success'
+      );
     }
 
-    function createOnlineRoom(preferredCode = '') {
-      cleanupOnlineSession();
-      const code = preferredCode || generateRoomCode();
+    function attachHostPeerSession(code, isRetry = false, preferredCode = '') {
       const peerId = `rummi-pure-room-${code}`;
-      onlineState.roomCode = code;
-      onlineState.isHost = true;
-      initLocalBroadcastBridge(code, true);
+
+      if (onlineState.connectTimeout) {
+        clearTimeout(onlineState.connectTimeout);
+        onlineState.connectTimeout = null;
+      }
+      if (onlineState.peer) {
+        try { onlineState.peer.destroy(); } catch (e) {}
+        onlineState.peer = null;
+      }
 
       if (typeof Peer === 'undefined') {
         onlineState.transportMode = 'broadcast';
-        enterWaitingRoomAsHost(code, true);
+        if (!isRetry) enterWaitingRoomAsHost(code, true);
+        else {
+          setWaitingConnLight('warn');
+          updateNetworkPingBadges(null, 'local');
+          showToast('PeerJS 元件未載入，維持本機模式', 'warning');
+        }
         return;
       }
 
-      showOnlineConnectStatus(`正在建立連線房間 ${code}...`);
+      if (!isRetry) {
+        showOnlineConnectStatus(`正在建立連線房間 ${code}...`);
+      }
       setWaitingConnLight('warn');
+      updateNetworkPingBadges(null, 'warn');
 
       let peer = null;
       try {
@@ -1335,43 +1395,75 @@
       } catch (err) {
         onlineState.peer = null;
         onlineState.transportMode = 'broadcast';
-        enterWaitingRoomAsHost(code, true);
+        if (!isRetry) enterWaitingRoomAsHost(code, true);
+        else {
+          setWaitingConnLight('warn');
+          updateNetworkPingBadges(null, 'local');
+          showToast('無法建立 P2P 連線，維持本機模式', 'warning');
+        }
         return;
       }
 
       onlineState.peer = peer;
       let opened = false;
 
-      const fallbackGuard = setTimeout(() => {
-        if (!opened && onlineState.roomCode === code) {
+      onlineState.connectTimeout = setTimeout(() => {
+        onlineState.connectTimeout = null;
+        if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
+        if (!opened) {
           try { peer.destroy(); } catch (e) {}
           onlineState.peer = null;
           onlineState.transportMode = 'broadcast';
-          enterWaitingRoomAsHost(code, true);
+          if (!isRetry) {
+            enterWaitingRoomAsHost(code, true);
+          } else {
+            setWaitingConnLight('warn');
+            updateNetworkPingBadges(null, 'local');
+            showToast('P2P 伺服器仍無回應，請稍後再點「🔄 重連」', 'warning');
+          }
         }
-      }, 2800);
+      }, 8000);
 
       peer.on('open', () => {
-        clearTimeout(fallbackGuard);
+        if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
+        if (onlineState.connectTimeout) {
+          clearTimeout(onlineState.connectTimeout);
+          onlineState.connectTimeout = null;
+        }
         opened = true;
         onlineState.transportMode = 'peerjs';
-        enterWaitingRoomAsHost(code, false);
+        if (!isRetry) {
+          enterWaitingRoomAsHost(code, false);
+        } else {
+          setWaitingConnLight('ok');
+          updateNetworkPingBadges(onlineState.pingMs, 'ok');
+          showToast(`P2P 跨裝置連線已恢復（房號 ${code}）`, 'success');
+          broadcastRoomState();
+          if (gameState && gameState.mode === 'online' && onlineState.hasActiveMatch) {
+            syncOnlineGameState();
+          }
+        }
       });
 
       peer.on('connection', (conn) => {
+        if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
         setupHostGuestConnection(conn);
       });
 
       peer.on('disconnected', () => {
-        if (onlineState.transportMode === 'broadcast') return;
+        if (onlineState.peer !== peer || onlineState.transportMode === 'broadcast') return;
         setWaitingConnLight('warn');
         updateNetworkPingBadges(null, 'warn');
         try { peer.reconnect(); } catch (e) {}
       });
 
       peer.on('error', (err) => {
-        clearTimeout(fallbackGuard);
-        if (err && err.type === 'unavailable-id' && !preferredCode) {
+        if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
+        if (onlineState.connectTimeout) {
+          clearTimeout(onlineState.connectTimeout);
+          onlineState.connectTimeout = null;
+        }
+        if (err && err.type === 'unavailable-id' && !preferredCode && !isRetry) {
           createOnlineRoom();
           return;
         }
@@ -1379,12 +1471,27 @@
           try { peer.destroy(); } catch (e) {}
           onlineState.peer = null;
           onlineState.transportMode = 'broadcast';
-          enterWaitingRoomAsHost(code, true);
+          if (!isRetry) {
+            enterWaitingRoomAsHost(code, true);
+          } else {
+            setWaitingConnLight('warn');
+            updateNetworkPingBadges(null, 'local');
+            showToast('P2P 重連失敗，維持本機模式', 'warning');
+          }
           return;
         }
         setWaitingConnLight('err');
         updateNetworkPingBadges(null, 'err');
       });
+    }
+
+    function createOnlineRoom(preferredCode = '') {
+      cleanupOnlineSession();
+      const code = preferredCode || generateRoomCode();
+      onlineState.roomCode = code;
+      onlineState.isHost = true;
+      initLocalBroadcastBridge(code, true);
+      attachHostPeerSession(code, false, preferredCode);
     }
 
     function setupHostGuestConnection(conn) {
@@ -1400,23 +1507,37 @@
           }
         }
       });
+
+      conn.on('error', () => {
+        for (const [devId, c] of onlineState.guestConns.entries()) {
+          if (c === conn) {
+            markGuestTemporarilyDisconnected(devId);
+            break;
+          }
+        }
+      });
     }
 
-    function markGuestTemporarilyDisconnected(devId) {
+    function markGuestTemporarilyDisconnected(devId, voluntaryLeave = false) {
       onlineState.guestConns.delete(devId);
+      onlineState.guestLastSeen.delete(devId);
       const p = onlineState.players.find(pl => pl.deviceId === devId);
       if (p && p.connected !== false) {
         p.connected = false;
-        appendChatHistory('系統', `${p.name} 暫時斷線，保留席位等待重連...`, true);
+        appendChatHistory(
+          '系統',
+          voluntaryLeave ? `${p.name} 已離開對局` : `${p.name} 暫時斷線，保留席位等待重連...`,
+          true
+        );
         broadcastRoomState();
         renderWaitingRoom();
       }
       if (gameState && gameState.mode === 'online') {
         const gp = gameState.players.find(pl => pl.id === devId);
-        if (gp) {
+        if (gp && gp.connected !== false) {
           gp.connected = false;
-          gp.lastActionText = '🟡 重連中...';
-          renderAllGameUI();
+          gp.lastActionText = voluntaryLeave ? '🔴 已離開' : '🟡 重連中...';
+          renderPlayersBar();
         }
       }
     }
@@ -1440,6 +1561,30 @@
         return;
       }
 
+      if (msg.type === 'GUEST_LEFT') {
+        const devId = msg.deviceId || senderDevId;
+        if (!devId) return;
+        const oldConn = onlineState.guestConns.get(devId);
+        if (oldConn) {
+          try { oldConn.close(); } catch (e) {}
+        }
+        onlineState.guestConns.delete(devId);
+        onlineState.guestLastSeen.delete(devId);
+
+        if (gameState && gameState.mode === 'online' && onlineState.hasActiveMatch) {
+          markGuestTemporarilyDisconnected(devId, true);
+        } else {
+          const idx = onlineState.players.findIndex(pl => pl.deviceId === devId && !pl.isHost);
+          if (idx !== -1) {
+            const [removed] = onlineState.players.splice(idx, 1);
+            appendChatHistory('系統', `${removed.name} 已離開房間`, true);
+            broadcastRoomState();
+            renderWaitingRoom();
+          }
+        }
+        return;
+      }
+
       if (msg.type === 'HELLO') {
         const devId = msg.deviceId;
         const name = (msg.name || '好友').slice(0, 12);
@@ -1452,10 +1597,13 @@
         }
 
         const oldConn = onlineState.guestConns.get(devId);
-        if (oldConn && oldConn !== conn) {
-          try { oldConn.close(); } catch (e) {}
+        const keepExistingPeerConn = Boolean(conn?.__isLocalBridge && oldConn && !oldConn.__isLocalBridge && oldConn.open);
+        if (!keepExistingPeerConn) {
+          if (oldConn && oldConn !== conn) {
+            try { oldConn.close(); } catch (e) {}
+          }
+          onlineState.guestConns.set(devId, conn);
         }
-        onlineState.guestConns.set(devId, conn);
         onlineState.guestLastSeen.set(devId, Date.now());
 
         const existingIdx = onlineState.players.findIndex(p => p.deviceId === devId);
@@ -1485,11 +1633,11 @@
             gp.name = name;
             gp.chips = chips;
             gp.connected = true;
-            if (gp.lastActionText === '🟡 重連中...') {
+            if (gp.lastActionText === '🟡 重連中...' || gp.lastActionText === '🔴 已離開') {
               gp.lastActionText = '🟢 已連回';
             }
           }
-          renderAllGameUI();
+          renderPlayersBar();
           syncOnlineGameState();
         }
 
@@ -1530,8 +1678,14 @@
 
     function scheduleAutoReconnect(code) {
       if (!code || onlineState.isHost || onlineState.reconnectTimer) return;
+      if (onlineState.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+        setWaitingConnLight('err');
+        updateNetworkPingBadges(null, 'err');
+        showToast('與房主連線中斷，請點擊「🔄 重連」或「🔄 同步」手動重試', 'error');
+        return;
+      }
       onlineState.reconnectAttempts += 1;
-      const delay = Math.min(4500, 800 * Math.pow(1.4, Math.min(onlineState.reconnectAttempts, 5)));
+      const delay = Math.min(5000, 900 * Math.pow(1.4, Math.min(onlineState.reconnectAttempts, 5)));
       setWaitingConnLight('warn');
       updateNetworkPingBadges(null, 'warn');
 
@@ -1546,6 +1700,7 @@
     function handleGuestIncomingMessage(msg, code) {
       if (!msg || typeof msg !== 'object') return;
       onlineState.lastPongAt = Date.now();
+      onlineState.reconnectAttempts = 0;
 
       if (msg.type === 'PING' || msg.type === 'PONG') {
         if (msg.type === 'PING') {
@@ -1559,18 +1714,47 @@
 
       if (msg.type === 'ROOM_FULL') {
         showToast('該房間已滿 4 人', 'error');
-        leaveOnlineRoom();
+        leaveOnlineRoom(false);
+        return;
+      }
+
+      if (msg.type === 'HOST_LEFT') {
+        if (onlineState.reconnectTimer) {
+          clearTimeout(onlineState.reconnectTimer);
+          onlineState.reconnectTimer = null;
+        }
+        if (onlineState.connectTimeout) {
+          clearTimeout(onlineState.connectTimeout);
+          onlineState.connectTimeout = null;
+        }
+        onlineState.reconnectAttempts = MAX_RECONNECT_ATTEMPTS;
+        setWaitingConnLight('err');
+        updateNetworkPingBadges(null, 'err');
+        showToast('房主已關閉房間或離開對局', 'warning');
+        if (!onlineState.hasActiveMatch) {
+          leaveOnlineRoom(false);
+        }
         return;
       }
 
       if (msg.type === 'ROOM_STATE') {
         onlineState.isConnecting = false;
+        if (onlineState.connectTimeout) {
+          clearTimeout(onlineState.connectTimeout);
+          onlineState.connectTimeout = null;
+        }
         showOnlineConnectStatus('');
         setWaitingConnLight('ok');
+        if (onlineState.transportMode === 'broadcast') {
+          updateNetworkPingBadges(1, 'ok');
+        }
         document.getElementById('online-entry-card')?.classList.add('hidden');
         document.getElementById('online-waiting-card')?.classList.remove('hidden');
         const codeEl = document.getElementById('waiting-room-code');
         if (codeEl) codeEl.textContent = code;
+        if (!onlineState.heartbeatTimer) {
+          startConnectionHeartbeat();
+        }
 
         const incomingChat = Array.isArray(msg.chatHistory) ? msg.chatHistory : [];
         const prevLastTs = onlineState.chatHistory.length > 0
@@ -1684,6 +1868,15 @@
       }
       if (onlineState.isConnecting) return;
 
+      if (onlineState.connectTimeout) {
+        clearTimeout(onlineState.connectTimeout);
+        onlineState.connectTimeout = null;
+      }
+      if (onlineState.reconnectTimer) {
+        clearTimeout(onlineState.reconnectTimer);
+        onlineState.reconnectTimer = null;
+      }
+
       if (!isAutoRetry) {
         cleanupOnlineSession();
         showOnlineConnectStatus(`正在連線至房間 ${code}...`);
@@ -1693,8 +1886,12 @@
       onlineState.roomCode = code;
       onlineState.isHost = false;
       setWaitingConnLight('warn');
+      updateNetworkPingBadges(null, 'warn');
 
-      initLocalBroadcastBridge(code, false);
+      if (!onlineState.localChannel) {
+        initLocalBroadcastBridge(code, false);
+      }
+      // 嘗試同瀏覽器分頁直連探測（僅在真正收到房主回應時才啟用本機模式）
       sendToHostTransport({
         type: 'HELLO',
         deviceId: deviceProfile.deviceId,
@@ -1702,32 +1899,45 @@
         chips: deviceProfile.chips
       });
 
-      const activateBroadcastFallback = () => {
+      const handleGuestJoinFailure = (reasonText = '') => {
         onlineState.isConnecting = false;
-        onlineState.transportMode = 'broadcast';
-        onlineState.lastPongAt = Date.now();
-        showOnlineConnectStatus('');
-        setWaitingConnLight('ok');
-        updateNetworkPingBadges(1, 'ok');
-        document.getElementById('online-entry-card')?.classList.add('hidden');
-        document.getElementById('online-waiting-card')?.classList.remove('hidden');
-        const codeEl = document.getElementById('waiting-room-code');
-        if (codeEl) codeEl.textContent = code;
-        sendToHostTransport({
-          type: 'HELLO',
-          deviceId: deviceProfile.deviceId,
-          name: deviceProfile.nickname,
-          chips: deviceProfile.chips
-        });
-        startConnectionHeartbeat();
+        if (onlineState.connectTimeout) {
+          clearTimeout(onlineState.connectTimeout);
+          onlineState.connectTimeout = null;
+        }
+        // 若同瀏覽器房主已實際回應，則改以本機廣播通道穩定運行
+        if (onlineState.localBroadcastVerified && onlineState.localChannel) {
+          onlineState.transportMode = 'broadcast';
+          onlineState.lastPongAt = Date.now();
+          showOnlineConnectStatus('');
+          setWaitingConnLight('ok');
+          updateNetworkPingBadges(1, 'ok');
+          startConnectionHeartbeat();
+          return;
+        }
+
+        const stillOnEntry = !onlineState.hasActiveMatch
+          && !document.getElementById('online-entry-card')?.classList.contains('hidden');
+
+        if (!isAutoRetry && stillOnEntry) {
+          const errMsg = reasonText || `無法連線至房間 ${code}（請確認房號正確、房主仍在線，或稍後重試）`;
+          cleanupOnlineSession();
+          showOnlineConnectStatus(errMsg);
+          showToast(`連線房間 ${code} 失敗`, 'error');
+        } else if (onlineState.roomCode === code) {
+          scheduleAutoReconnect(code);
+        }
       };
 
       if (typeof Peer === 'undefined') {
-        activateBroadcastFallback();
+        onlineState.connectTimeout = setTimeout(() => {
+          handleGuestJoinFailure('PeerJS 連線元件未載入，且本機查無此房間');
+        }, 1200);
         return;
       }
 
       const connectToHost = (peerInstance) => {
+        if (onlineState.peer !== peerInstance || onlineState.roomCode !== code) return;
         if (onlineState.hostConn) {
           try { onlineState.hostConn.close(); } catch (e) {}
         }
@@ -1739,19 +1949,21 @@
         });
         onlineState.hostConn = conn;
 
-        const connectTimeout = setTimeout(() => {
+        onlineState.connectTimeout = setTimeout(() => {
+          onlineState.connectTimeout = null;
+          if (onlineState.hostConn !== conn || onlineState.roomCode !== code) return;
           if (!conn.open) {
-            onlineState.isConnecting = false;
-            if (onlineState.localChannel) {
-              activateBroadcastFallback();
-            } else {
-              scheduleAutoReconnect(code);
-            }
+            try { conn.close(); } catch (e) {}
+            handleGuestJoinFailure(`連線房間 ${code} 逾時，請確認房號與房主網路狀態後重試`);
           }
-        }, 3500);
+        }, 8000);
 
         conn.on('open', () => {
-          clearTimeout(connectTimeout);
+          if (onlineState.hostConn !== conn || onlineState.roomCode !== code) return;
+          if (onlineState.connectTimeout) {
+            clearTimeout(onlineState.connectTimeout);
+            onlineState.connectTimeout = null;
+          }
           onlineState.isConnecting = false;
           onlineState.transportMode = 'peerjs';
           onlineState.reconnectAttempts = 0;
@@ -1776,10 +1988,12 @@
         });
 
         conn.on('data', (msg) => {
+          if (onlineState.hostConn !== conn || onlineState.roomCode !== code) return;
           handleGuestIncomingMessage(msg, code);
         });
 
         conn.on('close', () => {
+          if (onlineState.hostConn !== conn) return;
           onlineState.isConnecting = false;
           if (onlineState.roomCode === code && onlineState.transportMode === 'peerjs') {
             scheduleAutoReconnect(code);
@@ -1787,11 +2001,8 @@
         });
 
         conn.on('error', () => {
-          clearTimeout(connectTimeout);
-          onlineState.isConnecting = false;
-          if (onlineState.roomCode === code) {
-            activateBroadcastFallback();
-          }
+          if (onlineState.hostConn !== conn) return;
+          handleGuestJoinFailure(`無法連線至房間 ${code}，請確認房號後重試`);
         });
       };
 
@@ -1806,19 +2017,43 @@
           peer = new Peer(PEER_CONFIG);
         } catch (err) {
           onlineState.peer = null;
-          activateBroadcastFallback();
+          handleGuestJoinFailure('無法初始化 P2P 連線，請檢查網路環境');
           return;
         }
         onlineState.peer = peer;
-        peer.on('open', () => connectToHost(peer));
+
+        onlineState.connectTimeout = setTimeout(() => {
+          onlineState.connectTimeout = null;
+          if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
+          if (!peer.open) {
+            try { peer.destroy(); } catch (e) {}
+            onlineState.peer = null;
+            handleGuestJoinFailure('無法連上 P2P 訊號伺服器，請稍後重試');
+          }
+        }, 8000);
+
+        peer.on('open', () => {
+          if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
+          if (onlineState.connectTimeout) {
+            clearTimeout(onlineState.connectTimeout);
+            onlineState.connectTimeout = null;
+          }
+          connectToHost(peer);
+        });
         peer.on('disconnected', () => {
-          if (onlineState.transportMode === 'broadcast') return;
+          if (onlineState.peer !== peer || onlineState.transportMode === 'broadcast') return;
           try { peer.reconnect(); } catch (e) {}
         });
-        peer.on('error', () => {
+        peer.on('error', (err) => {
+          if (onlineState.peer !== peer || onlineState.roomCode !== code) return;
+          const notFound = err && err.type === 'peer-unavailable';
+          if (notFound) {
+            handleGuestJoinFailure(`找不到房間 ${code}，請確認 6 位數字房號是否正確`);
+            return;
+          }
           try { peer.destroy(); } catch (e) {}
           onlineState.peer = null;
-          activateBroadcastFallback();
+          handleGuestJoinFailure(`連線房間 ${code} 失敗，請稍後重試`);
         });
       }
     }
@@ -1826,8 +2061,13 @@
     function startConnectionHeartbeat() {
       if (onlineState.heartbeatTimer) clearInterval(onlineState.heartbeatTimer);
       onlineState.lastPongAt = Date.now();
-      onlineState.pingMs = onlineState.transportMode === 'broadcast' ? 1 : null;
-      updateNetworkPingBadges(onlineState.pingMs, 'ok');
+      if (onlineState.transportMode === 'broadcast') {
+        onlineState.pingMs = onlineState.isHost ? null : 1;
+        updateNetworkPingBadges(onlineState.pingMs, onlineState.isHost ? 'local' : 'ok');
+      } else {
+        onlineState.pingMs = null;
+        updateNetworkPingBadges(null, 'ok');
+      }
       requestScreenWakeLock();
 
       onlineState.heartbeatTimer = setInterval(() => {
@@ -1841,14 +2081,14 @@
           const now = Date.now();
           const toCheckIds = new Set([
             ...onlineState.guestConns.keys(),
-            ...onlineState.players.filter(p => !p.isHost && !p.isBot).map(p => p.deviceId)
+            ...onlineState.players.filter(p => !p.isHost && !p.isBot && p.connected !== false).map(p => p.deviceId)
           ]);
 
           toCheckIds.forEach((devId) => {
             const conn = onlineState.guestConns.get(devId);
             const lastSeen = onlineState.guestLastSeen.get(devId) || 0;
             const iceState = conn?.peerConnection?.iceConnectionState;
-            const isDead = !conn || !conn.open || iceState === 'closed' || iceState === 'failed' || (lastSeen > 0 && now - lastSeen > 7500);
+            const isDead = !conn || !conn.open || iceState === 'closed' || iceState === 'failed' || (lastSeen > 0 && now - lastSeen > 10000);
 
             if (isDead) {
               markGuestTemporarilyDisconnected(devId);
@@ -1858,18 +2098,23 @@
               }
             }
           });
-          const hostOk = onlineState.transportMode === 'broadcast' || Boolean(onlineState.peer && onlineState.peer.open);
-          setWaitingConnLight(hostOk ? 'ok' : 'warn');
-          updateNetworkPingBadges(onlineState.pingMs, hostOk ? 'ok' : 'warn');
+          if (onlineState.transportMode === 'broadcast') {
+            setWaitingConnLight('warn');
+            updateNetworkPingBadges(null, 'local');
+          } else {
+            const hostOk = Boolean(onlineState.peer && !onlineState.peer.destroyed && onlineState.peer.open);
+            setWaitingConnLight(hostOk ? 'ok' : 'warn');
+            updateNetworkPingBadges(onlineState.pingMs, hostOk ? 'ok' : 'warn');
+          }
         } else {
           if (onlineState.transportMode === 'broadcast' && onlineState.localChannel) {
             sendToHostTransport({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() });
           } else if (onlineState.hostConn && onlineState.hostConn.open) {
             try { onlineState.hostConn.send({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() }); } catch (e) {}
-            if (Date.now() - onlineState.lastPongAt > 6500) {
+            if (Date.now() - onlineState.lastPongAt > 9000) {
               scheduleAutoReconnect(onlineState.roomCode);
             }
-          } else if (onlineState.roomCode) {
+          } else if (onlineState.roomCode && !onlineState.isConnecting) {
             scheduleAutoReconnect(onlineState.roomCode);
           }
         }
@@ -1890,12 +2135,21 @@
 
     function manualIngameResync() {
       if (onlineState.isHost) {
+        if (onlineState.transportMode !== 'peerjs' || !onlineState.peer || onlineState.peer.destroyed) {
+          showToast('正在重新建立 P2P 房主連線並同步牌局...', 'info');
+          attachHostPeerSession(onlineState.roomCode, true);
+          return;
+        }
+        if (onlineState.peer.disconnected) {
+          try { onlineState.peer.reconnect(); } catch (e) {}
+        }
         syncOnlineGameState();
         showToast('已向全體成員廣播最新牌局', 'success');
-      } else if (onlineState.transportMode === 'broadcast' && onlineState.localChannel) {
+      } else if (onlineState.transportMode === 'broadcast' && onlineState.localChannel && onlineState.localBroadcastVerified) {
         requestGapResyncFromHost();
         showToast('已向房主請求同步最新牌局', 'info');
       } else {
+        onlineState.reconnectAttempts = 0;
         if (!onlineState.hostConn || !onlineState.hostConn.open) {
           joinOnlineRoom(onlineState.roomCode, true);
           showToast('正在重新建立 P2P 連線並同步...', 'info');
@@ -1915,10 +2169,19 @@
           me.name = deviceProfile.nickname;
           me.chips = deviceProfile.chips;
         }
+        if (onlineState.transportMode !== 'peerjs' || !onlineState.peer || onlineState.peer.destroyed) {
+          showToast(`正在重新建立房間 ${code} 的跨裝置 P2P 連線...`, 'info');
+          attachHostPeerSession(code, true);
+          return;
+        }
+        if (onlineState.peer.disconnected) {
+          try { onlineState.peer.reconnect(); } catch (e) {}
+        }
         renderWaitingRoom();
         broadcastRoomState();
         showToast(`已刷新房間 ${code} 廣播狀態`, 'success');
       } else {
+        onlineState.reconnectAttempts = 0;
         joinOnlineRoom(code, true);
         showToast(`正在重新連線至房間 ${code}...`, 'info');
       }
@@ -1939,7 +2202,14 @@
       document.body.removeChild(temp);
     }
 
-    function leaveOnlineRoom() {
+    function leaveOnlineRoom(notifyRemote = true) {
+      if (notifyRemote && onlineState.roomCode) {
+        if (onlineState.isHost) {
+          broadcastToGuests({ type: 'HOST_LEFT' });
+        } else {
+          sendToHostTransport({ type: 'GUEST_LEFT', deviceId: deviceProfile.deviceId });
+        }
+      }
       cleanupOnlineSession();
       document.getElementById('online-waiting-card')?.classList.add('hidden');
       document.getElementById('online-entry-card')?.classList.remove('hidden');
@@ -2047,7 +2317,7 @@
 
     function broadcastToGuests(payload) {
       onlineState.guestConns.forEach((conn) => {
-        if (conn && conn.open) {
+        if (conn && conn.open && !conn.__isLocalBridge) {
           try { conn.send(payload); } catch (e) {}
         }
       });
@@ -4721,6 +4991,35 @@
     // =========================================================
     // 9. APP BOOTSTRAP
     // =========================================================
+    function handleAppResumeReconnect() {
+      if (!onlineState.roomCode) return;
+      requestScreenWakeLock();
+
+      if (onlineState.isHost) {
+        if (onlineState.transportMode === 'peerjs' && onlineState.peer && !onlineState.peer.destroyed && onlineState.peer.disconnected) {
+          try { onlineState.peer.reconnect(); } catch (e) {}
+        }
+        if (gameState && gameState.mode === 'online' && onlineState.hasActiveMatch) {
+          syncOnlineGameState();
+        } else {
+          broadcastRoomState();
+        }
+      } else {
+        if (onlineState.transportMode === 'broadcast' && onlineState.localChannel && onlineState.localBroadcastVerified) {
+          sendToHostTransport({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() });
+          if (onlineState.hasActiveMatch) requestGapResyncFromHost();
+        } else if (onlineState.hostConn && onlineState.hostConn.open) {
+          try {
+            onlineState.hostConn.send({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() });
+          } catch (e) {}
+          if (onlineState.hasActiveMatch) requestGapResyncFromHost();
+        } else if (!onlineState.isConnecting) {
+          onlineState.reconnectAttempts = 0;
+          joinOnlineRoom(onlineState.roomCode, true);
+        }
+      }
+    }
+
     function initApp() {
       loadOrCreateProfile();
       renderLobbyHeader();
@@ -4731,6 +5030,14 @@
       window.addEventListener('touchcancel', () => {
         touchDragState = null;
         clearAllDragVisuals();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          handleAppResumeReconnect();
+        }
+      });
+      window.addEventListener('online', () => {
+        handleAppResumeReconnect();
       });
     }
 
