@@ -1832,9 +1832,12 @@
         onlineState.hasActiveMatch = !gameState.winnerId;
 
         if (isFirstSync) {
-          if (deviceProfile.chips >= 100) {
-            deviceProfile.chips -= 100;
-            saveProfile();
+          if (!hasChargedMatchFee(gameState.matchId)) {
+            if (deviceProfile.chips >= 100) {
+              deviceProfile.chips -= 100;
+              saveProfile();
+            }
+            markMatchFeeCharged(gameState.matchId);
           }
           onlineState.unreadChatCount = 0;
           updateUnreadChatBadge();
@@ -2613,7 +2616,7 @@
               const jokerCount = tiles.length - nonJokers.length;
               const gaps = span - nonJokers.length;
               const extraJokers = jokerCount - gaps;
-              if (extraJokers >= 0 && (minN - extraJokers >= 1 || maxN + extraJokers <= 13)) {
+              if (extraJokers >= 0 && ((minN - 1) + (13 - maxN) >= extraJokers)) {
                 return true;
               }
             }
@@ -2673,10 +2676,14 @@
           }
           result.push(sortedNon[i]);
         }
+        let rightNum = sortedNon[sortedNon.length - 1].number;
         while (jokers.length > 0) {
-          const lastNum = result[result.length - 1]?.number || sortedNon[sortedNon.length - 1].number;
-          if (lastNum < 13) result.push(jokers.shift());
-          else result.unshift(jokers.shift());
+          if (rightNum < 13) {
+            result.push(jokers.shift());
+            rightNum++;
+          } else {
+            result.unshift(jokers.shift());
+          }
         }
         return result;
       }
@@ -2712,6 +2719,10 @@
       return sum;
     }
 
+    function getMeldTileIdSignature(meld) {
+      return (meld?.tiles || []).map(t => t.id).sort().join(',');
+    }
+
     function getCurrentTurnIcebreakSummary() {
       if (!gameState) return { valid: false, points: 0, touchedOld: false };
       const ownedIds = new Set(gameState.turnOwnedTableTileIds || []);
@@ -2719,6 +2730,7 @@
 
       let points = 0;
       let touchedOld = false;
+      const currentPreExistingSigs = [];
       for (const meld of (gameState.tableMelds || [])) {
         const tiles = meld.tiles || [];
         const hasOwned = tiles.some(t => ownedIds.has(t.id));
@@ -2727,8 +2739,22 @@
           touchedOld = true;
         } else if (hasOwned && !hasPreExisting) {
           points += calculateMeldPoints(tiles);
+        } else if (!hasOwned && hasPreExisting) {
+          currentPreExistingSigs.push(getMeldTileIdSignature(meld));
         }
       }
+
+      if (!touchedOld && turnSnapshot && Array.isArray(turnSnapshot.tableMelds)) {
+        const origSigs = turnSnapshot.tableMelds
+          .filter(m => (m.tiles || []).length > 0)
+          .map(getMeldTileIdSignature)
+          .sort();
+        const curSigs = currentPreExistingSigs.sort();
+        if (origSigs.length !== curSigs.length || origSigs.some((sig, idx) => sig !== curSigs[idx])) {
+          touchedOld = true;
+        }
+      }
+
       return {
         valid: !touchedOld && points >= 30,
         points,
@@ -3317,15 +3343,38 @@
       return `${state.currentTurnIdx}#${(state.pool || []).length}#${meldSig}#${rackSig}`;
     }
 
+    let lastChargedMatchId = '';
+
+    function hasChargedMatchFee(matchId) {
+      if (!matchId) return false;
+      if (lastChargedMatchId === matchId) return true;
+      try {
+        return sessionStorage.getItem('rummi_last_charged_match_id') === matchId;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function markMatchFeeCharged(matchId) {
+      if (!matchId) return;
+      lastChargedMatchId = matchId;
+      try {
+        sessionStorage.setItem('rummi_last_charged_match_id', matchId);
+      } catch (e) {}
+    }
+
     function sanitizeSyncedGameState(raw) {
       if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
       return {
         mode: 'online',
+        matchId: raw.matchId || '',
         roomCode: raw.roomCode || onlineState.roomCode,
         stateVersion: Number(raw.stateVersion) || 1,
         turnDuration: Number(raw.turnDuration) || 60,
         turnTimeLeft: Number.isFinite(raw.turnTimeLeft) ? raw.turnTimeLeft : 60,
         currentTurnIdx: Number(raw.currentTurnIdx) || 0,
+        consecutivePassCount: Math.max(0, Number(raw.consecutivePassCount) || 0),
+        endReason: raw.endReason || '',
         pool: Array.isArray(raw.pool) ? raw.pool : [],
         tableMelds: Array.isArray(raw.tableMelds) ? raw.tableMelds : [],
         turnOwnedTableTileIds: Array.isArray(raw.turnOwnedTableTileIds) ? raw.turnOwnedTableTileIds : [],
@@ -3402,6 +3451,7 @@
       }
 
       const turnSeconds = Number(document.getElementById('online-turn-seconds')?.value || 60);
+      const matchId = `MATCH_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const deck = createFullDeck106();
       masterDeckCatalog.clear();
       deck.forEach(t => masterDeckCatalog.set(t.id, { ...t }));
@@ -3410,6 +3460,7 @@
         deviceProfile.chips -= 100;
         saveProfile();
       }
+      markMatchFeeCharged(matchId);
 
       const players = roster.map(r => {
         const hand = deck.splice(0, 14);
@@ -3436,11 +3487,14 @@
 
       gameState = {
         mode: 'online',
+        matchId,
         roomCode: onlineState.roomCode,
         stateVersion: 1,
         turnDuration: turnSeconds,
         turnTimeLeft: turnSeconds,
         currentTurnIdx: 0,
+        consecutivePassCount: 0,
+        endReason: '',
         pool: deck,
         tableMelds: [],
         turnOwnedTableTileIds: [],
@@ -3516,6 +3570,27 @@
       }, 1400);
     }
 
+    function checkAndTriggerStalemateFinish() {
+      if (!gameState || gameState.winnerId || !onlineState.isHost) return false;
+      if ((gameState.pool || []).length > 0) return false;
+      if ((Number(gameState.consecutivePassCount) || 0) < (gameState.players || []).length) return false;
+
+      const ranked = [...gameState.players].map(p => ({
+        id: p.id,
+        penalty: (p.rack || []).reduce((sum, t) => sum + (t.isJoker ? 30 : t.number), 0),
+        tileCount: (p.rack || []).length
+      })).sort((a, b) => (a.penalty - b.penalty) || (a.tileCount - b.tileCount));
+
+      gameState.winnerId = ranked[0]?.id || gameState.players[0]?.id || null;
+      gameState.endReason = 'stalemate';
+      gameState.lastPlaySummary = '牌庫已空且全體連續跳過，依剩餘手牌點數結算勝負！';
+      verifyAndEnforce106CardConservation();
+      renderAllGameUI();
+      syncOnlineGameState();
+      handleGameFinishedSettlement();
+      return true;
+    }
+
     function executeBotTurn(bot) {
       if (!gameState || gameState.winnerId || !onlineState.isHost) return;
       const cur = gameState.players[gameState.currentTurnIdx];
@@ -3555,26 +3630,33 @@
         }
       }
 
-      if (!playedAny) {
+      if (playedAny) {
+        gameState.consecutivePassCount = 0;
+      } else {
         if (gameState.pool.length > 0) {
           const drawn = gameState.pool.pop();
           bot.rack.push(drawn);
+          gameState.consecutivePassCount = 0;
           gameState.lastPlaySummary = `${bot.name} 抽了 1 張牌`;
           bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 抽牌`;
         } else {
-          gameState.lastPlaySummary = `${bot.name} 跳過回合`;
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          gameState.lastPlaySummary = `${bot.name} 跳過回合（牌庫已空）`;
           bot.lastActionText = `${bot.rack.length}張 · 跳過`;
         }
       }
 
       if (bot.rack.length === 0) {
         gameState.winnerId = bot.id;
+        gameState.endReason = 'empty_rack';
         verifyAndEnforce106CardConservation();
         renderAllGameUI();
         syncOnlineGameState();
         handleGameFinishedSettlement();
         return;
       }
+
+      if (checkAndTriggerStalemateFinish()) return;
 
       advanceToNextTurn();
     }
@@ -3664,9 +3746,15 @@
           awaitingRemoteTimeoutPlayerId = null;
           if (gameState.pool.length > 0) {
             activeCur.rack.push(gameState.pool.pop());
+            gameState.consecutivePassCount = 0;
+            activeCur.lastActionText = `${activeCur.rack.length}張 · 超時抽牌`;
+            gameState.lastPlaySummary = `${activeCur.name} 回合超時抽牌`;
+          } else {
+            gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+            activeCur.lastActionText = `${activeCur.rack.length}張 · 超時跳過`;
+            gameState.lastPlaySummary = `${activeCur.name} 回合超時跳過（牌庫已空）`;
+            if (checkAndTriggerStalemateFinish()) return;
           }
-          activeCur.lastActionText = `${activeCur.rack.length}張 · 超時抽牌`;
-          gameState.lastPlaySummary = `${activeCur.name} 回合超時抽牌`;
           advanceToNextTurn();
         }, 1800);
       }
@@ -3703,7 +3791,7 @@
         const iceInfo = getCurrentTurnIcebreakSummary();
         if (iceInfo.touchedOld) {
           isSubmittingTimeoutResolve = false;
-          showToast('破冰前只能用自己手牌組成新牌組（滿 30 分），不可合併原本桌面牌組！', 'warning');
+          showToast('破冰前只能用自己手牌組成新牌組（滿 30 分），不可更動或合併原本桌面牌組！', 'warning');
           return;
         }
         if (iceInfo.points < 30) {
@@ -3725,11 +3813,13 @@
       const prevCount = turnSnapshot ? turnSnapshot.myRack.length : (me.rack.length + ownedCount);
       me.lastActionText = `${prevCount}→${me.rack.length}張 · 出${ownedCount}張`;
       gameState.lastPlaySummary = `${me.name}${isAutoTimeout ? '（倒數自動結算）' : ''} 打出 ${ownedCount} 張牌`;
+      gameState.consecutivePassCount = 0;
       selectedRackTileIds.clear();
       selectedTableTileIds.clear();
 
       if (me.rack.length === 0) {
         gameState.winnerId = me.id;
+        gameState.endReason = 'empty_rack';
         verifyAndEnforce106CardConservation();
         if (onlineState.isHost) {
           renderAllGameUI();
@@ -3776,19 +3866,28 @@
       const me = getMyPlayer();
       if (!me) return;
 
+      // 若玩家未出任何手牌但曾調整桌面牌組，抽牌結束前還原桌面原狀
+      if (turnSnapshot && (gameState.turnOwnedTableTileIds || []).length === 0) {
+        gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
+      }
+
       syncMeRackFromSlots();
       (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
       const prevCount = me.rack.length;
+      let passedWithEmptyPool = false;
 
       if (gameState.pool.length > 0) {
         const drawn = gameState.pool.pop();
         drawn.isNewlyDrawn = true;
         me.rack.push(drawn);
         syncMyRackSlotsFromGameState();
+        gameState.consecutivePassCount = 0;
         me.lastActionText = `${prevCount}→${me.rack.length}張 · 抽牌`;
         gameState.lastPlaySummary = `${me.name} ${isTimeout ? '超時' : ''}抽了 1 張牌`;
         playTileSound('tap');
       } else {
+        passedWithEmptyPool = true;
+        gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
         me.lastActionText = `${me.rack.length}張 · 跳過`;
         gameState.lastPlaySummary = `${me.name} 跳過回合（牌庫已空）`;
       }
@@ -3797,6 +3896,7 @@
       selectedTableTileIds.clear();
 
       if (onlineState.isHost) {
+        if (passedWithEmptyPool && checkAndTriggerStalemateFinish()) return;
         advanceToNextTurn();
       } else {
         sendToHostTransport({
@@ -3805,6 +3905,7 @@
           action: 'DRAW_TURN',
           pool: gameState.pool,
           myRack: me.rack,
+          passedWithEmptyPool,
           lastActionText: me.lastActionText,
           lastPlaySummary: gameState.lastPlaySummary
         });
@@ -3831,9 +3932,11 @@
         cur.hasIcebroken = Boolean(msg.hasIcebroken);
         cur.lastActionText = msg.lastActionText || `${cur.rack.length}張 · 出牌`;
         gameState.lastPlaySummary = msg.lastPlaySummary || `${cur.name} 完成出牌`;
+        gameState.consecutivePassCount = 0;
 
         if (msg.isWinner || cur.rack.length === 0) {
           gameState.winnerId = cur.id;
+          gameState.endReason = 'empty_rack';
           verifyAndEnforce106CardConservation();
           renderAllGameUI();
           syncOnlineGameState();
@@ -3842,10 +3945,17 @@
         }
         advanceToNextTurn();
       } else if (msg.action === 'DRAW_TURN') {
+        const hadEmptyPool = (gameState.pool || []).length === 0;
         if (Array.isArray(msg.pool)) gameState.pool = msg.pool;
         cur.rack = Array.isArray(msg.myRack) ? msg.myRack : cur.rack;
         cur.lastActionText = msg.lastActionText || `${cur.rack.length}張 · 抽牌`;
         gameState.lastPlaySummary = msg.lastPlaySummary || `${cur.name} 抽了 1 張牌`;
+        if (hadEmptyPool || msg.passedWithEmptyPool) {
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          if (checkAndTriggerStalemateFinish()) return;
+        } else {
+          gameState.consecutivePassCount = 0;
+        }
         advanceToNextTurn();
       }
     }
@@ -3860,12 +3970,13 @@
       onlineState.hasActiveMatch = false;
       disableInGameBackGuard();
 
+      const isStalemate = gameState.endReason === 'stalemate';
       const scored = gameState.players.map(p => {
-        const penalty = p.id === gameState.winnerId
+        const penalty = (!isStalemate && p.id === gameState.winnerId)
           ? 0
           : (p.rack || []).reduce((sum, t) => sum + (t.isJoker ? 30 : t.number), 0);
         return { ...p, penalty };
-      }).sort((a, b) => a.penalty - b.penalty);
+      }).sort((a, b) => (a.penalty - b.penalty) || ((a.rack || []).length - (b.rack || []).length));
 
       const rewards = [200, 100, 60, 40];
       if (!gameState.settled) {
@@ -3905,9 +4016,15 @@
       const winner = scored[0];
       const titleEl = document.getElementById('gameover-title');
       if (titleEl) {
-        titleEl.textContent = winner?.id === deviceProfile.deviceId
-          ? '🎉 恭喜你獲得本局冠軍！'
-          : `🏆 ${winner?.name || '玩家'} 率先清空手牌獲勝！`;
+        if (isStalemate) {
+          titleEl.textContent = winner?.id === deviceProfile.deviceId
+            ? '🎉 牌庫耗盡流局，你以最低點數獲勝！'
+            : `🏁 牌庫耗盡流局，${winner?.name || '玩家'} 以最低點數獲勝！`;
+        } else {
+          titleEl.textContent = winner?.id === deviceProfile.deviceId
+            ? '🎉 恭喜你獲得本局冠軍！'
+            : `🏆 ${winner?.name || '玩家'} 率先清空手牌獲勝！`;
+        }
       }
 
       const rankContainer = document.getElementById('gameover-rankings');
