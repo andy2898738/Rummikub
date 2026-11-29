@@ -885,18 +885,44 @@
       border-radius: 10px;
     }
 
-    /* Chat & Modals in Compact Landscape */
-    html.is-landscape-compact #ingame-chat-panel {
-      bottom: max(10px, var(--safe-bottom));
-      left: calc(122px + var(--safe-left));
-      right: auto;
-      max-height: calc(100dvh - 20px);
+    #ingame-chat-messages {
       overflow-y: auto;
-      padding: 8px 10px;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    #ingame-chat-messages::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #ingame-chat-messages::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.38);
+      border-radius: 999px;
+    }
+
+    /* Chat & Modals in Compact Landscape */
+    html.is-landscape-compact #ingame-chat-panel:not(.hidden) {
+      top: max(10px, var(--safe-top));
+      bottom: max(10px, var(--safe-bottom));
+      left: calc(120px + var(--safe-left));
+      right: auto;
+      width: min(430px, calc(100vw - 136px - var(--safe-left) - var(--safe-right)));
+      max-width: none;
+      max-height: calc(100dvh - 20px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px 13px;
     }
 
     html.is-landscape-compact #ingame-chat-messages {
-      height: 60px;
+      flex: 1 1 auto;
+      min-height: 96px;
+      height: auto;
+      max-height: none;
     }
 
     html.is-landscape-compact #gameover-modal > div {
@@ -1211,22 +1237,22 @@
   </section>
 
   <!-- FLOATING IN-GAME CHAT -->
-  <div id="ingame-chat-panel" class="hidden fixed bottom-32 right-3 z-40 w-72 max-w-[88vw] bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl p-3 shadow-2xl space-y-2">
-    <div class="flex items-center justify-between">
-      <span class="text-xs font-black text-cyan-300">💬 對戰互動與快捷語</span>
-      <button type="button" onclick="toggleIngameChat()" class="text-xs text-slate-400 hover:text-white cursor-pointer">✕</button>
+  <div id="ingame-chat-panel" class="hidden fixed bottom-28 right-3 z-50 w-[22.5rem] sm:w-[25rem] max-w-[92vw] max-h-[75dvh] flex flex-col bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl p-3.5 shadow-2xl gap-2">
+    <div class="flex items-center justify-between shrink-0">
+      <span class="text-sm font-black text-cyan-300 leading-snug">💬 對戰聊天室（滾輪/滑動查看全部）</span>
+      <button type="button" onclick="toggleIngameChat()" class="px-1.5 py-0.5 text-sm text-slate-400 hover:text-white cursor-pointer">✕</button>
     </div>
-    <div class="flex flex-wrap gap-1">
-      <button type="button" onclick="sendQuickPhrase('👏 漂亮好牌！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-200 whitespace-nowrap cursor-pointer">👏 漂亮好牌</button>
-      <button type="button" onclick="sendQuickPhrase('🤔 讓我想想...')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🤔 讓我想想</button>
-      <button type="button" onclick="sendQuickPhrase('🔥 準備破冰囉！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🔥 準備破冰</button>
+    <div class="flex flex-wrap gap-1.5 shrink-0">
+      <button type="button" onclick="sendQuickPhrase('👏 漂亮好牌！')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">👏 漂亮好牌</button>
+      <button type="button" onclick="sendQuickPhrase('🤔 讓我想想...')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🤔 讓我想想</button>
+      <button type="button" onclick="sendQuickPhrase('🔥 準備破冰囉！')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🔥 準備破冰</button>
     </div>
-    <div id="ingame-chat-messages" class="h-20 overflow-hidden flex flex-col justify-end space-y-1 text-xs"></div>
-    <div class="flex gap-1.5">
-      <input id="ingame-chat-input" type="text" maxlength="40" placeholder="輸入訊息..."
+    <div id="ingame-chat-messages" class="h-44 sm:h-52 overflow-y-auto overscroll-contain bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 space-y-1.5 text-[13px] leading-relaxed"></div>
+    <div class="flex gap-1.5 shrink-0">
+      <input id="ingame-chat-input" type="text" maxlength="60" placeholder="輸入訊息..."
         onkeydown="if(event.key === 'Enter') sendChatMessage('ingame')"
-        class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs text-white focus:outline-none focus:border-cyan-400" />
-      <button type="button" onclick="sendChatMessage('ingame')" class="px-2.5 py-1 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">送出</button>
+        class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs sm:text-sm leading-normal text-white focus:outline-none focus:border-cyan-400" />
+      <button type="button" onclick="sendChatMessage('ingame')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs sm:text-sm leading-normal whitespace-nowrap shrink-0 cursor-pointer">送出</button>
     </div>
   </div>
 
@@ -1352,6 +1378,19 @@
     </div>
   </div>
 
+  <!-- MODAL: WAITING ROOM PLAYER INFO CARD -->
+  <div id="player-info-modal" onclick="if(event.target === this) closeWaitingPlayerInfo()" class="hidden fixed inset-0 z-[65] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm max-h-[88dvh] overflow-y-auto bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-cyan-300">👤 玩家資訊</h3>
+        <button type="button" onclick="closeWaitingPlayerInfo()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="player-info-body" class="space-y-2.5"></div>
+      <div id="player-info-ext-section" class="hidden space-y-2 pt-2 border-t border-slate-800"></div>
+      <button type="button" onclick="closeWaitingPlayerInfo()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs cursor-pointer transition">關閉</button>
+    </div>
+  </div>
+
   <div id="invite-friends-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
@@ -1411,7 +1450,7 @@
 
     const PEER_CONFIG = {
       debug: 0,
-      pingInterval: 2000,
+      pingInterval: 5000,
       config: {
         iceCandidatePoolSize: 10,
         bundlePolicy: 'max-bundle',
@@ -1485,6 +1524,8 @@
       migrationGraceUntil: 0,
       hostBackup: null,
       rejoinPending: false,
+      pendingPlayerAction: null,
+      guestDisconnectTimers: new Map(),
       wakeLock: null
     };
 
@@ -1536,7 +1577,7 @@
       } catch (e) {}
 
       // 若有開啟的彈窗或聊天面板，優先關閉彈窗而不跳離網頁
-      const closableIds = ['invite-friends-modal', 'rules-modal', 'tower-account-modal', 'ingame-chat-panel'];
+      const closableIds = ['player-info-modal', 'rejoin-match-modal', 'invite-friends-modal', 'rules-modal', 'tower-account-modal', 'ingame-chat-panel'];
       for (const id of closableIds) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) {
@@ -1630,7 +1671,7 @@
     document.addEventListener('touchend', (e) => {
       const now = Date.now();
       if (now - lastTouchTapTs <= 280) {
-        const interactive = e.target && e.target.closest && e.target.closest('button, input, a, select, textarea, .rummi-tile, .rack-slot, #table-board-scroll, [onclick]');
+        const interactive = e.target && e.target.closest && e.target.closest('button, input, a, select, textarea, .rummi-tile, .rack-slot, #table-board-scroll, #ingame-chat-panel, #player-info-modal, [onclick]');
         if (!interactive && e.cancelable) {
           e.preventDefault();
         }
@@ -1863,8 +1904,11 @@
       lastClaimDate: '',
       playerLogs: [],
       incomingInvites: [],
-      activeInvite: null,
+      pendingFriendRequests: [],
+      sentFriendRequests: new Set(),
+      seenFriendReqIds: new Set(),
       dismissedInviteKeys: new Set(),
+      activeInvite: null,
 
       normalizeEntryFee(val) {
         const n = Number(val);
@@ -2144,10 +2188,12 @@
         const now = Date.now();
         const pid = deviceProfile.towerPlayerId;
         const invites = [];
+        const friendReqs = [];
         for (const item of items) {
           const fromId = this.normalizeAccountId(item.fromId);
           if (!fromId || fromId === pid) continue;
           if (item.type === 'friend_accepted') {
+            this.sentFriendRequests.delete(fromId);
             if (!deviceProfile.friends.includes(fromId)) {
               deviceProfile.friends = [...new Set([...deviceProfile.friends, fromId])];
               this.saveLocalMirror(false);
@@ -2157,8 +2203,32 @@
                 }).catch(() => {});
               }
               showToast(`🤝 ${item.fromNick || fromId} 已成為你的大樓好友！`, 'success');
+              refreshOpenWaitingPlayerInfo();
             }
             this.deleteInboxItem(item.id);
+            continue;
+          }
+          if (item.type === 'friend_removed') {
+            if (deviceProfile.friends.includes(fromId)) {
+              deviceProfile.friends = deviceProfile.friends.filter(id => id !== fromId);
+              this.saveLocalMirror(false);
+              if (!window.__disableTowerCloudSync && this.db && this.fsMod && !this.cloudFailed) {
+                this.fsMod.updateDoc(this.fsMod.doc(this.db, 'players', pid), {
+                  friends: this.fsMod.arrayRemove(fromId)
+                }).catch(() => {});
+              }
+              refreshOpenWaitingPlayerInfo();
+            }
+            this.deleteInboxItem(item.id);
+            continue;
+          }
+          if (item.type === 'friend_request') {
+            friendReqs.push(item);
+            const reqKey = `${item.id}_${item.createdAt || 0}`;
+            if (!this.seenFriendReqIds.has(reqKey)) {
+              this.seenFriendReqIds.add(reqKey);
+              showToast(`👋 ${item.fromNick || fromId} 向你送出了好友申請！`, 'info');
+            }
             continue;
           }
           if (item.type === 'game_invite') {
@@ -2172,7 +2242,95 @@
         }
         invites.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         this.incomingInvites = invites;
+        this.pendingFriendRequests = friendReqs;
+        refreshOpenWaitingPlayerInfo();
         this.renderInviteBanner();
+      },
+
+      async pushInboxToTarget(targetId, itemId, payload) {
+        const cleanTarget = this.normalizeAccountId(targetId);
+        if (!cleanTarget || !itemId) return false;
+        if (window.__disableTowerCloudSync || !this.db || !this.fsMod || this.cloudFailed) {
+          const all = this.getMockInboxMap();
+          if (!all[cleanTarget]) all[cleanTarget] = {};
+          all[cleanTarget][itemId] = payload;
+          this.saveMockInboxMap(all);
+          return true;
+        }
+        await this.fsMod.setDoc(this.fsMod.doc(this.db, 'socialInbox', cleanTarget, 'items', itemId), payload);
+        return true;
+      },
+
+      async acceptFriendRequest(fromId, fromNick = '') {
+        const cleanFrom = this.normalizeAccountId(fromId);
+        const pid = deviceProfile.towerPlayerId;
+        if (!this.isAuthenticated || !pid || !cleanFrom) return false;
+        await this.deleteInboxItem(`req_${cleanFrom}`);
+        this.pendingFriendRequests = (this.pendingFriendRequests || []).filter(r => this.normalizeAccountId(r.fromId) !== cleanFrom);
+        this.sentFriendRequests.delete(cleanFrom);
+        if (!deviceProfile.friends.includes(cleanFrom)) {
+          deviceProfile.friends = [...new Set([...deviceProfile.friends, cleanFrom])];
+          this.saveLocalMirror(false);
+          if (!window.__disableTowerCloudSync && this.db && this.fsMod && !this.cloudFailed) {
+            try {
+              await this.fsMod.updateDoc(this.fsMod.doc(this.db, 'players', pid), {
+                friends: this.fsMod.arrayUnion(cleanFrom)
+              });
+            } catch (e) {}
+          }
+        }
+        try {
+          await this.pushInboxToTarget(cleanFrom, `acc_${pid}`, {
+            type: 'friend_accepted',
+            fromId: pid,
+            fromNick: (deviceProfile.nickname || '').trim() || pid,
+            createdAt: Date.now()
+          });
+        } catch (e) {}
+        showToast(`🤝 已與「${fromNick || cleanFrom}」成為好友！`, 'success');
+        refreshOpenWaitingPlayerInfo();
+        return true;
+      },
+
+      async sendFriendRequestById(targetId, targetNick = '') {
+        const cleanTarget = this.normalizeAccountId(targetId);
+        const pid = deviceProfile.towerPlayerId;
+        if (!this.isAuthenticated || !pid) {
+          showToast('🔒 請先登入大樓帳號才能新增好友', 'warning');
+          return false;
+        }
+        if (!this.isValidAccountId(cleanTarget)) {
+          showToast('⚠️ 對方尚未登入大樓帳號，無法新增好友', 'warning');
+          return false;
+        }
+        if (cleanTarget === pid) {
+          showToast('😄 這是你自己的帳號代號喔！', 'info');
+          return false;
+        }
+        if ((deviceProfile.friends || []).includes(cleanTarget)) {
+          showToast(`✅ 「${targetNick || cleanTarget}」已經是你的好友囉！`, 'info');
+          refreshOpenWaitingPlayerInfo();
+          return true;
+        }
+        const incomingReq = (this.pendingFriendRequests || []).find(r => this.normalizeAccountId(r.fromId) === cleanTarget);
+        if (incomingReq) {
+          return this.acceptFriendRequest(cleanTarget, targetNick || incomingReq.fromNick || cleanTarget);
+        }
+        try {
+          await this.pushInboxToTarget(cleanTarget, `req_${pid}`, {
+            type: 'friend_request',
+            fromId: pid,
+            fromNick: (deviceProfile.nickname || '').trim() || pid,
+            createdAt: Date.now()
+          });
+          this.sentFriendRequests.add(cleanTarget);
+          showToast(`📨 已向「${targetNick || cleanTarget} (${cleanTarget})」送出好友申請！`, 'success');
+          refreshOpenWaitingPlayerInfo();
+          return true;
+        } catch (e) {
+          showToast('⚠️ 送出好友申請失敗，請稍後再試', 'error');
+          return false;
+        }
       },
 
       renderInviteBanner() {
@@ -2393,6 +2551,7 @@
             me.name = deviceProfile.nickname;
             me.chips = deviceProfile.chips;
             me.equippedFrame = deviceProfile.equippedFrame;
+            me.accountId = getMyTowerAccountId();
           }
           renderWaitingRoom();
           broadcastRoomState();
@@ -2401,6 +2560,7 @@
           sendToHostTransport({
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
             name: deviceProfile.nickname,
             chips: deviceProfile.chips,
             equippedFrame: deviceProfile.equippedFrame
@@ -2978,6 +3138,11 @@
       onlineState.noMigrateUntil = 0;
       onlineState.migrationGraceUntil = 0;
       onlineState.hostBackup = null;
+      onlineState.pendingPlayerAction = null;
+      if (onlineState.guestDisconnectTimers) {
+        onlineState.guestDisconnectTimers.forEach(t => clearTimeout(t));
+        onlineState.guestDisconnectTimers.clear();
+      }
       if (hostBackupTimer) { clearTimeout(hostBackupTimer); hostBackupTimer = null; }
       updateUnreadChatBadge();
       updateNetworkPingBadges(null, 'ok');
@@ -3075,6 +3240,7 @@
       onlineState.entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || MIN_ENTRY_FEE);
       onlineState.players = [{
         deviceId: deviceProfile.deviceId,
+        accountId: getMyTowerAccountId(),
         name: deviceProfile.nickname,
         chips: deviceProfile.chips,
         equippedFrame: deviceProfile.equippedFrame || 'frame_default',
@@ -3305,12 +3471,61 @@
       });
     }
 
-    function markGuestTemporarilyDisconnected(devId, voluntaryLeave = false) {
+    function getMyTowerAccountId() {
+      return (ArcadeWallet.isAuthenticated && deviceProfile.towerPlayerId)
+        ? ArcadeWallet.normalizeAccountId(deviceProfile.towerPlayerId)
+        : '';
+    }
+
+    function clearGuestDisconnectGraceTimer(devId) {
+      if (!devId || !onlineState.guestDisconnectTimers) return;
+      const t = onlineState.guestDisconnectTimers.get(devId);
+      if (t) {
+        clearTimeout(t);
+        onlineState.guestDisconnectTimers.delete(devId);
+      }
+    }
+
+    function applyInMatchGuestOffline(devId, voluntaryLeave = false) {
+      clearGuestDisconnectGraceTimer(devId);
+      const activeConn = onlineState.guestConns.get(devId);
+      if (!voluntaryLeave && activeConn && activeConn.open) {
+        return;
+      }
+      const p = onlineState.players.find(pl => pl.deviceId === devId);
+      if (p && p.connected !== false) {
+        p.connected = false;
+        appendChatHistory(
+          '系統',
+          voluntaryLeave ? `${p.name} 已離開對局，改由 AI 代打` : `${p.name} 斷線，改由 AI 暫時代打（可隨時重新加入）`,
+          true
+        );
+        broadcastRoomState();
+        renderWaitingRoom();
+      }
+      if (gameState && gameState.mode === 'online') {
+        const gp = gameState.players.find(pl => pl.id === devId);
+        if (gp && !gp.isBot && gp.connected !== false) {
+          gp.connected = false;
+          gp.aiTakeover = true;
+          gp.lastActionText = voluntaryLeave ? '🔴 已離開 · 🤖AI代打' : '🟡 斷線 · 🤖AI代打';
+          renderPlayersBar();
+          broadcastPlayerStatus(gp);
+          const cur = gameState.players[gameState.currentTurnIdx];
+          if (cur && cur.id === gp.id) {
+            scheduleBotTurnIfNeeded();
+          }
+        }
+      }
+    }
+
+    function markGuestTemporarilyDisconnected(devId, voluntaryLeave = false, immediate = false) {
       onlineState.guestConns.delete(devId);
       onlineState.guestLastSeen.delete(devId);
       const inMatch = Boolean(gameState && gameState.mode === 'online' && onlineState.hasActiveMatch);
 
       if (!inMatch) {
+        clearGuestDisconnectGraceTimer(devId);
         // 等待房：玩家斷線即直接離開房間（下次上線會停留在遊戲大廳，不會自動回房）
         const idx = onlineState.players.findIndex(pl => pl.deviceId === devId && !pl.isHost);
         if (idx !== -1) {
@@ -3323,28 +3538,20 @@
         return;
       }
 
-      const p = onlineState.players.find(pl => pl.deviceId === devId);
-      if (p && p.connected !== false) {
-        p.connected = false;
-        appendChatHistory(
-          '系統',
-          voluntaryLeave ? `${p.name} 已離開對局，改由 AI 代打` : `${p.name} 斷線，改由 AI 暫時代打（可隨時重新加入）`,
-          true
-        );
-        broadcastRoomState();
-        renderWaitingRoom();
+      if (voluntaryLeave || immediate) {
+        applyInMatchGuestOffline(devId, voluntaryLeave);
+        return;
       }
-      const gp = gameState.players.find(pl => pl.id === devId);
-      if (gp && !gp.isBot && gp.connected !== false) {
-        gp.connected = false;
-        gp.aiTakeover = true;
-        gp.lastActionText = voluntaryLeave ? '🔴 已離開 · 🤖AI代打' : '🟡 斷線 · 🤖AI代打';
-        renderPlayersBar();
-        broadcastPlayerStatus(gp);
-        const cur = gameState.players[gameState.currentTurnIdx];
-        if (cur && cur.id === gp.id) {
-          scheduleBotTurnIfNeeded();
-        }
+
+      // 對局中給予 6 秒網路瞬斷緩衝期：若玩家只是短暫 4G/Wi-Fi 抖動並在 6 秒內自動連回，
+      // 不會在聊天室刷「斷線/重新連回」，也不會讓 AI 搶走玩家正在思考的回合！
+      if (!onlineState.guestDisconnectTimers.has(devId)) {
+        const timer = setTimeout(() => {
+          onlineState.guestDisconnectTimers.delete(devId);
+          if (!onlineState.isHost || !onlineState.roomCode) return;
+          applyInMatchGuestOffline(devId, false);
+        }, 6000);
+        onlineState.guestDisconnectTimers.set(devId, timer);
       }
     }
 
@@ -3353,6 +3560,7 @@
       const senderDevId = msg.deviceId || conn?.metadata?.deviceId;
       if (senderDevId) {
         onlineState.guestLastSeen.set(senderDevId, Date.now());
+        clearGuestDisconnectGraceTimer(senderDevId);
       }
 
       if (msg.type === 'PING') {
@@ -3403,9 +3611,11 @@
 
       if (msg.type === 'HELLO') {
         const devId = msg.deviceId;
+        const accountId = ArcadeWallet.normalizeAccountId(msg.accountId || '');
         const name = (msg.name || '好友').slice(0, 12);
         const chips = Number.isFinite(Number(msg.chips)) ? Number(msg.chips) : 500;
         const equippedFrame = msg.equippedFrame || 'frame_default';
+        clearGuestDisconnectGraceTimer(devId);
 
         if (!onlineState.hasActiveMatch) {
           if (onlineState.removedDevices.has(devId)) {
@@ -3437,6 +3647,7 @@
         const existingIdx = onlineState.players.findIndex(p => p.deviceId === devId);
         if (existingIdx !== -1) {
           const wasDisconnected = onlineState.players[existingIdx].connected === false;
+          onlineState.players[existingIdx].accountId = accountId;
           onlineState.players[existingIdx].name = name;
           onlineState.players[existingIdx].chips = chips;
           onlineState.players[existingIdx].equippedFrame = equippedFrame;
@@ -3447,6 +3658,7 @@
         } else {
           onlineState.players.push({
             deviceId: devId,
+            accountId,
             name,
             chips,
             equippedFrame,
@@ -3874,14 +4086,18 @@
         onlineState.chatHistory = incomingChat;
 
         const meInRoom = onlineState.players.find(p => p.deviceId === deviceProfile.deviceId);
-        if (meInRoom && Number(meInRoom.chips) !== Number(deviceProfile.chips)) {
+        const myAccId = getMyTowerAccountId();
+        if (meInRoom && (Number(meInRoom.chips) !== Number(deviceProfile.chips) || (meInRoom.accountId || '') !== myAccId)) {
           sendToHostTransport({
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
+            accountId: myAccId,
             name: deviceProfile.nickname,
-            chips: deviceProfile.chips
+            chips: deviceProfile.chips,
+            equippedFrame: deviceProfile.equippedFrame || 'frame_default'
           });
         }
+        refreshOpenWaitingPlayerInfo();
 
         const chatPanel = document.getElementById('ingame-chat-panel');
         if (gameState && gameState.mode === 'online' && newlyAdded.length > 0) {
@@ -3913,9 +4129,35 @@
 
       if (msg.type === 'TIMER_SYNC') {
         if (gameState && gameState.mode === 'online' && !gameState.winnerId) {
+          const prevTurnIdx = Number(gameState.currentTurnIdx);
           gameState.turnTimeLeft = Math.max(0, Number(msg.turnTimeLeft) || 0);
           gameState.currentTurnIdx = Number.isFinite(msg.currentTurnIdx) ? msg.currentTurnIdx : gameState.currentTurnIdx;
-          updateTimerBadge();
+
+          // 若先前因網路瞬斷暫存了本回合出牌/抽牌封包，一旦收到房主計時同步且仍在同一回合，立即自動補送！
+          const pend = onlineState.pendingPlayerAction;
+          if (pend && pend.matchId === gameState.matchId) {
+            if (Number(gameState.currentTurnIdx) !== Number(pend.turnIdx)) {
+              onlineState.pendingPlayerAction = null;
+            } else if (!pend.delivered || Date.now() - Number(pend.sentAt || 0) > 1600) {
+              if (sendToHostTransport(pend.payload)) {
+                pend.delivered = true;
+                pend.sentAt = Date.now();
+              }
+            }
+          }
+
+          const endBtn = document.getElementById('btn-end-turn-or-draw');
+          const turnChangedOrLocked = prevTurnIdx !== Number(gameState.currentTurnIdx)
+            || (isMyTurn() && Boolean(endBtn?.disabled));
+          if (turnChangedOrLocked) {
+            if (isMyTurn() && !turnSnapshot) {
+              turnSnapshot = createTurnSnapshot();
+            }
+            renderAllGameUI();
+          } else {
+            updateTimerBadge();
+          }
+
           if (gameState.turnTimeLeft <= 0 && isMyTurn()) {
             handleTurnTimeout();
             return;
@@ -3925,6 +4167,8 @@
           const hostHash = msg.checksum || '';
           const localHash = computeStateChecksum(gameState);
           if (!isMyTurn() && ((hostVer > localVer) || (hostHash && hostHash !== localHash))) {
+            requestGapResyncFromHost();
+          } else if (isMyTurn() && hostVer > localVer && (gameState.turnOwnedTableTileIds || []).length === 0) {
             requestGapResyncFromHost();
           }
         }
@@ -3937,6 +4181,7 @@
       }
 
       if (msg.type === 'ACTION_REJECTED') {
+        onlineState.pendingPlayerAction = null;
         clearLiveDraftBoard();
         isSubmittingTimeoutResolve = false;
         showToast(msg.reason || '操作未通過房主驗證，已同步回最新牌局', 'error');
@@ -4008,13 +4253,18 @@
           ArcadeWallet.renderInviteBanner();
         }
 
+        if (onlineState.pendingPlayerAction && Number(cleanState.currentTurnIdx) !== Number(onlineState.pendingPlayerAction.turnIdx)) {
+          onlineState.pendingPlayerAction = null;
+        }
         syncMyRackSlotsFromGameState();
         updateNetworkPingBadges(onlineState.pingMs, 'ok');
 
-        if (!wasMyTurn && isMyTurn() && !gameState.winnerId) {
+        if (isMyTurn() && !gameState.winnerId) {
           turnSnapshot = createTurnSnapshot();
-          playTileSound('place');
-          showToast('輪到你的回合了！', 'info');
+          if (!wasMyTurn) {
+            playTileSound('place');
+            showToast('輪到你的回合了！', 'info');
+          }
         }
         renderAllGameUI();
         if (gameState.winnerId) {
@@ -4063,6 +4313,7 @@
       sendToHostTransport({
         type: 'HELLO',
         deviceId: deviceProfile.deviceId,
+        accountId: getMyTowerAccountId(),
         name: deviceProfile.nickname,
         chips: deviceProfile.chips,
         equippedFrame: deviceProfile.equippedFrame || 'frame_default',
@@ -4150,10 +4401,21 @@
           conn.send({
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
             name: deviceProfile.nickname,
             chips: deviceProfile.chips,
+            equippedFrame: deviceProfile.equippedFrame || 'frame_default',
             fresh: !isAutoRetry
           });
+
+          // 若重連前玩家剛好按下出牌/抽牌但通道尚未開啟，連上瞬間立即補發！
+          if (onlineState.pendingPlayerAction && (!gameState || onlineState.pendingPlayerAction.matchId === gameState.matchId)) {
+            try {
+              conn.send(onlineState.pendingPlayerAction.payload);
+              onlineState.pendingPlayerAction.delivered = true;
+              onlineState.pendingPlayerAction.sentAt = Date.now();
+            } catch (e) {}
+          }
 
           document.getElementById('online-entry-card')?.classList.add('hidden');
           document.getElementById('online-waiting-card')?.classList.remove('hidden');
@@ -4264,7 +4526,7 @@
             if (!conn && now < (onlineState.migrationGraceUntil || 0)) return;
             const lastSeen = onlineState.guestLastSeen.get(devId) || 0;
             const iceState = conn?.peerConnection?.iceConnectionState;
-            const isDead = !conn || !conn.open || iceState === 'closed' || iceState === 'failed' || (lastSeen > 0 && now - lastSeen > 10000);
+            const isDead = !conn || !conn.open || iceState === 'closed' || iceState === 'failed' || (lastSeen > 0 && now - lastSeen > 22000);
 
             if (isDead) {
               markGuestTemporarilyDisconnected(devId);
@@ -4286,9 +4548,13 @@
           if (onlineState.transportMode === 'broadcast' && onlineState.localChannel) {
             sendToHostTransport({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() });
           } else if (onlineState.hostConn && onlineState.hostConn.open) {
+            const iceState = onlineState.hostConn?.peerConnection?.iceConnectionState;
+            const silenceMs = Date.now() - onlineState.lastPongAt;
             try { onlineState.hostConn.send({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() }); } catch (e) {}
-            if (Date.now() - onlineState.lastPongAt > 9000) {
+            if (iceState === 'closed' || iceState === 'failed' || silenceMs > 22000) {
               scheduleAutoReconnect(onlineState.roomCode);
+            } else if (silenceMs > 8000 && onlineState.peer && !onlineState.peer.destroyed && onlineState.peer.disconnected) {
+              try { onlineState.peer.reconnect(); } catch (e) {}
             }
           } else if (onlineState.roomCode && !onlineState.isConnecting) {
             scheduleAutoReconnect(onlineState.roomCode);
@@ -4390,6 +4656,7 @@
         clearActiveMatchRecord();
       }
       cleanupOnlineSession();
+      closeWaitingPlayerInfo();
       document.getElementById('invite-friends-modal')?.classList.add('hidden');
       document.getElementById('online-waiting-card')?.classList.add('hidden');
       document.getElementById('online-entry-card')?.classList.remove('hidden');
@@ -4410,6 +4677,7 @@
         if (p.deviceId === deviceProfile.deviceId) {
           return {
             ...p,
+            accountId: getMyTowerAccountId(),
             name: deviceProfile.nickname,
             chips: deviceProfile.chips,
             equippedFrame: deviceProfile.equippedFrame || 'frame_default'
@@ -4499,13 +4767,23 @@
             : p.connected === false
               ? '<span class="text-[10px] text-amber-300 font-bold">🟡 重連中</span>'
               : `<span class="text-[10px] text-emerald-300 font-bold">🟢 在線${readyTag}</span>`;
+          const isMeSeat = p.deviceId === deviceProfile.deviceId;
+          const seatClickAttr = isMeSeat
+            ? ''
+            : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="點擊查看玩家資訊"`;
+          const seatInteractiveCls = isMeSeat
+            ? 'border-cyan-400/60'
+            : 'border-slate-700/80 hover:border-cyan-400/70 hover:bg-slate-800 cursor-pointer transition';
           seatsHtml.push(`
-            <div class="bg-slate-800/90 border ${p.deviceId === deviceProfile.deviceId ? 'border-cyan-400/60' : 'border-slate-700/80'} rounded-2xl p-2.5 flex items-center gap-2">
+            <div ${seatClickAttr} data-seat-device-id="${escapeHtml(p.deviceId)}" class="bg-slate-800/90 border ${seatInteractiveCls} rounded-2xl p-2.5 flex items-center gap-2">
               <div class="w-8 h-8 rounded-xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-cyan-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-xs flex items-center justify-center shrink-0">
                 ${(p.name || '玩').replace('🤖 ', '').slice(0, 1)}
               </div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-black text-white truncate">${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}</div>
+                <div class="flex items-center justify-between gap-1">
+                  <div class="text-xs font-black text-white truncate">${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}</div>
+                  ${isMeSeat ? '<span class="text-[10px] text-cyan-300/80 font-bold shrink-0">你</span>' : '<span class="text-[10px] text-slate-400 shrink-0">👤資訊</span>'}
+                </div>
                 <div class="flex items-center justify-between gap-1 mt-0.5">
                   ${statusDot}
                   <span class="text-[10px] ${(!p.isBot && displayChips < fee) ? 'text-rose-300 font-bold' : 'text-amber-300/90'} tabular-nums">${(!p.isBot && displayChips < fee) ? '⚠️ ' : ''}🪙${displayChips.toLocaleString()}</span>
@@ -4536,10 +4814,106 @@
       }
     }
 
+    let activeInspectedSeatDeviceId = '';
+
+    function openWaitingPlayerInfo(targetDeviceId) {
+      if (!targetDeviceId || targetDeviceId === deviceProfile.deviceId) return;
+      activeInspectedSeatDeviceId = targetDeviceId;
+      renderWaitingPlayerInfoModal();
+      document.getElementById('player-info-modal')?.classList.remove('hidden');
+    }
+
+    function closeWaitingPlayerInfo() {
+      activeInspectedSeatDeviceId = '';
+      document.getElementById('player-info-modal')?.classList.add('hidden');
+    }
+
+    function refreshOpenWaitingPlayerInfo() {
+      const modal = document.getElementById('player-info-modal');
+      if (!modal || modal.classList.contains('hidden') || !activeInspectedSeatDeviceId) return;
+      renderWaitingPlayerInfoModal();
+    }
+
+    function renderWaitingPlayerInfoModal() {
+      const body = document.getElementById('player-info-body');
+      if (!body || !activeInspectedSeatDeviceId) return;
+      const roster = buildWaitingRoomRoster();
+      const p = roster.find(r => r.deviceId === activeInspectedSeatDeviceId);
+      if (!p) {
+        closeWaitingPlayerInfo();
+        return;
+      }
+
+      const accId = p.isBot ? '' : ArcadeWallet.normalizeAccountId(p.accountId || '');
+      const displayId = p.isBot
+        ? `AI 陪打 (${p.deviceId})`
+        : (accId || `訪客（未登入大樓帳號）`);
+      const roleLabel = p.isBot ? '🤖 AI 陪打人員' : (p.isHost ? '👑 房間房主' : '👤 一般玩家');
+      const frameKey = p.equippedFrame || 'frame_default';
+      const avatarFrameCls = frameKey === 'frame_gold'
+        ? 'avatar-frame-gold'
+        : frameKey === 'frame_neon'
+          ? 'avatar-frame-neon'
+          : '';
+
+      let friendStatusBadge = '';
+      let friendActionHtml = '';
+
+      if (p.isBot) {
+        friendStatusBadge = '<span class="text-indigo-300 font-bold">🤖 系統 AI 陪打</span>';
+      } else if (!accId) {
+        friendStatusBadge = '<span class="text-slate-400 font-bold">⚪ 尚未成為好友</span>';
+        friendActionHtml = '<div class="text-[11px] text-slate-400 text-center bg-slate-800/60 border border-slate-700/60 rounded-xl py-2 px-3">對方目前以訪客身分遊玩，登入大樓帳號後即可加為好友</div>';
+      } else if (!ArcadeWallet.isAuthenticated || !deviceProfile.towerPlayerId) {
+        friendStatusBadge = '<span class="text-slate-300 font-bold">⚪ 尚未成為好友</span>';
+        friendActionHtml = `<button type="button" onclick="closeWaitingPlayerInfo(); openTowerAccountModal();" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer transition">🔑 先登入大樓帳號以新增好友</button>`;
+      } else if (accId === getMyTowerAccountId()) {
+        friendStatusBadge = '<span class="text-cyan-300 font-bold">👤 這是你的帳號</span>';
+      } else if ((deviceProfile.friends || []).includes(accId)) {
+        friendStatusBadge = '<span class="text-emerald-300 font-black">✅ 已是好友</span>';
+      } else if ((ArcadeWallet.pendingFriendRequests || []).some(r => ArcadeWallet.normalizeAccountId(r.fromId) === accId)) {
+        friendStatusBadge = '<span class="text-amber-300 font-bold">📨 對方已向你提出申請</span>';
+        friendActionHtml = `<button type="button" onclick="ArcadeWallet.acceptFriendRequest('${escapeHtml(accId)}', '${escapeHtml(p.name)}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs cursor-pointer transition">🤝 同意成為好友</button>`;
+      } else if (ArcadeWallet.sentFriendRequests && ArcadeWallet.sentFriendRequests.has(accId)) {
+        friendStatusBadge = '<span class="text-cyan-300 font-bold">⏳ 已送出好友申請</span>';
+        friendActionHtml = '<div class="text-[11px] text-cyan-300/90 text-center bg-cyan-500/10 border border-cyan-400/30 rounded-xl py-2 px-3">已送出申請，等待對方同意中</div>';
+      } else {
+        friendStatusBadge = '<span class="text-slate-300 font-bold">⚪ 否（尚未加好友）</span>';
+        friendActionHtml = `<button type="button" id="btn-seat-add-friend" onclick="ArcadeWallet.sendFriendRequestById('${escapeHtml(accId)}', '${escapeHtml(p.name)}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-xs shadow-md cursor-pointer transition">➕ 加為好友</button>`;
+      }
+
+      body.innerHTML = `
+        <div class="flex items-center gap-3 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+          <div class="w-12 h-12 rounded-2xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-cyan-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-lg flex items-center justify-center shrink-0">
+            ${escapeHtml((p.name || '玩').replace('🤖 ', '').slice(0, 1))}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-black text-white truncate">${escapeHtml(p.name)}</div>
+            <div class="text-[11px] text-cyan-300/90 font-bold mt-0.5">${roleLabel}</div>
+          </div>
+        </div>
+        <div id="player-info-details" class="bg-slate-800/55 border border-slate-700/70 rounded-2xl divide-y divide-slate-700/60 text-xs">
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <span class="text-slate-400 font-semibold">玩家暱稱</span>
+            <span class="text-white font-black truncate">${escapeHtml(p.name)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <span class="text-slate-400 font-semibold">玩家代號</span>
+            <span id="player-info-code" class="text-amber-300 font-bold tabular-nums truncate">${escapeHtml(displayId)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <span class="text-slate-400 font-semibold">是否為好友</span>
+            <span id="player-info-friend-status">${friendStatusBadge}</span>
+          </div>
+        </div>
+        ${friendActionHtml}
+      `;
+    }
+
     function appendChatHistory(sender, text, isSystem = false) {
       onlineState.chatHistory.push({ sender, text, isSystem, ts: Date.now() });
-      if (onlineState.chatHistory.length > 30) {
-        onlineState.chatHistory = onlineState.chatHistory.slice(-30);
+      if (onlineState.chatHistory.length > 200) {
+        onlineState.chatHistory = onlineState.chatHistory.slice(-200);
       }
     }
 
@@ -4587,18 +4961,26 @@
       if (!panel.classList.contains('hidden')) {
         onlineState.unreadChatCount = 0;
         updateUnreadChatBadge();
-        renderIngameChat();
+        renderIngameChat(true);
       }
     }
 
-    function renderIngameChat() {
+    function renderIngameChat(forceScrollBottom = false) {
       const box = document.getElementById('ingame-chat-messages');
       if (!box) return;
-      box.innerHTML = onlineState.chatHistory.slice(-5).map(c =>
+      const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 40;
+      if (onlineState.chatHistory.length === 0) {
+        box.innerHTML = `<div class="text-slate-500 text-center py-4 text-xs">尚無聊天訊息</div>`;
+        return;
+      }
+      box.innerHTML = onlineState.chatHistory.map(c =>
         c.isSystem
-          ? `<div class="text-cyan-300/90 truncate">• ${escapeHtml(c.text)}</div>`
-          : `<div class="text-slate-200 truncate"><strong class="text-indigo-300">${escapeHtml(c.sender)}：</strong>${escapeHtml(c.text)}</div>`
+          ? `<div class="text-cyan-300/90 break-words leading-relaxed">• ${escapeHtml(c.text)}</div>`
+          : `<div class="text-slate-100 break-words leading-relaxed"><strong class="text-indigo-300">${escapeHtml(c.sender)}：</strong>${escapeHtml(c.text)}</div>`
       ).join('');
+      if (forceScrollBottom || wasNearBottom) {
+        box.scrollTop = box.scrollHeight;
+      }
     }
 
     function showPlayerChatBubble(playerId, text) {
@@ -4620,7 +5002,7 @@
       if (onlineState.isHost) {
         appendChatHistory(deviceProfile.nickname, phrase, false);
         broadcastRoomState();
-        renderIngameChat();
+        renderIngameChat(true);
         showPlayerChatBubble(deviceProfile.deviceId, phrase);
       } else {
         sendToHostTransport({
@@ -4643,7 +5025,7 @@
         appendChatHistory(deviceProfile.nickname, text, false);
         broadcastRoomState();
         renderWaitingRoom();
-        renderIngameChat();
+        renderIngameChat(true);
         if (gameState && gameState.mode === 'online') {
           showPlayerChatBubble(deviceProfile.deviceId, text);
         }
@@ -6518,6 +6900,7 @@
       awaitingRemoteTimeoutPlayerId = null;
       isSubmittingTimeoutResolve = false;
       updateUnreadChatBadge();
+      closeWaitingPlayerInfo();
       document.getElementById('invite-friends-modal')?.classList.add('hidden');
       rackSlots = new Array(20).fill(null);
       selectedRackTileIds.clear();
@@ -6872,7 +7255,7 @@
           syncOnlineGameState();
           handleGameFinishedSettlement();
         } else {
-          sendToHostTransport({
+          const winPayload = {
             type: 'PLAYER_ACTION',
             deviceId: deviceProfile.deviceId,
             action: 'SUBMIT_TURN',
@@ -6882,7 +7265,19 @@
             lastActionText: me.lastActionText,
             lastPlaySummary: gameState.lastPlaySummary,
             isWinner: true
-          });
+          };
+          const delivered = sendToHostTransport(winPayload);
+          onlineState.pendingPlayerAction = {
+            matchId: gameState.matchId,
+            turnIdx: gameState.currentTurnIdx,
+            payload: winPayload,
+            sentAt: Date.now(),
+            delivered
+          };
+          if (!delivered && onlineState.roomCode && !onlineState.isConnecting) {
+            showToast('🔄 網路瞬斷重連中，連上後自動結算勝局...', 'warning');
+            joinOnlineRoom(onlineState.roomCode, true);
+          }
         }
         return;
       }
@@ -6890,7 +7285,7 @@
       if (onlineState.isHost) {
         advanceToNextTurn();
       } else {
-        sendToHostTransport({
+        const submitPayload = {
           type: 'PLAYER_ACTION',
           deviceId: deviceProfile.deviceId,
           action: 'SUBMIT_TURN',
@@ -6900,7 +7295,24 @@
           lastActionText: me.lastActionText,
           lastPlaySummary: gameState.lastPlaySummary,
           isWinner: false
-        });
+        };
+        const delivered = sendToHostTransport(submitPayload);
+        onlineState.pendingPlayerAction = {
+          matchId: gameState.matchId,
+          turnIdx: gameState.currentTurnIdx,
+          payload: submitPayload,
+          sentAt: Date.now(),
+          delivered
+        };
+        if (!delivered) {
+          isSubmittingTimeoutResolve = false;
+          showToast('🔄 網路瞬斷重連中，連上後將自動送出出牌（牌面已保留）', 'warning');
+          if (onlineState.roomCode && !onlineState.isConnecting) {
+            joinOnlineRoom(onlineState.roomCode, true);
+          }
+          renderAllGameUI();
+          return;
+        }
         gameState.turnOwnedTableTileIds = [];
         gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
         renderAllGameUI();
@@ -6946,13 +7358,30 @@
         advanceToNextTurn();
       } else {
         // 賓客端改由房主權威發牌，不自行從牌庫抽牌
-        sendToHostTransport({
+        const drawPayload = {
           type: 'PLAYER_ACTION',
           deviceId: deviceProfile.deviceId,
           action: 'DRAW_TURN',
           isTimeout: Boolean(isTimeout)
-        });
+        };
+        const delivered = sendToHostTransport(drawPayload);
+        onlineState.pendingPlayerAction = {
+          matchId: gameState.matchId,
+          turnIdx: gameState.currentTurnIdx,
+          payload: drawPayload,
+          sentAt: Date.now(),
+          delivered
+        };
         playTileSound('tap');
+        if (!delivered) {
+          isSubmittingTimeoutResolve = false;
+          showToast('🔄 網路瞬斷重連中，連上後將自動完成抽牌...', 'warning');
+          if (onlineState.roomCode && !onlineState.isConnecting) {
+            joinOnlineRoom(onlineState.roomCode, true);
+          }
+          renderAllGameUI();
+          return;
+        }
         gameState.turnOwnedTableTileIds = [];
         gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
         renderAllGameUI();
@@ -7186,6 +7615,7 @@
           sendToHostTransport({
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
             name: deviceProfile.nickname,
             chips: deviceProfile.chips,
             equippedFrame: deviceProfile.equippedFrame || 'frame_default'
@@ -7266,6 +7696,7 @@
           sendToHostTransport({
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
             name: deviceProfile.nickname,
             chips: deviceProfile.chips,
             equippedFrame: deviceProfile.equippedFrame || 'frame_default'
