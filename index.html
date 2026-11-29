@@ -1816,6 +1816,12 @@
         return;
       }
 
+      if (msg.type === 'ACTION_REJECTED') {
+        isSubmittingTimeoutResolve = false;
+        showToast(msg.reason || '操作未通過房主驗證，已同步回最新牌局', 'error');
+        return;
+      }
+
       if (msg.type === 'GAME_SYNC') {
         const incomingVer = Number(msg.stateVersion || msg.gameState?.stateVersion || 0);
         const currentVer = Number(gameState?.stateVersion || 0);
@@ -1829,6 +1835,7 @@
         const wasMyTurn = isMyTurn();
         const isFirstSync = !gameState || gameState.mode !== 'online';
         gameState = cleanState;
+        isSubmittingTimeoutResolve = false;
         onlineState.hasActiveMatch = !gameState.winnerId;
 
         if (isFirstSync) {
@@ -2552,7 +2559,7 @@
       });
       gameState.pool = cleanPool;
 
-      if (masterDeckCatalog.size === 106 && seenIds.size < 106) {
+      if (onlineState.isHost && masterDeckCatalog.size === 106 && seenIds.size < 106) {
         const turnOwnedSet = new Set(gameState.turnOwnedTableTileIds || []);
         const recoveredTableTiles = [];
 
@@ -3336,11 +3343,31 @@
       };
     }
 
+    function getPoolCount(state) {
+      if (!state) return 0;
+      if (onlineState.isHost) return (state.pool || []).length;
+      return Number.isFinite(state.poolCount) ? state.poolCount : (state.pool || []).length;
+    }
+
+    function getPlayerRackCount(player) {
+      if (!player) return 0;
+      if (onlineState.isHost || player.id === deviceProfile.deviceId || gameState?.winnerId) {
+        return (player.rack || []).length;
+      }
+      return Number.isFinite(player.rackCount) ? player.rackCount : (player.rack || []).length;
+    }
+
     function computeStateChecksum(state) {
       if (!state) return '';
       const meldSig = (state.tableMelds || []).map(m => (m.tiles || []).map(t => t.id).join(',')).join('|');
-      const rackSig = (state.players || []).map(p => `${p.id}:${(p.rack || []).length}`).join(';');
-      return `${state.currentTurnIdx}#${(state.pool || []).length}#${meldSig}#${rackSig}`;
+      const rackSig = (state.players || []).map(p => {
+        const cnt = (Array.isArray(p.rack) && p.rack.length > 0)
+          ? p.rack.length
+          : (Number.isFinite(p.rackCount) ? p.rackCount : 0);
+        return `${p.id}:${cnt}`;
+      }).join(';');
+      const poolCnt = Number.isFinite(state.poolCount) ? state.poolCount : (state.pool || []).length;
+      return `${state.currentTurnIdx}#${poolCnt}#${meldSig}#${rackSig}`;
     }
 
     let lastChargedMatchId = '';
@@ -3365,6 +3392,7 @@
 
     function sanitizeSyncedGameState(raw) {
       if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
+      const poolArr = Array.isArray(raw.pool) ? raw.pool : [];
       return {
         mode: 'online',
         matchId: raw.matchId || '',
@@ -3375,20 +3403,25 @@
         currentTurnIdx: Number(raw.currentTurnIdx) || 0,
         consecutivePassCount: Math.max(0, Number(raw.consecutivePassCount) || 0),
         endReason: raw.endReason || '',
-        pool: Array.isArray(raw.pool) ? raw.pool : [],
+        pool: poolArr,
+        poolCount: Number.isFinite(raw.poolCount) ? raw.poolCount : poolArr.length,
         tableMelds: Array.isArray(raw.tableMelds) ? raw.tableMelds : [],
         turnOwnedTableTileIds: Array.isArray(raw.turnOwnedTableTileIds) ? raw.turnOwnedTableTileIds : [],
-        players: raw.players.map(p => ({
-          id: p.id,
-          name: p.name,
-          chips: Number(p.chips) || 1000,
-          isBot: Boolean(p.isBot),
-          persona: p.persona || 'balanced_pro',
-          connected: p.connected !== false,
-          hasIcebroken: Boolean(p.hasIcebroken),
-          rack: Array.isArray(p.rack) ? p.rack : [],
-          lastActionText: p.lastActionText || ''
-        })),
+        players: raw.players.map(p => {
+          const rackArr = Array.isArray(p.rack) ? p.rack : [];
+          return {
+            id: p.id,
+            name: p.name,
+            chips: Number(p.chips) || 1000,
+            isBot: Boolean(p.isBot),
+            persona: p.persona || 'balanced_pro',
+            connected: p.connected !== false,
+            hasIcebroken: Boolean(p.hasIcebroken),
+            rack: rackArr,
+            rackCount: Number.isFinite(p.rackCount) ? p.rackCount : rackArr.length,
+            lastActionText: p.lastActionText || ''
+          };
+        }),
         lastPlaySummary: raw.lastPlaySummary || '',
         winnerId: raw.winnerId || null,
         settled: Boolean(raw.settled)
@@ -3428,17 +3461,70 @@
       const me = getMyPlayer();
       if (!me) return;
       me.rack = rackSlots.filter(t => t !== null);
+      me.rackCount = me.rack.length;
       ensureRackSlotsCapacity(me.rack.length);
+    }
+
+    function buildRedactedGameStateForGuest(targetDevId) {
+      if (!gameState) return null;
+      const revealAllRacks = Boolean(gameState.winnerId);
+      const poolLen = (gameState.pool || []).length;
+      return {
+        ...gameState,
+        pool: [],
+        poolCount: poolLen,
+        players: (gameState.players || []).map(p => {
+          const realRack = Array.isArray(p.rack) ? p.rack : [];
+          const canSeeRack = revealAllRacks || p.id === targetDevId;
+          return {
+            ...p,
+            rack: canSeeRack ? realRack : [],
+            rackCount: realRack.length
+          };
+        })
+      };
+    }
+
+    function sendToSpecificGuest(targetDevId, payload) {
+      if (!onlineState.isHost || !targetDevId) return;
+      const conn = onlineState.guestConns.get(targetDevId);
+      if (conn && conn.open && !conn.__isLocalBridge) {
+        try { conn.send(payload); } catch (e) {}
+      }
+      if (onlineState.localChannel) {
+        try {
+          onlineState.localChannel.postMessage({
+            __fromHost: true,
+            targetDeviceId: targetDevId,
+            payload
+          });
+        } catch (e) {}
+      }
     }
 
     function syncOnlineGameState() {
       if (!onlineState.isHost || !gameState) return;
       verifyAndEnforce106CardConservation();
+      gameState.poolCount = (gameState.pool || []).length;
+      (gameState.players || []).forEach(p => {
+        p.rackCount = (p.rack || []).length;
+      });
       gameState.stateVersion = (Number(gameState.stateVersion) || 0) + 1;
-      broadcastToGuests({
-        type: 'GAME_SYNC',
-        stateVersion: gameState.stateVersion,
-        gameState
+
+      const targetIds = new Set();
+      onlineState.guestConns.forEach((_, devId) => targetIds.add(devId));
+      (gameState.players || []).forEach(p => {
+        if (!p.isBot && p.id !== deviceProfile.deviceId) targetIds.add(p.id);
+      });
+
+      targetIds.forEach((devId) => {
+        const redacted = buildRedactedGameStateForGuest(devId);
+        if (!redacted) return;
+        sendToSpecificGuest(devId, {
+          type: 'GAME_SYNC',
+          stateVersion: gameState.stateVersion,
+          gameState: redacted
+        });
       });
     }
 
@@ -3874,45 +3960,143 @@
       syncMeRackFromSlots();
       (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
       const prevCount = me.rack.length;
-      let passedWithEmptyPool = false;
-
-      if (gameState.pool.length > 0) {
-        const drawn = gameState.pool.pop();
-        drawn.isNewlyDrawn = true;
-        me.rack.push(drawn);
-        syncMyRackSlotsFromGameState();
-        gameState.consecutivePassCount = 0;
-        me.lastActionText = `${prevCount}→${me.rack.length}張 · 抽牌`;
-        gameState.lastPlaySummary = `${me.name} ${isTimeout ? '超時' : ''}抽了 1 張牌`;
-        playTileSound('tap');
-      } else {
-        passedWithEmptyPool = true;
-        gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
-        me.lastActionText = `${me.rack.length}張 · 跳過`;
-        gameState.lastPlaySummary = `${me.name} 跳過回合（牌庫已空）`;
-      }
-
       selectedRackTileIds.clear();
       selectedTableTileIds.clear();
 
       if (onlineState.isHost) {
+        let passedWithEmptyPool = false;
+        if (gameState.pool.length > 0) {
+          const drawn = gameState.pool.pop();
+          drawn.isNewlyDrawn = true;
+          me.rack.push(drawn);
+          syncMyRackSlotsFromGameState();
+          gameState.consecutivePassCount = 0;
+          me.lastActionText = `${prevCount}→${me.rack.length}張 · 抽牌`;
+          gameState.lastPlaySummary = `${me.name} ${isTimeout ? '超時' : ''}抽了 1 張牌`;
+          playTileSound('tap');
+        } else {
+          passedWithEmptyPool = true;
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          me.lastActionText = `${me.rack.length}張 · 跳過`;
+          gameState.lastPlaySummary = `${me.name} 跳過回合（牌庫已空）`;
+        }
         if (passedWithEmptyPool && checkAndTriggerStalemateFinish()) return;
         advanceToNextTurn();
       } else {
+        // 賓客端改由房主權威發牌，不自行從牌庫抽牌
         sendToHostTransport({
           type: 'PLAYER_ACTION',
           deviceId: deviceProfile.deviceId,
           action: 'DRAW_TURN',
-          pool: gameState.pool,
-          myRack: me.rack,
-          passedWithEmptyPool,
-          lastActionText: me.lastActionText,
-          lastPlaySummary: gameState.lastPlaySummary
+          isTimeout: Boolean(isTimeout)
         });
+        playTileSound('tap');
         gameState.turnOwnedTableTileIds = [];
         gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
         renderAllGameUI();
       }
+    }
+
+    function validateGuestTurnSubmission(cur, rawTableMelds, rawMyRack) {
+      if (!Array.isArray(rawTableMelds) || !Array.isArray(rawMyRack)) {
+        return { ok: false, reason: '出牌封包格式無效' };
+      }
+
+      const oldTableIds = new Set();
+      (gameState.tableMelds || []).forEach(m => (m.tiles || []).forEach(t => { if (t?.id) oldTableIds.add(t.id); }));
+      const oldRackIds = new Set((cur.rack || []).map(t => t.id));
+      const allowedIds = new Set([...oldTableIds, ...oldRackIds]);
+
+      const canonicalizeTile = (t) => {
+        if (!t || !t.id) return null;
+        const master = masterDeckCatalog.get(t.id);
+        return master ? { ...master } : null;
+      };
+
+      const seenAfterIds = new Set();
+      const canonicalMelds = [];
+      for (const m of rawTableMelds) {
+        if (!m || !Array.isArray(m.tiles) || m.tiles.length === 0) {
+          return { ok: false, reason: '桌面包含空白或無效牌組' };
+        }
+        const cleanTiles = [];
+        for (const t of m.tiles) {
+          const canon = canonicalizeTile(t);
+          if (!canon || !allowedIds.has(canon.id) || seenAfterIds.has(canon.id)) {
+            return { ok: false, reason: '偵測到無效或重複的牌張 ID' };
+          }
+          seenAfterIds.add(canon.id);
+          cleanTiles.push(canon);
+        }
+        if (!isValidMeld(cleanTiles)) {
+          return { ok: false, reason: '牌桌上仍有不合法的牌組' };
+        }
+        canonicalMelds.push({
+          id: m.id || `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          tiles: cleanTiles,
+          isNewThisTurn: Boolean(m.isNewThisTurn)
+        });
+      }
+
+      const canonicalRack = [];
+      for (const t of rawMyRack) {
+        const canon = canonicalizeTile(t);
+        if (!canon || !oldRackIds.has(canon.id) || seenAfterIds.has(canon.id)) {
+          return { ok: false, reason: '手牌包含非本人持有或重複的牌張' };
+        }
+        seenAfterIds.add(canon.id);
+        canonicalRack.push(canon);
+      }
+
+      if (seenAfterIds.size !== allowedIds.size) {
+        return { ok: false, reason: '牌張守恆檢核未通過（牌數不一致）' };
+      }
+
+      const playedIds = new Set();
+      oldRackIds.forEach(id => {
+        if (!canonicalRack.some(t => t.id === id)) playedIds.add(id);
+      });
+      if (playedIds.size === 0) {
+        return { ok: false, reason: '本回合尚未打出任何手牌' };
+      }
+
+      let nextHasIcebroken = Boolean(cur.hasIcebroken);
+      if (!cur.hasIcebroken) {
+        let icePoints = 0;
+        const curPreExistingSigs = [];
+        for (const m of canonicalMelds) {
+          const hasOwned = m.tiles.some(t => playedIds.has(t.id));
+          const hasPreExisting = m.tiles.some(t => !playedIds.has(t.id));
+          if (hasOwned && hasPreExisting) {
+            return { ok: false, reason: '破冰前不可合併桌面原有牌組' };
+          }
+          if (hasOwned && !hasPreExisting) {
+            icePoints += calculateMeldPoints(m.tiles);
+          } else if (!hasOwned && hasPreExisting) {
+            curPreExistingSigs.push(getMeldTileIdSignature(m));
+          }
+        }
+        const origSigs = (gameState.tableMelds || [])
+          .filter(m => (m.tiles || []).length > 0)
+          .map(getMeldTileIdSignature)
+          .sort();
+        curPreExistingSigs.sort();
+        if (origSigs.length !== curPreExistingSigs.length || origSigs.some((sig, idx) => sig !== curPreExistingSigs[idx])) {
+          return { ok: false, reason: '破冰前不可更動桌面原有牌組' };
+        }
+        if (icePoints < 30) {
+          return { ok: false, reason: `破冰需達 30 分（房主核算為 ${icePoints} 分）` };
+        }
+        nextHasIcebroken = true;
+      }
+
+      return {
+        ok: true,
+        tableMelds: canonicalMelds,
+        rack: canonicalRack,
+        hasIcebroken: nextHasIcebroken,
+        playedCount: playedIds.size
+      };
     }
 
     function handleHostReceivePlayerAction(msg) {
@@ -3927,14 +4111,26 @@
       awaitingRemoteTimeoutPlayerId = null;
 
       if (msg.action === 'SUBMIT_TURN') {
-        gameState.tableMelds = Array.isArray(msg.tableMelds) ? msg.tableMelds : gameState.tableMelds;
-        cur.rack = Array.isArray(msg.myRack) ? msg.myRack : cur.rack;
-        cur.hasIcebroken = Boolean(msg.hasIcebroken);
-        cur.lastActionText = msg.lastActionText || `${cur.rack.length}張 · 出牌`;
-        gameState.lastPlaySummary = msg.lastPlaySummary || `${cur.name} 完成出牌`;
+        const validation = validateGuestTurnSubmission(cur, msg.tableMelds, msg.myRack);
+        if (!validation.ok) {
+          sendToSpecificGuest(cur.id, {
+            type: 'ACTION_REJECTED',
+            reason: `⚠️ ${validation.reason}，已還原至最新牌局`
+          });
+          syncOnlineGameState();
+          return;
+        }
+
+        const prevCount = (cur.rack || []).length;
+        gameState.tableMelds = validation.tableMelds;
+        cur.rack = validation.rack;
+        cur.rackCount = cur.rack.length;
+        cur.hasIcebroken = validation.hasIcebroken;
+        cur.lastActionText = `${prevCount}→${cur.rack.length}張 · 出${validation.playedCount}張`;
+        gameState.lastPlaySummary = `${cur.name} 打出 ${validation.playedCount} 張牌`;
         gameState.consecutivePassCount = 0;
 
-        if (msg.isWinner || cur.rack.length === 0) {
+        if (cur.rack.length === 0) {
           gameState.winnerId = cur.id;
           gameState.endReason = 'empty_rack';
           verifyAndEnforce106CardConservation();
@@ -3945,18 +4141,24 @@
         }
         advanceToNextTurn();
       } else if (msg.action === 'DRAW_TURN') {
-        const hadEmptyPool = (gameState.pool || []).length === 0;
-        if (Array.isArray(msg.pool)) gameState.pool = msg.pool;
-        cur.rack = Array.isArray(msg.myRack) ? msg.myRack : cur.rack;
-        cur.lastActionText = msg.lastActionText || `${cur.rack.length}張 · 抽牌`;
-        gameState.lastPlaySummary = msg.lastPlaySummary || `${cur.name} 抽了 1 張牌`;
-        if (hadEmptyPool || msg.passedWithEmptyPool) {
-          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
-          if (checkAndTriggerStalemateFinish()) return;
-        } else {
+        (cur.rack || []).forEach(t => { delete t.isNewlyDrawn; });
+        const prevCount = (cur.rack || []).length;
+        if ((gameState.pool || []).length > 0) {
+          const drawn = gameState.pool.pop();
+          drawn.isNewlyDrawn = true;
+          cur.rack.push(drawn);
+          cur.rackCount = cur.rack.length;
           gameState.consecutivePassCount = 0;
+          cur.lastActionText = `${prevCount}→${cur.rack.length}張 · 抽牌`;
+          gameState.lastPlaySummary = `${cur.name} ${msg.isTimeout ? '超時' : ''}抽了 1 張牌`;
+          advanceToNextTurn();
+        } else {
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          cur.lastActionText = `${cur.rack.length}張 · 跳過`;
+          gameState.lastPlaySummary = `${cur.name} 跳過回合（牌庫已空）`;
+          if (checkAndTriggerStalemateFinish()) return;
+          advanceToNextTurn();
         }
-        advanceToNextTurn();
       }
     }
 
@@ -4818,7 +5020,7 @@
       verifyAndEnforce106CardConservation();
 
       const poolEl = document.getElementById('pool-count-display');
-      if (poolEl) poolEl.textContent = (gameState.pool || []).length;
+      if (poolEl) poolEl.textContent = getPoolCount(gameState);
 
       renderPlayersBar();
       renderBanners();
@@ -4846,7 +5048,7 @@
               <div class="text-[9px] text-slate-400 truncate">${escapeHtml(p.lastActionText || '')}</div>
             </div>
             <div class="px-1.5 py-0.5 rounded-lg ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[11px] tabular-nums shrink-0">
-              ${(p.rack || []).length}張
+              ${getPlayerRackCount(p)}張
             </div>
           </div>
         `;
