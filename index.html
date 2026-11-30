@@ -5443,14 +5443,23 @@
       if (!playerId || !text) return;
       const card = document.querySelector(`[data-player-card-id="${playerId}"]`);
       if (!card) return;
-      const old = card.querySelector('.player-chat-bubble');
-      if (old) old.remove();
+      document.querySelectorAll(`.player-chat-bubble[data-bubble-player="${playerId}"]`).forEach(el => el.remove());
+
+      const rect = card.getBoundingClientRect();
+      if (!rect || (rect.width === 0 && rect.height === 0)) return;
 
       const bubble = document.createElement('div');
-      bubble.className = 'player-chat-bubble absolute right-full mr-2 top-1/2 -translate-y-1/2 z-40 px-2.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 font-black text-[10px] whitespace-nowrap shadow-lg pointer-events-none';
+      bubble.dataset.bubblePlayer = String(playerId);
+      bubble.className = 'player-chat-bubble fixed z-[60] px-2.5 py-1 rounded-full bg-cyan-400 text-slate-950 font-black text-[11px] leading-tight whitespace-nowrap truncate shadow-xl border border-white/60 pointer-events-none';
+      const rightOffset = Math.max(12, Math.round(window.innerWidth - rect.left + 8));
+      const maxW = Math.max(110, Math.min(280, Math.round(rect.left - 18)));
+      bubble.style.right = `${rightOffset}px`;
+      bubble.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+      bubble.style.transform = 'translateY(-50%)';
+      bubble.style.maxWidth = `${maxW}px`;
       bubble.textContent = text;
-      card.appendChild(bubble);
-      setTimeout(() => bubble.remove(), 3000);
+      document.body.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 3200);
     }
 
     function sendQuickPhrase(phrase) {
