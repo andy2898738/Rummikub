@@ -500,6 +500,134 @@
     }
 
     /* =========================================================
+       PURE-VISUAL TURN & URGENT COUNTDOWN CUES (靜音也清晰可見)
+    ========================================================= */
+    @keyframes turnEdgeBreathe {
+      0%, 100% { box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.28), inset 0 0 4px rgba(56, 189, 248, 0.7); }
+      50% { box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.52), inset 0 0 6px rgba(125, 211, 252, 0.95); }
+    }
+
+    @keyframes urgentEdgePulse {
+      0%, 100% { box-shadow: inset 0 0 34px rgba(244, 63, 94, 0.42), inset 0 0 5px rgba(251, 113, 133, 0.85); }
+      50% { box-shadow: inset 0 0 64px rgba(244, 63, 94, 0.78), inset 0 0 9px rgba(254, 205, 211, 1); }
+    }
+
+    @keyframes turnBannerPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.76); }
+      16% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+      28% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      78% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -54%) scale(0.96); }
+    }
+
+    @keyframes urgentDigitPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+      22% { opacity: 0.92; transform: translate(-50%, -50%) scale(1); }
+      75% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.95); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.84); }
+    }
+
+    #turn-edge-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 38;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #turn-edge-glow.mode-my-turn {
+      opacity: 1;
+      animation: turnEdgeBreathe 2.2s ease-in-out infinite;
+    }
+
+    #turn-edge-glow.mode-urgent {
+      opacity: 1;
+      animation: urgentEdgePulse 0.85s ease-in-out infinite;
+    }
+
+    #player-rack-dock.my-turn-rack-glow {
+      border-top: 2px solid rgba(56, 189, 248, 0.85) !important;
+      box-shadow: 0 -8px 26px rgba(56, 189, 248, 0.28) !important;
+    }
+
+    #player-rack-dock.urgent-rack-glow {
+      border-top: 2px solid rgba(244, 63, 94, 0.95) !important;
+      box-shadow: 0 -10px 30px rgba(244, 63, 94, 0.45) !important;
+    }
+
+    #table-timer-bar-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.18);
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    #table-timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.85s linear, background 0.25s ease;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    }
+
+    #table-timer-bar-fill.bar-warn {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.75);
+    }
+
+    #table-timer-bar-fill.bar-urgent {
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.95);
+    }
+
+    #turn-start-flash {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 45;
+      opacity: 0;
+      padding: 10px 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(79, 70, 229, 0.92));
+      border: 2px solid rgba(186, 230, 253, 0.9);
+      box-shadow: 0 14px 36px rgba(14, 165, 233, 0.48), 0 0 28px rgba(56, 189, 248, 0.55);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #turn-start-flash.playing {
+      animation: turnBannerPop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #urgent-countdown-overlay {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 44;
+      opacity: 0;
+      font-size: clamp(72px, 16vmin, 136px);
+      font-weight: 900;
+      line-height: 1;
+      color: rgba(251, 113, 133, 0.92);
+      text-shadow: 0 0 28px rgba(244, 63, 94, 0.85), 0 6px 22px rgba(0, 0, 0, 0.65);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #urgent-countdown-overlay.playing {
+      animation: urgentDigitPop 0.92s ease-out forwards;
+    }
+
+    /* =========================================================
        MOBILE LANDSCAPE COMPACT ERGONOMIC MODE
        (Activated when viewport is landscape <= 560px high or html.force-landscape)
        Portrait layout remains 100% untouched.
@@ -1207,6 +1335,9 @@
   <!-- 頂部前鏡頭專屬無圖示安全避讓列（確保首頁、等待房、遊戲中上方皆不會被前鏡頭遮擋） -->
   <div id="camera-cutout-spacer" aria-hidden="true"></div>
 
+  <!-- 全螢幕回合／倒數視覺邊框光暈（純視覺、完全不擋操作） -->
+  <div id="turn-edge-glow" aria-hidden="true"></div>
+
   <!-- Toast Notification Layer -->
   <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
 
@@ -1427,6 +1558,12 @@
     </div>
 
     <div id="table-board-scroll" onclick="onTableBoardTap(event)" ondragover="onTableBoardDragOver(event)" ondrop="onTableBoardDrop(event)" class="flex-1 min-h-0 overflow-hidden px-2 py-1.5 flex flex-col justify-center items-center relative cursor-pointer">
+      <div id="table-timer-bar-track" aria-hidden="true"><div id="table-timer-bar-fill"></div></div>
+      <div id="turn-start-flash" aria-hidden="true">
+        <div class="text-base sm:text-xl font-black text-white tracking-wide">⚡ 輪到你的回合！</div>
+        <div id="turn-start-flash-sub" class="text-[11px] font-bold text-cyan-100 mt-0.5">拖移手牌至桌面出牌</div>
+      </div>
+      <div id="urgent-countdown-overlay" aria-hidden="true">5</div>
       <div id="table-melds-container" class="flex flex-wrap items-center content-center justify-center w-full max-h-full"></div>
 
       <div id="table-empty-hint" class="my-auto flex flex-col items-center justify-center text-center text-slate-400/80 text-xs pointer-events-none">
@@ -3798,6 +3935,7 @@
     function switchView(viewName) {
       document.getElementById('view-lobby')?.classList.toggle('hidden', viewName !== 'lobby');
       document.getElementById('view-game')?.classList.toggle('hidden', viewName !== 'game');
+      if (viewName !== 'game' && typeof clearTurnVisualCues === 'function') clearTurnVisualCues();
       if (typeof syncLandscapeLayoutMode === 'function') {
         syncLandscapeLayoutMode(viewName === 'game');
       }
@@ -9548,16 +9686,116 @@
       row1.innerHTML = buildRowHtml(colsPerRow, colsPerRow * 2);
     }
 
+    let lastVisualTurnKey = '';
+    let lastUrgentSecondShown = -1;
+    let turnFlashResetTimer = null;
+    let urgentDigitResetTimer = null;
+
+    function clearTurnVisualCues() {
+      lastVisualTurnKey = '';
+      lastUrgentSecondShown = -1;
+      const edge = document.getElementById('turn-edge-glow');
+      if (edge) edge.className = '';
+      const dock = document.getElementById('player-rack-dock');
+      if (dock) dock.classList.remove('my-turn-rack-glow', 'urgent-rack-glow');
+      const flash = document.getElementById('turn-start-flash');
+      if (flash) flash.classList.remove('playing');
+      const digit = document.getElementById('urgent-countdown-overlay');
+      if (digit) digit.classList.remove('playing');
+    }
+
+    function triggerTurnStartVisualFlash() {
+      const flash = document.getElementById('turn-start-flash');
+      if (!flash) return;
+      const sub = document.getElementById('turn-start-flash-sub');
+      const me = getMyPlayer();
+      if (sub) {
+        sub.textContent = (me && !me.hasIcebroken) ? '首輪出牌須滿 30 分破冰' : '自由拆併桌面牌組或出牌';
+      }
+      flash.classList.remove('playing');
+      void flash.offsetWidth;
+      flash.classList.add('playing');
+      if (turnFlashResetTimer) clearTimeout(turnFlashResetTimer);
+      turnFlashResetTimer = setTimeout(() => flash.classList.remove('playing'), 1450);
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+    }
+
+    function triggerUrgentCountdownDigit(sec) {
+      const digit = document.getElementById('urgent-countdown-overlay');
+      if (!digit) return;
+      digit.textContent = String(sec);
+      digit.classList.remove('playing');
+      void digit.offsetWidth;
+      digit.classList.add('playing');
+      if (urgentDigitResetTimer) clearTimeout(urgentDigitResetTimer);
+      urgentDigitResetTimer = setTimeout(() => digit.classList.remove('playing'), 940);
+      if (sec === 5) {
+        try { if (navigator.vibrate) navigator.vibrate([45, 65, 45]); } catch (e) {}
+      }
+    }
+
+    function syncTurnVisualCues() {
+      const inGameView = !document.getElementById('view-game')?.classList.contains('hidden');
+      if (!inGameView || !gameState || gameState.winnerId) {
+        clearTurnVisualCues();
+        return;
+      }
+
+      const myTurn = isMyTurn();
+      const t = Math.max(0, Number(gameState.turnTimeLeft) || 0);
+      const total = Math.max(1, Number(gameState.turnDuration) || 60);
+      const turnKey = `${gameState.matchId || ''}_${gameState.currentTurnIdx}_${myTurn ? 1 : 0}`;
+
+      if (myTurn && turnKey !== lastVisualTurnKey) {
+        lastVisualTurnKey = turnKey;
+        lastUrgentSecondShown = -1;
+        triggerTurnStartVisualFlash();
+      } else if (!myTurn) {
+        lastVisualTurnKey = turnKey;
+        lastUrgentSecondShown = -1;
+      }
+
+      const edge = document.getElementById('turn-edge-glow');
+      const dock = document.getElementById('player-rack-dock');
+      const isUrgent = Boolean(myTurn && t >= 1 && t <= 5);
+      if (edge) {
+        edge.classList.toggle('mode-my-turn', Boolean(myTurn && !isUrgent));
+        edge.classList.toggle('mode-urgent', isUrgent);
+      }
+      if (dock) {
+        dock.classList.toggle('my-turn-rack-glow', Boolean(myTurn && !isUrgent));
+        dock.classList.toggle('urgent-rack-glow', isUrgent);
+      }
+
+      const barFill = document.getElementById('table-timer-bar-fill');
+      if (barFill) {
+        barFill.style.width = `${Math.max(0, Math.min(100, (t / total) * 100))}%`;
+        barFill.classList.toggle('bar-warn', t > 5 && t <= 10);
+        barFill.classList.toggle('bar-urgent', t <= 5);
+      }
+
+      if (isUrgent && t !== lastUrgentSecondShown) {
+        lastUrgentSecondShown = t;
+        triggerUrgentCountdownDigit(t);
+      } else if (t > 5) {
+        lastUrgentSecondShown = -1;
+      }
+    }
+
     function updateTimerBadge() {
       const badge = document.getElementById('turn-timer-badge');
       if (!badge || !gameState) return;
       const t = Math.max(0, Number(gameState.turnTimeLeft) || 0);
+      const myTurn = isMyTurn();
       badge.textContent = `⏱ ${t}s`;
-      if (t <= 10) {
-        badge.className = 'px-2 py-1 rounded-lg bg-rose-500/25 border border-rose-400 text-rose-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap animate-pulse';
+      if (t <= 5 && myTurn) {
+        badge.className = 'px-2 py-1 rounded-lg bg-rose-600 border border-rose-200 text-white font-mono font-black text-xs text-center tabular-nums whitespace-nowrap shadow-[0_0_14px_rgba(244,63,94,0.85)] animate-pulse';
+      } else if (t <= 10) {
+        badge.className = 'px-2 py-1 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap animate-pulse';
       } else {
         badge.className = 'px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap';
       }
+      syncTurnVisualCues();
     }
 
     function updateSelectedPointsBadge() {
