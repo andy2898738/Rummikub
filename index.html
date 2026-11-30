@@ -186,12 +186,14 @@
     }
 
     #toast-container,
-    #rummi-invite-banner {
+    #rummi-invite-banner,
+    #rummi-dm-banner {
       top: calc(var(--effective-safe-top) + 6px) !important;
     }
 
     html.has-mobile-top-spacer #toast-container,
-    html.has-mobile-top-spacer #rummi-invite-banner {
+    html.has-mobile-top-spacer #rummi-invite-banner,
+    html.has-mobile-top-spacer #rummi-dm-banner {
       top: max(58px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
     }
 
@@ -209,7 +211,8 @@
     #gameover-modal,
     #rules-modal,
     #player-info-modal,
-    #invite-friends-modal {
+    #invite-friends-modal,
+    #rummi-dm-modal {
       padding-top: max(16px, calc(var(--effective-safe-top) + 8px));
       padding-bottom: max(16px, calc(var(--effective-safe-bottom) + 8px));
       padding-left: max(16px, var(--effective-safe-left));
@@ -1207,6 +1210,18 @@
   <!-- Toast Notification Layer -->
   <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
 
+  <!-- 跨樓層好友私訊即時通知卡（僅在非對局中顯示，避免干擾出牌） -->
+  <div id="rummi-dm-banner" class="hidden fixed left-1/2 -translate-x-1/2 top-3 z-[55] w-[94%] max-w-md bg-slate-900/95 backdrop-blur-xl border border-emerald-400/65 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5">
+    <div class="min-w-0 flex-1">
+      <div id="rummi-dm-banner-title" class="text-xs font-black text-emerald-300 truncate">💬 好友私訊</div>
+      <div id="rummi-dm-banner-desc" class="text-[11px] text-slate-300 truncate mt-0.5">傳來了一則新訊息</div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="openRummiDmFromBanner()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer shadow">💬 回覆</button>
+      <button type="button" onclick="dismissRummiDmBanner()" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] cursor-pointer">略過</button>
+    </div>
+  </div>
+
   <!-- 跨樓層好友房間邀請即時通知卡（僅在未進入對局時顯示） -->
   <div id="rummi-invite-banner" class="hidden fixed left-1/2 -translate-x-1/2 top-3 z-50 w-[94%] max-w-md bg-slate-900/95 backdrop-blur-xl border border-cyan-400/60 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5">
     <div class="min-w-0 flex-1">
@@ -1314,8 +1329,9 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
-              📨 邀好友
+            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+              📨 邀好友／私訊
+              <span id="rummi-dm-unread-dot" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center shadow">0</span>
             </button>
             <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-100 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
               📋 複製
@@ -1612,6 +1628,36 @@
     </div>
   </div>
 
+  <!-- MODAL: 1-ON-1 FRIEND DM CHAT (大廳 ↔ 拉密等待房互通，保留最近 40 則) -->
+  <div id="rummi-dm-modal" onclick="if(event.target === this) closeRummiDmModal()" class="hidden fixed inset-0 z-[72] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[88dvh] flex flex-col bg-slate-900 border border-emerald-400/45 rounded-3xl p-4 shadow-2xl gap-2.5">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="rummi-dm-title" class="text-sm sm:text-base font-black text-emerald-300 truncate">💬 好友私訊</h3>
+          <div class="text-[11px] text-slate-400">保留最近 40 則 · 與遊戲世界大樓即時同步</div>
+        </div>
+        <button type="button" onclick="closeRummiDmModal()" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 cursor-pointer">✕</button>
+      </div>
+
+      <div id="rummi-dm-messages" class="h-52 sm:h-64 overflow-y-auto overscroll-contain bg-slate-950/65 border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2"></div>
+
+      <div class="flex flex-wrap gap-1.5 shrink-0">
+        <button type="button" onclick="sendRummiDmMessage('🎮 要不要開一局拉密？')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">🎮 要不要開一局？</button>
+        <button type="button" onclick="sendRummiDmMessage('⏳ 3 缺 1，等你喔！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">⏳ 3 缺 1 等你</button>
+        <button type="button" onclick="sendRummiDmMessage('👌 馬上到！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">👌 馬上到</button>
+        <button type="button" onclick="sendRummiDmMessage('😅 稍等我一下喔')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">😅 稍等一下</button>
+      </div>
+
+      <div class="flex gap-1.5 shrink-0">
+        <button type="button" id="btn-dm-drop-room" onclick="sendRummiDmRoomCard()" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs whitespace-nowrap shrink-0 cursor-pointer" title="在私訊中附帶目前房號邀請卡">📨 丟房號</button>
+        <input id="rummi-dm-input" type="text" maxlength="80" placeholder="輸入私訊內容..."
+          onkeydown="if(event.key === 'Enter') sendRummiDmMessage()"
+          class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400" />
+        <button type="button" onclick="sendRummiDmMessage()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer">送出</button>
+      </div>
+    </div>
+  </div>
+
   <div id="invite-friends-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
@@ -1654,6 +1700,8 @@
     const MOCK_SESSION_KEY = 'tower_mock_session_v1';
     const MOCK_PROFILES_KEY = 'tower_mock_profiles_v1';
     const MOCK_INBOX_KEY = 'tower_mock_inbox_v1';
+    const MOCK_DM_CHATS_KEY = 'tower_mock_dm_chats_v1';
+    const RUMMI_DM_MAX_MESSAGES = 40;
     const DEVICE_ID_STORAGE_KEY = 'rummikub_device_id_v1';
     const LEGACY_RUMMI_PROFILE_KEY = 'rummikub_online_pure_v4';
     const TOWER_FIREBASE_CONFIG = {
@@ -1816,11 +1864,12 @@
       } catch (e) {}
 
       // 若有開啟的彈窗或聊天面板，優先關閉彈窗而不跳離網頁
-      const closableIds = ['player-info-modal', 'rejoin-match-modal', 'invite-friends-modal', 'rules-modal', 'tower-account-modal', 'ingame-chat-panel'];
+      const closableIds = ['rummi-dm-modal', 'player-info-modal', 'rejoin-match-modal', 'invite-friends-modal', 'rules-modal', 'tower-account-modal', 'ingame-chat-panel'];
       for (const id of closableIds) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) {
-          if (id === 'invite-friends-modal') closeInviteFriendsModal();
+          if (id === 'rummi-dm-modal') closeRummiDmModal();
+          else if (id === 'invite-friends-modal') closeInviteFriendsModal();
           else el.classList.add('hidden');
           return;
         }
@@ -2248,11 +2297,14 @@
       lastClaimDate: '',
       playerLogs: [],
       incomingInvites: [],
+      incomingDms: [],
       pendingFriendRequests: [],
       sentFriendRequests: new Set(),
       seenFriendReqIds: new Set(),
-      dismissedInviteKeys: new Set(),
       activeInvite: null,
+      activeDmBanner: null,
+      dismissedInviteKeys: new Set(),
+      dismissedDmKeys: new Set(),
 
       normalizeEntryFee(val) {
         const n = Number(val);
@@ -2524,6 +2576,7 @@
 
       stopSocialSession(resetUI = true) {
         if (typeof stopInviteFriendsLiveWatch === 'function') stopInviteFriendsLiveWatch();
+        if (typeof stopRummiDmWatch === 'function') stopRummiDmWatch();
         if (this.unsubscribeInbox) {
           try { this.unsubscribeInbox(); } catch (e) {}
           this.unsubscribeInbox = null;
@@ -2559,6 +2612,7 @@
         const pid = deviceProfile.towerPlayerId;
         const invites = [];
         const friendReqs = [];
+        const dms = [];
         for (const item of items) {
           const fromId = this.normalizeAccountId(item.fromId);
           if (!fromId || fromId === pid) continue;
@@ -2601,6 +2655,14 @@
             }
             continue;
           }
+          if (item.type === 'friend_dm') {
+            if (activeRummiDmFriendId && activeRummiDmFriendId === fromId && !document.getElementById('rummi-dm-modal')?.classList.contains('hidden')) {
+              this.deleteInboxItem(item.id);
+            } else {
+              dms.push(item);
+            }
+            continue;
+          }
           if (item.type === 'game_invite') {
             const age = now - Number(item.createdAt || 0);
             if (age <= 120000 && /^\d{6}$/.test(String(item.roomCode || ''))) {
@@ -2611,10 +2673,16 @@
           }
         }
         invites.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        dms.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         this.incomingInvites = invites;
+        this.incomingDms = dms;
         this.pendingFriendRequests = friendReqs;
         refreshOpenWaitingPlayerInfo();
+        if (!document.getElementById('invite-friends-modal')?.classList.contains('hidden')) {
+          renderInviteFriendsListFromCache();
+        }
         this.renderInviteBanner();
+        this.renderDmBannerAndBadge();
       },
 
       async pushInboxToTarget(targetId, itemId, payload) {
@@ -2722,6 +2790,36 @@
           const feeTxt = top.entryFee ? ` · 底注 ${top.entryFee} 🪙` : '';
           descEl.textContent = `房號 ${top.roomCode}${feeTxt}`;
         }
+        banner.classList.remove('hidden');
+      },
+
+      renderDmBannerAndBadge() {
+        const dot = document.getElementById('rummi-dm-unread-dot');
+        const unread = (this.incomingDms || []).length;
+        if (dot) {
+          dot.textContent = unread > 9 ? '9+' : String(unread);
+          dot.classList.toggle('hidden', !this.isAuthenticated || unread === 0);
+          dot.classList.toggle('inline-flex', this.isAuthenticated && unread > 0);
+        }
+
+        const banner = document.getElementById('rummi-dm-banner');
+        if (!banner) return;
+        const inActiveMatch = Boolean(typeof gameState !== 'undefined' && gameState && !gameState.winnerId);
+        const dmModalOpen = !document.getElementById('rummi-dm-modal')?.classList.contains('hidden');
+        const inviteBannerOpen = !document.getElementById('rummi-invite-banner')?.classList.contains('hidden');
+        const fresh = (this.incomingDms || []).filter(dm => !this.dismissedDmKeys.has(`${dm.id}_${dm.createdAt || 0}`));
+
+        if (!this.isAuthenticated || inActiveMatch || dmModalOpen || inviteBannerOpen || fresh.length === 0) {
+          this.activeDmBanner = null;
+          banner.classList.add('hidden');
+          return;
+        }
+        const top = fresh[0];
+        this.activeDmBanner = top;
+        const tEl = document.getElementById('rummi-dm-banner-title');
+        const dEl = document.getElementById('rummi-dm-banner-desc');
+        if (tEl) tEl.textContent = `💬 ${top.fromNick || top.fromId} 傳來私訊`;
+        if (dEl) dEl.textContent = top.roomCode ? `📨 房號 ${top.roomCode}：${top.text || '一起來玩！'}` : (top.text || '新訊息');
         banner.classList.remove('hidden');
       },
 
@@ -3231,7 +3329,21 @@
             showToast('送出邀請失敗，請確認雲端防盜規則已更新', 'warning');
           };
         }
-        row.appendChild(btn);
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'flex items-center gap-1.5 shrink-0';
+
+        const hasUnreadDm = (ArcadeWallet.incomingDms || []).some(d => ArcadeWallet.normalizeAccountId(d.fromId) === fid);
+        const dmBtn = document.createElement('button');
+        dmBtn.type = 'button';
+        dmBtn.className = hasUnreadDm
+          ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/60 text-emerald-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition'
+          : 'px-2.5 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 border border-slate-600 text-slate-100 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
+        dmBtn.textContent = hasUnreadDm ? '💬 私訊 ●' : '💬 私訊';
+        dmBtn.onclick = () => openRummiDmModal(fid, nick);
+
+        actionsWrap.appendChild(dmBtn);
+        actionsWrap.appendChild(btn);
+        row.appendChild(actionsWrap);
         box.appendChild(row);
       });
     }
@@ -3298,12 +3410,232 @@
       document.getElementById('invite-friends-modal')?.classList.add('hidden');
     }
 
+    let activeRummiDmFriendId = '';
+    let activeRummiDmFriendNick = '';
+    let unsubRummiDmChat = null;
+
+    function getRummiFriendChatId(a, b) {
+      return [ArcadeWallet.normalizeAccountId(a), ArcadeWallet.normalizeAccountId(b)].sort().join('__');
+    }
+
+    function getRummiMockDmChatsMap() {
+      try {
+        const raw = ArcadeWallet.safeStorageGet(MOCK_DM_CHATS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const now = Date.now();
+      const seed = {
+        andy__kevin: {
+          participants: ['andy', 'kevin'],
+          updatedAt: now - 30000,
+          messages: [
+            { id: 'seed_1', fromId: 'kevin', fromNick: '凱文哥', text: '哈囉！我在 2F 拉密開好房了，要不要一起玩？', roomCode: '668899', floor: '2F', entryFee: 100, ts: now - 30000 }
+          ]
+        }
+      };
+      ArcadeWallet.safeStorageSet(MOCK_DM_CHATS_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveRummiMockDmChatsMap(map) {
+      ArcadeWallet.safeStorageSet(MOCK_DM_CHATS_KEY, JSON.stringify(map || {}));
+    }
+
+    function stopRummiDmWatch() {
+      if (unsubRummiDmChat) {
+        try { unsubRummiDmChat(); } catch (e) {}
+        unsubRummiDmChat = null;
+      }
+      activeRummiDmFriendId = '';
+      activeRummiDmFriendNick = '';
+    }
+    window.stopRummiDmWatch = stopRummiDmWatch;
+    window.isRummiDmWatchActive = () => Boolean(unsubRummiDmChat || activeRummiDmFriendId);
+
+    function renderRummiDmMessages(messages) {
+      const box = document.getElementById('rummi-dm-messages');
+      if (!box) return;
+      const pid = ArcadeWallet.normalizeAccountId(deviceProfile.towerPlayerId);
+      const list = Array.isArray(messages) ? messages : [];
+      if (list.length === 0) {
+        box.innerHTML = `<div class="m-auto text-center text-xs text-slate-400">還沒有私訊紀錄，點下方快捷語揪好友一起玩吧！</div>`;
+        return;
+      }
+      box.innerHTML = list.map((m) => {
+        const isMe = ArcadeWallet.normalizeAccountId(m.fromId) === pid;
+        const d = new Date(Number(m.ts || Date.now()));
+        const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const hasRoom = Boolean(m.roomCode && /^\d{6}$/.test(String(m.roomCode)));
+        const roomCard = hasRoom ? `
+          <div class="mt-1.5 p-2 rounded-xl bg-slate-950/75 border border-cyan-400/50 flex items-center justify-between gap-2">
+            <div class="text-[11px] leading-snug">
+              <div class="font-black text-cyan-300">🀄 ${escapeHtml(m.floor || '2F')} 拉密等待房</div>
+              <div class="text-slate-200">房號 <strong>${escapeHtml(m.roomCode)}</strong>${m.entryFee ? ` · 底注 ${m.entryFee} 🪙` : ''}</div>
+            </div>
+            <button type="button" onclick="joinRoomFromRummiDm('${escapeHtml(m.roomCode)}')" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-black text-[11px] whitespace-nowrap cursor-pointer">🚀 秒進房</button>
+          </div>
+        ` : '';
+        return `
+          <div class="flex flex-col max-w-[85%] gap-0.5 ${isMe ? 'self-end items-end' : 'self-start items-start'}">
+            <span class="text-[10px] text-slate-400 px-1">${escapeHtml(isMe ? '我' : (m.fromNick || m.fromId))} · ${hhmm}</span>
+            <div class="px-3 py-1.5 rounded-2xl text-xs leading-relaxed break-words ${isMe ? 'bg-gradient-to-br from-sky-600 to-indigo-600 text-white rounded-br-sm' : 'bg-slate-800 border border-slate-700 text-slate-100 rounded-bl-sm'}">
+              ${escapeHtml(m.text || '')}${roomCard}
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function joinRoomFromRummiDm(roomCode) {
+      closeRummiDmModal();
+      closeInviteFriendsModal();
+      if (onlineState.hasActiveMatch && gameState && !gameState.winnerId) {
+        showToast('對局進行中，請結束後再加入其他房間', 'warning');
+        return;
+      }
+      if (onlineState.roomCode && onlineState.roomCode !== roomCode) {
+        leaveOnlineRoom();
+      }
+      const inp = document.getElementById('join-room-code-input');
+      if (inp) inp.value = roomCode;
+      joinOnlineRoom(roomCode);
+    }
+
+    async function openRummiDmModal(friendId, friendNick = '') {
+      if (!ArcadeWallet.isAuthenticated || !deviceProfile.towerPlayerId) {
+        showToast('🔒 請先登入大樓帳號才能私訊好友', 'warning');
+        return;
+      }
+      const pid = ArcadeWallet.normalizeAccountId(deviceProfile.towerPlayerId);
+      const cleanFid = ArcadeWallet.normalizeAccountId(friendId);
+      if (!cleanFid || cleanFid === pid) return;
+
+      stopRummiDmWatch();
+      activeRummiDmFriendId = cleanFid;
+      activeRummiDmFriendNick = (friendNick || '').trim() || cleanFid;
+
+      const titleEl = document.getElementById('rummi-dm-title');
+      if (titleEl) titleEl.textContent = `💬 與 ${activeRummiDmFriendNick} (${cleanFid}) 私訊`;
+
+      const inWaitingRoom = Boolean(onlineState.roomCode && !onlineState.hasActiveMatch);
+      document.getElementById('btn-dm-drop-room')?.classList.toggle('hidden', !inWaitingRoom);
+      document.getElementById('rummi-dm-modal')?.classList.remove('hidden');
+
+      await ArcadeWallet.deleteInboxItem(`dm_${cleanFid}`);
+      ArcadeWallet.incomingDms = (ArcadeWallet.incomingDms || []).filter(d => ArcadeWallet.normalizeAccountId(d.fromId) !== cleanFid);
+      ArcadeWallet.renderDmBannerAndBadge();
+      if (!document.getElementById('invite-friends-modal')?.classList.contains('hidden')) {
+        renderInviteFriendsListFromCache();
+      }
+
+      const chatId = getRummiFriendChatId(pid, cleanFid);
+      if (window.__disableTowerCloudSync || !ArcadeWallet.db || !ArcadeWallet.fsMod || ArcadeWallet.cloudFailed) {
+        const map = getRummiMockDmChatsMap();
+        renderRummiDmMessages(map[chatId]?.messages || []);
+        return;
+      }
+
+      const box = document.getElementById('rummi-dm-messages');
+      if (box) box.innerHTML = `<div class="m-auto text-xs text-slate-400">讀取對話紀錄中...</div>`;
+      const ref = ArcadeWallet.fsMod.doc(ArcadeWallet.db, 'friendChats', chatId);
+      unsubRummiDmChat = ArcadeWallet.fsMod.onSnapshot(ref, (snap) => {
+        const data = snap.exists() ? (snap.data() || {}) : {};
+        renderRummiDmMessages(data.messages || []);
+      }, () => {
+        if (box) box.innerHTML = `<div class="m-auto text-xs text-rose-300">⚠️ 讀取失敗，請確認已更新最新版 firestore.rules</div>`;
+      });
+    }
+
+    function closeRummiDmModal() {
+      stopRummiDmWatch();
+      document.getElementById('rummi-dm-modal')?.classList.add('hidden');
+      ArcadeWallet.renderDmBannerAndBadge();
+    }
+
+    function openRummiDmFromBanner() {
+      const dm = ArcadeWallet.activeDmBanner;
+      if (!dm) return;
+      ArcadeWallet.dismissedDmKeys.add(`${dm.id}_${dm.createdAt || 0}`);
+      document.getElementById('rummi-dm-banner')?.classList.add('hidden');
+      openRummiDmModal(dm.fromId, dm.fromNick || dm.fromId);
+    }
+
+    function dismissRummiDmBanner() {
+      const dm = ArcadeWallet.activeDmBanner;
+      if (!dm) return;
+      ArcadeWallet.dismissedDmKeys.add(`${dm.id}_${dm.createdAt || 0}`);
+      ArcadeWallet.renderDmBannerAndBadge();
+    }
+
+    async function sendRummiDmRoomCard() {
+      if (!onlineState.roomCode) return;
+      await sendRummiDmMessage('我開好拉密房了，快來一起玩！', {
+        roomCode: String(onlineState.roomCode),
+        floor: '2F',
+        entryFee: ArcadeWallet.normalizeEntryFee(onlineState.entryFee)
+      });
+    }
+
+    async function sendRummiDmMessage(quickText = '', extraRoom = null) {
+      if (!ArcadeWallet.isAuthenticated || !deviceProfile.towerPlayerId || !activeRummiDmFriendId) return;
+      const inp = document.getElementById('rummi-dm-input');
+      const text = String(quickText || inp?.value || '').trim().slice(0, 80);
+      if (!text) return;
+      if (!quickText && inp) inp.value = '';
+
+      const pid = ArcadeWallet.normalizeAccountId(deviceProfile.towerPlayerId);
+      const targetId = activeRummiDmFriendId;
+      const chatId = getRummiFriendChatId(pid, targetId);
+      const participants = [pid, targetId].sort();
+      const myNick = (deviceProfile.nickname || '').trim() || pid;
+      const msgObj = {
+        id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        fromId: pid,
+        fromNick: myNick,
+        text,
+        ts: Date.now(),
+        ...(extraRoom || {})
+      };
+      const inboxPayload = {
+        type: 'friend_dm',
+        fromId: pid,
+        fromNick: myNick,
+        text,
+        roomCode: extraRoom?.roomCode || '',
+        createdAt: Date.now()
+      };
+
+      if (window.__disableTowerCloudSync || !ArcadeWallet.db || !ArcadeWallet.fsMod || ArcadeWallet.cloudFailed) {
+        const map = getRummiMockDmChatsMap();
+        const prev = Array.isArray(map[chatId]?.messages) ? map[chatId].messages : [];
+        const nextMsgs = [...prev, msgObj].slice(-RUMMI_DM_MAX_MESSAGES);
+        map[chatId] = { participants, messages: nextMsgs, updatedAt: Date.now() };
+        saveRummiMockDmChatsMap(map);
+        renderRummiDmMessages(nextMsgs);
+        await ArcadeWallet.pushInboxToTarget(targetId, `dm_${pid}`, inboxPayload);
+        return;
+      }
+
+      try {
+        const ref = ArcadeWallet.fsMod.doc(ArcadeWallet.db, 'friendChats', chatId);
+        const snap = await ArcadeWallet.fsMod.getDoc(ref);
+        const prev = snap.exists() && Array.isArray(snap.data()?.messages) ? snap.data().messages : [];
+        const nextMsgs = [...prev, msgObj].slice(-RUMMI_DM_MAX_MESSAGES);
+        await ArcadeWallet.fsMod.setDoc(ref, { participants, messages: nextMsgs, updatedAt: Date.now() });
+        await ArcadeWallet.pushInboxToTarget(targetId, `dm_${pid}`, inboxPayload);
+      } catch (e) {
+        showToast('⚠️ 私訊送出失敗，請確認已更新最新版 firestore.rules', 'warning');
+      }
+    }
+
     async function acceptRummiIncomingInvite() {
       const inv = ArcadeWallet.activeInvite;
       if (!inv) return;
       ArcadeWallet.dismissedInviteKeys.add(`${inv.id}_${inv.createdAt || 0}`);
       await ArcadeWallet.deleteInboxItem(inv.id);
       ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
       if (!inv.floor || inv.floor === '2F') {
         const inp = document.getElementById('join-room-code-input');
         if (inp) inp.value = inv.roomCode;
@@ -3317,6 +3649,7 @@
       ArcadeWallet.dismissedInviteKeys.add(`${inv.id}_${inv.createdAt || 0}`);
       await ArcadeWallet.deleteInboxItem(inv.id);
       ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
     }
 
     function setRummiAuthError(msg) {
@@ -3711,6 +4044,7 @@
       startConnectionHeartbeat();
       ArcadeWallet.syncPresence();
       ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
       playTileSound('place');
       showToast(
         isSandboxMode
@@ -4520,6 +4854,7 @@
         }
         ArcadeWallet.syncPresence();
         ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
 
         const incomingChat = Array.isArray(msg.chatHistory) ? msg.chatHistory : [];
         const prevLastTs = onlineState.chatHistory.length > 0
@@ -4696,6 +5031,7 @@
           if (badge) badge.textContent = `房號 ${code}`;
           ArcadeWallet.syncPresence();
           ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
         }
 
         if (onlineState.pendingPlayerAction && Number(cleanState.currentTurnIdx) !== Number(onlineState.pendingPlayerAction.turnIdx)) {
@@ -5102,6 +5438,7 @@
       }
       cleanupOnlineSession();
       closeWaitingPlayerInfo();
+      closeRummiDmModal();
       closeInviteFriendsModal();
       document.getElementById('online-waiting-card')?.classList.add('hidden');
       document.getElementById('online-entry-card')?.classList.remove('hidden');
@@ -5109,6 +5446,7 @@
       switchView('lobby');
       ArcadeWallet.syncPresence();
       ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
     }
 
     const BOT_FIXED_CHIPS = 999;
@@ -7369,6 +7707,7 @@
       isSubmittingTimeoutResolve = false;
       updateUnreadChatBadge();
       closeWaitingPlayerInfo();
+      closeRummiDmModal();
       closeInviteFriendsModal();
       rackSlots = new Array(20).fill(null);
       selectedRackTileIds.clear();
@@ -7384,6 +7723,7 @@
       if (badge) badge.textContent = `房號 ${onlineState.roomCode}`;
       ArcadeWallet.syncPresence();
       ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
 
       playTileSound('icebreak');
       renderAllGameUI();
@@ -8175,6 +8515,7 @@
       }
       ArcadeWallet.syncPresence();
       ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
     }
 
     function confirmExitGame() {
