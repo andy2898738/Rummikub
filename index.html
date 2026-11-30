@@ -3237,10 +3237,12 @@
     function saveProfile() { ArcadeWallet.save(); }
 
     const RUMMI_PRESENCE_ONLINE_TTL_MS = 75000;
+    const INVITE_RESEND_COOLDOWN_MS = 8000;
     let inviteLiveUnsubs = [];
     let inviteLiveTickTimer = null;
+    let inviteCooldownTimer = null;
     const inviteProfilesCache = new Map();
-    const invitedFriendRoomKeys = new Set();
+    const invitedFriendLastAt = new Map();
 
     function isRummiFriendOnline(pres, now = Date.now()) {
       if (!pres || pres.status === 'offline' || !pres.updatedAt) return false;
@@ -3253,6 +3255,10 @@
       if (inviteLiveTickTimer) {
         clearInterval(inviteLiveTickTimer);
         inviteLiveTickTimer = null;
+      }
+      if (inviteCooldownTimer) {
+        clearTimeout(inviteCooldownTimer);
+        inviteCooldownTimer = null;
       }
     }
     window.stopInviteFriendsLiveWatch = stopInviteFriendsLiveWatch;
@@ -3298,34 +3304,52 @@
         `;
 
         const inviteKey = `${onlineState.roomCode}_${fid}`;
-        const alreadySent = invitedFriendRoomKeys.has(inviteKey);
+        const lastSentAt = Number(invitedFriendLastAt.get(inviteKey) || 0);
+        const remainMs = lastSentAt > 0 ? (INVITE_RESEND_COOLDOWN_MS - (now - lastSentAt)) : 0;
+        const inCooldown = remainMs > 0;
+        const hasInvitedBefore = lastSentAt > 0;
         const btn = document.createElement('button');
         btn.type = 'button';
         if (inSameRoom) {
           btn.disabled = true;
           btn.className = 'px-3 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 font-black text-[11px] whitespace-nowrap shrink-0';
           btn.textContent = '🏠 同房中';
-        } else if (alreadySent) {
+        } else if (inCooldown) {
           btn.disabled = true;
-          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black text-[11px] whitespace-nowrap shrink-0';
-          btn.textContent = '✅ 已送出';
+          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black text-[11px] whitespace-nowrap shrink-0 tabular-nums';
+          btn.textContent = `✅ 已送出 (${Math.ceil(remainMs / 1000)}s)`;
+          if (!inviteCooldownTimer) {
+            inviteCooldownTimer = setTimeout(() => {
+              inviteCooldownTimer = null;
+              if (!document.getElementById('invite-friends-modal')?.classList.contains('hidden')) {
+                renderInviteFriendsListFromCache();
+              }
+            }, 1000);
+          }
         } else {
-          btn.className = 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
-          btn.textContent = '📨 邀請進房';
+          btn.className = hasInvitedBefore
+            ? 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition'
+            : 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
+          btn.textContent = hasInvitedBefore ? '🔁 再次邀請' : '📨 邀請進房';
           btn.onclick = async () => {
             btn.disabled = true;
             btn.textContent = '傳送中...';
             try {
               const ok = await ArcadeWallet.sendRoomInvite(fid);
               if (ok) {
-                invitedFriendRoomKeys.add(inviteKey);
+                invitedFriendLastAt.set(inviteKey, Date.now());
                 renderInviteFriendsListFromCache();
-                showToast(`📨 已邀請「${nick}」加入房號 ${onlineState.roomCode}！`, 'success');
+                showToast(
+                  hasInvitedBefore
+                    ? `🔁 已再次邀請「${nick}」加入房號 ${onlineState.roomCode}！`
+                    : `📨 已邀請「${nick}」加入房號 ${onlineState.roomCode}！`,
+                  'success'
+                );
                 return;
               }
             } catch (e) {}
             btn.disabled = false;
-            btn.textContent = '📨 邀請進房';
+            btn.textContent = hasInvitedBefore ? '🔁 再次邀請' : '📨 邀請進房';
             showToast('送出邀請失敗，請確認雲端防盜規則已更新', 'warning');
           };
         }
