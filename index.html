@@ -1780,7 +1780,8 @@
       for (const id of closableIds) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) {
-          el.classList.add('hidden');
+          if (id === 'invite-friends-modal') closeInviteFriendsModal();
+          else el.classList.add('hidden');
           return;
         }
       }
@@ -2433,6 +2434,31 @@
         } catch (e) {}
       },
 
+      async markPresenceOffline() {
+        if (!this.isAuthenticated || !deviceProfile.towerPlayerId) return;
+        const pid = deviceProfile.towerPlayerId;
+        const offlinePayload = {
+          accountId: pid,
+          presence: {
+            floor: '2F',
+            gameName: '線上拉密',
+            status: 'offline',
+            roomCode: '',
+            entryFee: 0,
+            updatedAt: 0
+          }
+        };
+        if (window.__disableTowerCloudSync || !this.db || !this.fsMod || this.cloudFailed) {
+          const map = this.getMockProfiles();
+          map[pid] = { ...(map[pid] || {}), ...offlinePayload };
+          this.safeStorageSet(MOCK_PROFILES_KEY, JSON.stringify(map));
+          return;
+        }
+        try {
+          await this.fsMod.setDoc(this.fsMod.doc(this.db, 'publicProfiles', pid), offlinePayload, { merge: true });
+        } catch (e) {}
+      },
+
       startSocialSession() {
         this.stopSocialSession(false);
         if (!this.isAuthenticated || !deviceProfile.towerPlayerId) return;
@@ -2441,7 +2467,7 @@
           if (this.isAuthenticated && document.visibilityState !== 'hidden') {
             this.syncPresence();
           }
-        }, 45000);
+        }, 35000);
 
         const pid = deviceProfile.towerPlayerId;
         if (window.__disableTowerCloudSync || !this.db || !this.fsMod || this.cloudFailed) {
@@ -2460,6 +2486,7 @@
       },
 
       stopSocialSession(resetUI = true) {
+        if (typeof stopInviteFriendsLiveWatch === 'function') stopInviteFriendsLiveWatch();
         if (this.unsubscribeInbox) {
           try { this.unsubscribeInbox(); } catch (e) {}
           this.unsubscribeInbox = null;
@@ -3074,50 +3101,57 @@
     function loadOrCreateProfile() { ArcadeWallet.load(); }
     function saveProfile() { ArcadeWallet.save(); }
 
-    function openInviteFriendsModal() {
-      const codeEl = document.getElementById('invite-modal-room-code');
-      if (codeEl) codeEl.textContent = onlineState.roomCode || '------';
-      const guestNotice = document.getElementById('invite-guest-notice');
-      const authedSec = document.getElementById('invite-authed-section');
-      if (guestNotice) guestNotice.classList.toggle('hidden', ArcadeWallet.isAuthenticated);
-      if (authedSec) authedSec.classList.toggle('hidden', !ArcadeWallet.isAuthenticated);
-      if (ArcadeWallet.isAuthenticated) {
-        refreshInviteFriendsList();
+    const RUMMI_PRESENCE_ONLINE_TTL_MS = 75000;
+    let inviteLiveUnsubs = [];
+    let inviteLiveTickTimer = null;
+    const inviteProfilesCache = new Map();
+    const invitedFriendRoomKeys = new Set();
+
+    function isRummiFriendOnline(pres, now = Date.now()) {
+      if (!pres || pres.status === 'offline' || !pres.updatedAt) return false;
+      return (now - Number(pres.updatedAt)) < RUMMI_PRESENCE_ONLINE_TTL_MS || Boolean(window.__disableTowerCloudSync);
+    }
+
+    function stopInviteFriendsLiveWatch() {
+      inviteLiveUnsubs.forEach(u => { try { u(); } catch (e) {} });
+      inviteLiveUnsubs = [];
+      if (inviteLiveTickTimer) {
+        clearInterval(inviteLiveTickTimer);
+        inviteLiveTickTimer = null;
       }
-      document.getElementById('invite-friends-modal')?.classList.remove('hidden');
     }
+    window.stopInviteFriendsLiveWatch = stopInviteFriendsLiveWatch;
+    window.isInviteFriendsLiveWatchActive = () => Boolean(inviteLiveUnsubs.length > 0 || inviteLiveTickTimer);
 
-    function closeInviteFriendsModal() {
-      document.getElementById('invite-friends-modal')?.classList.add('hidden');
-    }
-
-    async function refreshInviteFriendsList() {
+    function renderInviteFriendsListFromCache() {
       const box = document.getElementById('invite-friends-list');
       if (!box || !ArcadeWallet.isAuthenticated) return;
-      box.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">讀取好友名單與在線狀態中...</div>`;
-      const profiles = await ArcadeWallet.fetchFriendProfiles();
-      if (profiles.length === 0) {
-        box.innerHTML = `<div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3.5 text-center text-xs text-slate-400">目前尚無大樓好友！可回「🏢 遊戲大樓 → 👥 好友」搜尋朋友代號新增好友。</div>`;
+      const fids = Array.isArray(deviceProfile.friends) ? [...new Set(deviceProfile.friends.map(id => ArcadeWallet.normalizeAccountId(id)).filter(Boolean))] : [];
+      if (fids.length === 0) {
+        box.innerHTML = `<div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3.5 text-center text-xs text-slate-400">目前尚無大樓好友！可點選同房玩家加好友，或回「🏢 遊戲大樓 → 👥 好友」新增。</div>`;
         return;
       }
+
       const now = Date.now();
-      profiles.sort((a, b) => {
-        const aOn = a.presence && (now - Number(a.presence.updatedAt || 0) < 120000 || window.__disableTowerCloudSync) ? 1 : 0;
-        const bOn = b.presence && (now - Number(b.presence.updatedAt || 0) < 120000 || window.__disableTowerCloudSync) ? 1 : 0;
-        return bOn - aOn;
-      });
+      const profiles = fids.map(fid => inviteProfilesCache.get(fid) || { accountId: fid, nickname: fid, presence: null });
+      profiles.sort((a, b) => (isRummiFriendOnline(b.presence, now) ? 1 : 0) - (isRummiFriendOnline(a.presence, now) ? 1 : 0));
 
       box.innerHTML = '';
       profiles.forEach((prof) => {
         const fid = ArcadeWallet.normalizeAccountId(prof.accountId);
         const nick = (prof.nickname || '').trim() || fid;
         const pres = prof.presence || {};
-        const isOnline = Boolean(pres.updatedAt && (now - Number(pres.updatedAt) < 120000 || (window.__disableTowerCloudSync && pres.status !== 'offline')));
+        const isOnline = isRummiFriendOnline(pres, now);
+        const inSameRoom = isOnline && pres.status === 'waiting' && String(pres.roomCode || '') === String(onlineState.roomCode || '');
         const statusTxt = !isOnline
           ? '⚫ 離線（仍可送出邀請）'
-          : pres.status === 'playing'
-            ? `🎮 ${pres.floor || '2F'} 對戰進行中`
-            : `🟢 位於 ${pres.floor || '1F'} ${pres.gameName || '遊戲大樓'}`;
+          : inSameRoom
+            ? `🟢 已在本房間 (${onlineState.roomCode})`
+            : pres.status === 'playing'
+              ? `🎮 ${pres.floor || '2F'} 對戰進行中`
+              : pres.status === 'waiting' && pres.roomCode
+                ? `🟢 ${pres.floor || '2F'} 等待室 (房號 ${pres.roomCode})`
+                : `🟢 位於 ${pres.floor || '1F'} ${pres.gameName || '遊戲大樓'}`;
 
         const row = document.createElement('div');
         row.className = 'bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2';
@@ -3127,29 +3161,104 @@
             <div class="text-[11px] ${isOnline ? 'text-emerald-300' : 'text-slate-500'} truncate mt-0.5">${escapeHtml(statusTxt)}</div>
           </div>
         `;
+
+        const inviteKey = `${onlineState.roomCode}_${fid}`;
+        const alreadySent = invitedFriendRoomKeys.has(inviteKey);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
-        btn.textContent = '📨 邀請進房';
-        btn.onclick = async () => {
+        if (inSameRoom) {
           btn.disabled = true;
-          btn.textContent = '傳送中...';
-          try {
-            const ok = await ArcadeWallet.sendRoomInvite(fid);
-            if (ok) {
-              btn.textContent = '✅ 已送出';
-              btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black text-[11px] whitespace-nowrap shrink-0';
-              showToast(`📨 已邀請「${nick}」加入房號 ${onlineState.roomCode}！`, 'success');
-              return;
-            }
-          } catch (e) {}
-          btn.disabled = false;
+          btn.className = 'px-3 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 font-black text-[11px] whitespace-nowrap shrink-0';
+          btn.textContent = '🏠 同房中';
+        } else if (alreadySent) {
+          btn.disabled = true;
+          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black text-[11px] whitespace-nowrap shrink-0';
+          btn.textContent = '✅ 已送出';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
           btn.textContent = '📨 邀請進房';
-          showToast('送出邀請失敗，請確認雲端防盜規則已更新', 'warning');
-        };
+          btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = '傳送中...';
+            try {
+              const ok = await ArcadeWallet.sendRoomInvite(fid);
+              if (ok) {
+                invitedFriendRoomKeys.add(inviteKey);
+                renderInviteFriendsListFromCache();
+                showToast(`📨 已邀請「${nick}」加入房號 ${onlineState.roomCode}！`, 'success');
+                return;
+              }
+            } catch (e) {}
+            btn.disabled = false;
+            btn.textContent = '📨 邀請進房';
+            showToast('送出邀請失敗，請確認雲端防盜規則已更新', 'warning');
+          };
+        }
         row.appendChild(btn);
         box.appendChild(row);
       });
+    }
+
+    async function refreshInviteFriendsList() {
+      stopInviteFriendsLiveWatch();
+      const box = document.getElementById('invite-friends-list');
+      if (!box || !ArcadeWallet.isAuthenticated) return;
+      const fids = Array.isArray(deviceProfile.friends) ? [...new Set(deviceProfile.friends.map(id => ArcadeWallet.normalizeAccountId(id)).filter(Boolean))] : [];
+      if (fids.length === 0) {
+        renderInviteFriendsListFromCache();
+        return;
+      }
+
+      if (window.__disableTowerCloudSync || !ArcadeWallet.db || !ArcadeWallet.fsMod || ArcadeWallet.cloudFailed) {
+        const map = ArcadeWallet.getMockProfiles();
+        fids.forEach(fid => inviteProfilesCache.set(fid, map[fid] || { accountId: fid, nickname: fid, presence: null }));
+        renderInviteFriendsListFromCache();
+      } else {
+        if (inviteProfilesCache.size === 0) {
+          box.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">即時連線好友狀態中...</div>`;
+        }
+        fids.forEach((fid) => {
+          const ref = ArcadeWallet.fsMod.doc(ArcadeWallet.db, 'publicProfiles', fid);
+          const unsub = ArcadeWallet.fsMod.onSnapshot(ref, (snap) => {
+            const data = snap.exists() ? { accountId: fid, ...(snap.data() || {}) } : { accountId: fid, nickname: fid, presence: null };
+            inviteProfilesCache.set(fid, data);
+            if (!document.getElementById('invite-friends-modal')?.classList.contains('hidden')) {
+              renderInviteFriendsListFromCache();
+            }
+          }, () => {});
+          inviteLiveUnsubs.push(unsub);
+        });
+      }
+
+      inviteLiveTickTimer = setInterval(() => {
+        if (document.getElementById('invite-friends-modal')?.classList.contains('hidden')) {
+          stopInviteFriendsLiveWatch();
+          return;
+        }
+        if (window.__disableTowerCloudSync || !ArcadeWallet.db || !ArcadeWallet.fsMod || ArcadeWallet.cloudFailed) {
+          const map = ArcadeWallet.getMockProfiles();
+          fids.forEach(fid => inviteProfilesCache.set(fid, map[fid] || { accountId: fid, nickname: fid, presence: null }));
+        }
+        renderInviteFriendsListFromCache();
+      }, 15000);
+    }
+
+    function openInviteFriendsModal() {
+      const codeEl = document.getElementById('invite-modal-room-code');
+      if (codeEl) codeEl.textContent = onlineState.roomCode || '------';
+      const guestNotice = document.getElementById('invite-guest-notice');
+      const authedSec = document.getElementById('invite-authed-section');
+      if (guestNotice) guestNotice.classList.toggle('hidden', ArcadeWallet.isAuthenticated);
+      if (authedSec) authedSec.classList.toggle('hidden', !ArcadeWallet.isAuthenticated);
+      document.getElementById('invite-friends-modal')?.classList.remove('hidden');
+      if (ArcadeWallet.isAuthenticated) {
+        refreshInviteFriendsList();
+      }
+    }
+
+    function closeInviteFriendsModal() {
+      stopInviteFriendsLiveWatch();
+      document.getElementById('invite-friends-modal')?.classList.add('hidden');
     }
 
     async function acceptRummiIncomingInvite() {
@@ -4956,7 +5065,7 @@
       }
       cleanupOnlineSession();
       closeWaitingPlayerInfo();
-      document.getElementById('invite-friends-modal')?.classList.add('hidden');
+      closeInviteFriendsModal();
       document.getElementById('online-waiting-card')?.classList.add('hidden');
       document.getElementById('online-entry-card')?.classList.remove('hidden');
       showOnlineConnectStatus('');
@@ -7210,7 +7319,7 @@
       isSubmittingTimeoutResolve = false;
       updateUnreadChatBadge();
       closeWaitingPlayerInfo();
-      document.getElementById('invite-friends-modal')?.classList.add('hidden');
+      closeInviteFriendsModal();
       rackSlots = new Array(20).fill(null);
       selectedRackTileIds.clear();
       selectedTableTileIds.clear();
@@ -9220,6 +9329,12 @@
       });
       window.addEventListener('online', () => {
         handleAppResumeReconnect();
+      });
+      window.addEventListener('pagehide', () => {
+        const isEmbedded = new URLSearchParams(window.location.search).get('embedded') === '1';
+        if (!isEmbedded) {
+          ArcadeWallet.markPresenceOffline();
+        }
       });
       window.addEventListener('storage', (e) => {
         if (gameState && gameState.mode === 'online' && !gameState.winnerId) return;
