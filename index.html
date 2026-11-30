@@ -1461,10 +1461,17 @@
       <span class="text-sm font-black text-cyan-300 leading-snug">💬 對戰聊天室（滾輪/滑動查看全部）</span>
       <button type="button" onclick="toggleIngameChat()" class="px-1.5 py-0.5 text-sm text-slate-400 hover:text-white cursor-pointer">✕</button>
     </div>
-    <div class="flex flex-wrap gap-1.5 shrink-0">
-      <button type="button" onclick="sendQuickPhrase('👏 漂亮好牌！')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">👏 漂亮好牌</button>
-      <button type="button" onclick="sendQuickPhrase('🤔 讓我想想...')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🤔 讓我想想</button>
-      <button type="button" onclick="sendQuickPhrase('🔥 準備破冰囉！')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🔥 準備破冰</button>
+    <div class="flex flex-wrap gap-1.5 shrink-0 max-h-24 overflow-y-auto overscroll-contain">
+      <button type="button" onclick="sendQuickPhrase('👏 漂亮好牌！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">👏 漂亮好牌</button>
+      <button type="button" onclick="sendQuickPhrase('🤔 讓我想想...')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🤔 讓我想想</button>
+      <button type="button" onclick="sendQuickPhrase('🔥 準備破冰囉！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🔥 準備破冰</button>
+      <button type="button" onclick="sendQuickPhrase('😎 就這？換我表演了！')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😎 就這？</button>
+      <button type="button" onclick="sendQuickPhrase('⏰ 快一點啦，等到花都謝了！')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">⏰ 快一點啦</button>
+      <button type="button" onclick="sendQuickPhrase('😂 慢慢抽牌喔，不客氣～')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😂 慢慢抽牌</button>
+      <button type="button" onclick="sendQuickPhrase('🥶 欸欸，你還沒破冰喔？')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">🥶 還沒破冰？</button>
+      <button type="button" onclick="sendQuickPhrase('🤡 牌桌全拆光，看你怎麼接！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">🤡 拆牌大師</button>
+      <button type="button" onclick="sendQuickPhrase('😏 抱歉，我這把牌太順了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😏 牌太順了</button>
+      <button type="button" onclick="sendQuickPhrase('😈 各位準備付底注吧，我要收尾了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😈 準備收尾</button>
     </div>
     <div id="ingame-chat-messages" class="h-44 sm:h-52 overflow-y-auto overscroll-contain bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 space-y-1.5 text-[13px] leading-relaxed"></div>
     <div class="flex gap-1.5 shrink-0">
