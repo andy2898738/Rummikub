@@ -4659,6 +4659,7 @@
     }
 
     function markGuestTemporarilyDisconnected(devId, voluntaryLeave = false, immediate = false) {
+      if (!devId || devId === deviceProfile.deviceId) return;
       onlineState.guestConns.delete(devId);
       onlineState.guestLastSeen.delete(devId);
       const inMatch = Boolean(gameState && gameState.mode === 'online' && onlineState.hasActiveMatch);
@@ -4946,6 +4947,7 @@
         onlineState.hostConn = null;
       }
       onlineState.migrating = true;
+      onlineState.migrationGraceUntil = Date.now() + 20000;
       onlineState.isConnecting = false;
       onlineState.isHost = true;
       showToast('房主離線，正在接手房間...', 'warning');
@@ -4979,25 +4981,61 @@
       onlineState.guestLastSeen = new Map();
       onlineState.removedDevices = new Set();
 
-      const oldHost = onlineState.players.find(p => p.isHost && p.deviceId !== deviceProfile.deviceId);
+      // 切換同瀏覽器廣播橋接為房主模式，避免殘留賓客模式閉包覆蓋名單
+      initLocalBroadcastBridge(code, true);
+
+      const hadBots = onlineState.players.some(p => p && p.isBot);
+      const oldHost = onlineState.players.find(p => p && !p.isBot && p.isHost && p.deviceId !== deviceProfile.deviceId);
       const inMatch = Boolean(onlineState.hasActiveMatch && onlineState.hostBackup);
 
-      if (oldHost && !inMatch) {
-        onlineState.players = onlineState.players.filter(p => p !== oldHost);
-        onlineState.removedDevices.add(oldHost.deviceId);
-      } else if (oldHost) {
-        oldHost.isHost = false;
-        oldHost.connected = false;
+      // 清除先前由 ROOM_STATE 混入的 AI 陪打項目並依 deviceId 去重，還原純真人名單結構
+      const seenHumanIds = new Set();
+      const cleanHumans = [];
+      for (const p of (onlineState.players || [])) {
+        if (!p || p.isBot || !p.deviceId || seenHumanIds.has(p.deviceId)) continue;
+        if (!inMatch && oldHost && p.deviceId === oldHost.deviceId) continue;
+        seenHumanIds.add(p.deviceId);
+        cleanHumans.push({ ...p });
       }
-      onlineState.players.forEach((p) => {
-        if (p.deviceId === deviceProfile.deviceId) {
-          p.isHost = true;
-          p.connected = true;
-          p.ready = false;
+      if (oldHost && !inMatch) {
+        onlineState.removedDevices.add(oldHost.deviceId);
+      }
+
+      const selfSeatPayload = {
+        deviceId: deviceProfile.deviceId,
+        accountId: getMyTowerAccountId(),
+        name: deviceProfile.nickname,
+        chips: deviceProfile.chips,
+        equippedFrame: deviceProfile.equippedFrame || 'frame_default',
+        isHost: true,
+        isBot: false,
+        ready: false,
+        connected: true
+      };
+
+      const myExistingIdx = cleanHumans.findIndex(p => p.deviceId === deviceProfile.deviceId);
+      if (myExistingIdx !== -1) {
+        cleanHumans[myExistingIdx] = { ...cleanHumans[myExistingIdx], ...selfSeatPayload };
+        if (!inMatch && myExistingIdx > 0) {
+          const [meItem] = cleanHumans.splice(myExistingIdx, 1);
+          cleanHumans.unshift(meItem);
+        }
+      } else {
+        cleanHumans.unshift(selfSeatPayload);
+      }
+
+      cleanHumans.forEach((p) => {
+        if (p.deviceId !== deviceProfile.deviceId) {
+          p.isHost = false;
+          if (oldHost && p.deviceId === oldHost.deviceId) {
+            p.connected = false;
+          }
         }
       });
+      onlineState.players = cleanHumans;
+
       const botBox = document.getElementById('online-include-bots');
-      if (botBox) botBox.checked = onlineState.players.some(p => p.isBot);
+      if (botBox) botBox.checked = hadBots;
       const feeSel = document.getElementById('online-entry-fee');
       if (feeSel) feeSel.value = String(ArcadeWallet.normalizeEntryFee(onlineState.entryFee));
 
@@ -5005,6 +5043,7 @@
         const restored = JSON.parse(JSON.stringify(onlineState.hostBackup.gameState));
         restored.mode = 'online';
         restored.stateVersion = (Number(restored.stateVersion) || 1) + 1;
+        restored.turnSeq = Number(restored.turnSeq) || 1;
         restored.turnTimeLeft = Math.max(15, Number(restored.turnTimeLeft) || 15);
         masterDeckCatalog.clear();
         createFullDeck106().forEach(t => masterDeckCatalog.set(t.id, { ...t }));
@@ -5269,21 +5308,34 @@
 
       if (msg.type === 'TIMER_SYNC') {
         if (gameState && gameState.mode === 'online' && !gameState.winnerId) {
-          const prevTurnIdx = Number(gameState.currentTurnIdx);
-          gameState.turnTimeLeft = Math.max(0, Number(msg.turnTimeLeft) || 0);
-          gameState.currentTurnIdx = Number.isFinite(msg.currentTurnIdx) ? msg.currentTurnIdx : gameState.currentTurnIdx;
-
-          // 若先前因網路瞬斷暫存了本回合出牌/抽牌封包，一旦收到房主計時同步且仍在同一回合，立即自動補送！
           const pend = onlineState.pendingPlayerAction;
+          const incomingTurnIdx = Number.isFinite(msg.currentTurnIdx) ? Number(msg.currentTurnIdx) : Number(gameState.currentTurnIdx);
+          const incomingTurnSeq = Number(msg.turnSeq || 0);
+
+          // 若玩家剛按下「完成出牌／抽牌結束」，檢查此 TIMER_SYNC 是否為房主尚未收到封包前的在途舊計時封包
           if (pend && pend.matchId === gameState.matchId) {
-            if (Number(gameState.currentTurnIdx) !== Number(pend.turnIdx)) {
+            const hostAdvanced = incomingTurnIdx !== Number(pend.turnIdx)
+              || (incomingTurnSeq > 0 && pend.turnSeq > 0 && incomingTurnSeq > Number(pend.turnSeq));
+            if (hostAdvanced) {
               onlineState.pendingPlayerAction = null;
-            } else if (!pend.delivered || Date.now() - Number(pend.sentAt || 0) > 1600) {
-              if (sendToHostTransport(pend.payload)) {
-                pend.delivered = true;
-                pend.sentAt = Date.now();
+            } else {
+              if (!pend.delivered || Date.now() - Number(pend.sentAt || 0) > 1600) {
+                if (sendToHostTransport(pend.payload)) {
+                  pend.delivered = true;
+                  pend.sentAt = Date.now();
+                }
+              }
+              if (Date.now() - Number(pend.sentAt || 0) < 4000) {
+                return;
               }
             }
+          }
+
+          const prevTurnIdx = Number(gameState.currentTurnIdx);
+          gameState.turnTimeLeft = Math.max(0, Number(msg.turnTimeLeft) || 0);
+          gameState.currentTurnIdx = incomingTurnIdx;
+          if (incomingTurnSeq > 0) {
+            gameState.turnSeq = Math.max(Number(gameState.turnSeq || 1), incomingTurnSeq);
           }
 
           const endBtn = document.getElementById('btn-end-turn-or-draw');
@@ -5338,6 +5390,21 @@
         if (!cleanState) return;
         if (incomingVer > 0) cleanState.stateVersion = incomingVer;
 
+        // 若本機剛按「完成出牌／抽牌」正等待房主確認，忽略交叉在途的舊回合 GAME_SYNC（若被拒絕，ACTION_REJECTED 已先清空 pendingPlayerAction）
+        const pendSync = onlineState.pendingPlayerAction;
+        if (
+          pendSync &&
+          pendSync.delivered &&
+          gameState &&
+          pendSync.matchId === cleanState.matchId &&
+          !cleanState.winnerId &&
+          Number(cleanState.currentTurnIdx) === Number(pendSync.turnIdx) &&
+          (!cleanState.turnSeq || !pendSync.turnSeq || Number(cleanState.turnSeq) <= Number(pendSync.turnSeq)) &&
+          (Date.now() - Number(pendSync.sentAt || 0) < 3500)
+        ) {
+          return;
+        }
+
         // 零回溯保護：若房主剛從背景切回重連廣播，且目前正輪到本機賓客回合並已在桌面擺牌中，
         // 保留本機未提交之桌面草稿與手牌進度，絕不把已擺上桌的牌洗回手牌架！
         const isSameOngoingTurn = Boolean(
@@ -5354,6 +5421,7 @@
 
         if (isSameOngoingTurn) {
           gameState.stateVersion = Math.max(Number(gameState.stateVersion || 0), Number(cleanState.stateVersion || 0));
+          gameState.turnSeq = Math.max(Number(gameState.turnSeq || 1), Number(cleanState.turnSeq || 1));
           gameState.turnTimeLeft = cleanState.turnTimeLeft;
           gameState.poolCount = cleanState.poolCount;
           (cleanState.players || []).forEach((cp) => {
@@ -5391,18 +5459,26 @@
           if (badge) badge.textContent = `房號 ${code}`;
           ArcadeWallet.syncPresence();
           ArcadeWallet.renderInviteBanner();
-      ArcadeWallet.renderDmBannerAndBadge();
+          ArcadeWallet.renderDmBannerAndBadge();
         }
 
-        if (onlineState.pendingPlayerAction && Number(cleanState.currentTurnIdx) !== Number(onlineState.pendingPlayerAction.turnIdx)) {
-          onlineState.pendingPlayerAction = null;
+        if (onlineState.pendingPlayerAction) {
+          const pAct = onlineState.pendingPlayerAction;
+          if (
+            Number(cleanState.currentTurnIdx) !== Number(pAct.turnIdx) ||
+            (cleanState.turnSeq && pAct.turnSeq && Number(cleanState.turnSeq) > Number(pAct.turnSeq))
+          ) {
+            onlineState.pendingPlayerAction = null;
+          }
         }
         syncMyRackSlotsFromGameState();
         updateNetworkPingBadges(onlineState.pingMs, 'ok');
 
         if (isMyTurn() && !gameState.winnerId) {
           turnSnapshot = createTurnSnapshot();
-          if (!wasMyTurn) {
+          const alertTok = getMyTurnAlertToken(gameState);
+          if (!wasMyTurn && alertTok !== lastAlertedMyTurnToken) {
+            lastAlertedMyTurnToken = alertTok;
             playTileSound('place');
             showToast('輪到你的回合了！', 'info');
           }
@@ -5649,7 +5725,7 @@
       requestScreenWakeLock();
 
       onlineState.heartbeatTimer = setInterval(() => {
-        if (!onlineState.roomCode) return;
+        if (!onlineState.roomCode || onlineState.migrating) return;
 
         if (onlineState.transportMode === 'peerjs' && onlineState.peer && !onlineState.peer.destroyed && onlineState.peer.disconnected) {
           try { onlineState.peer.reconnect(); } catch (e) {}
@@ -5659,10 +5735,11 @@
           const now = Date.now();
           const toCheckIds = new Set([
             ...onlineState.guestConns.keys(),
-            ...onlineState.players.filter(p => !p.isHost && !p.isBot && p.connected !== false).map(p => p.deviceId)
+            ...onlineState.players.filter(p => !p.isHost && !p.isBot && p.deviceId !== deviceProfile.deviceId && p.connected !== false).map(p => p.deviceId)
           ]);
 
           toCheckIds.forEach((devId) => {
+            if (!devId || devId === deviceProfile.deviceId) return;
             const conn = onlineState.guestConns.get(devId);
             if (!conn && now < (onlineState.migrationGraceUntil || 0)) return;
             const lastSeen = onlineState.guestLastSeen.get(devId) || 0;
@@ -5818,14 +5895,36 @@
     ];
 
     function buildWaitingRoomRoster() {
-      const basePlayers = onlineState.players.filter(p => !p.isBot).slice(0, 4).map(p => {
+      if (onlineState.isHost && !onlineState.migrating && onlineState.roomCode) {
+        const hasSelf = onlineState.players.some(p => p && !p.isBot && p.deviceId === deviceProfile.deviceId);
+        if (!hasSelf) {
+          onlineState.players.unshift({
+            deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
+            name: deviceProfile.nickname,
+            chips: deviceProfile.chips,
+            equippedFrame: deviceProfile.equippedFrame || 'frame_default',
+            isHost: true,
+            isBot: false,
+            ready: false,
+            connected: true
+          });
+        }
+      }
+      const seenIds = new Set();
+      const basePlayers = onlineState.players.filter(p => {
+        if (!p || p.isBot || !p.deviceId || seenIds.has(p.deviceId)) return false;
+        seenIds.add(p.deviceId);
+        return true;
+      }).slice(0, 4).map(p => {
         if (p.deviceId === deviceProfile.deviceId) {
           return {
             ...p,
             accountId: getMyTowerAccountId(),
             name: deviceProfile.nickname,
             chips: deviceProfile.chips,
-            equippedFrame: deviceProfile.equippedFrame || 'frame_default'
+            equippedFrame: deviceProfile.equippedFrame || 'frame_default',
+            isHost: onlineState.isHost ? true : Boolean(p.isHost)
           };
         }
         return p;
@@ -7805,6 +7904,7 @@
         matchId: raw.matchId || '',
         roomCode: raw.roomCode || onlineState.roomCode,
         stateVersion: Number(raw.stateVersion) || 1,
+        turnSeq: Number(raw.turnSeq) || 1,
         turnDuration: Number(raw.turnDuration) || 60,
         entryFee: ArcadeWallet.normalizeEntryFee(raw.entryFee),
         turnTimeLeft: Number.isFinite(raw.turnTimeLeft) ? raw.turnTimeLeft : 60,
@@ -8048,6 +8148,7 @@
         matchId,
         roomCode: onlineState.roomCode,
         stateVersion: 1,
+        turnSeq: 1,
         turnDuration: turnSeconds,
         entryFee,
         turnTimeLeft: turnSeconds,
@@ -8089,6 +8190,9 @@
       ArcadeWallet.renderInviteBanner();
       ArcadeWallet.renderDmBannerAndBadge();
 
+      if (isMyTurn()) {
+        lastAlertedMyTurnToken = getMyTurnAlertToken(gameState);
+      }
       playTileSound('icebreak');
       renderAllGameUI();
       syncOnlineGameState();
@@ -8134,6 +8238,7 @@
           type: 'TIMER_SYNC',
           turnTimeLeft: gameState.turnTimeLeft,
           currentTurnIdx: gameState.currentTurnIdx,
+          turnSeq: Number(gameState.turnSeq) || 1,
           stateVersion: gameState.stateVersion,
           checksum: isHostEditingBoard ? '' : computeStateChecksum(gameState)
         });
@@ -8256,6 +8361,7 @@
     function advanceToNextTurn() {
       if (!gameState) return;
       clearLiveDraftBoard();
+      hideTransientTurnOverlays();
       if (remoteTimeoutGraceTimer) {
         clearTimeout(remoteTimeoutGraceTimer);
         remoteTimeoutGraceTimer = null;
@@ -8266,13 +8372,18 @@
       (gameState.tableMelds || []).forEach(m => { m.isNewThisTurn = false; });
       gameState.turnOwnedTableTileIds = [];
       gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
+      gameState.turnSeq = (Number(gameState.turnSeq) || 1) + 1;
       gameState.turnTimeLeft = gameState.turnDuration;
 
       verifyAndEnforce106CardConservation();
       if (isMyTurn()) {
         turnSnapshot = createTurnSnapshot();
-        playTileSound('place');
-        showToast('輪到你的回合了！', 'info');
+        const alertTok = getMyTurnAlertToken(gameState);
+        if (alertTok !== lastAlertedMyTurnToken) {
+          lastAlertedMyTurnToken = alertTok;
+          playTileSound('place');
+          showToast('輪到你的回合了！', 'info');
+        }
       }
       renderAllGameUI();
       if (onlineState.isHost) {
@@ -8408,6 +8519,7 @@
       }
 
       clearLiveDraftBoard();
+      hideTransientTurnOverlays();
       syncMeRackFromSlots();
       (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
       const prevCount = turnSnapshot ? turnSnapshot.myRack.length : (me.rack.length + ownedCount);
@@ -8442,6 +8554,7 @@
           onlineState.pendingPlayerAction = {
             matchId: gameState.matchId,
             turnIdx: gameState.currentTurnIdx,
+            turnSeq: Number(gameState.turnSeq) || 1,
             payload: winPayload,
             sentAt: Date.now(),
             delivered
@@ -8472,6 +8585,7 @@
         onlineState.pendingPlayerAction = {
           matchId: gameState.matchId,
           turnIdx: gameState.currentTurnIdx,
+          turnSeq: Number(gameState.turnSeq) || 1,
           payload: submitPayload,
           sentAt: Date.now(),
           delivered
@@ -8501,6 +8615,7 @@
         gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
       }
       clearLiveDraftBoard();
+      hideTransientTurnOverlays();
       clearPrevTurnModifiedMelds();
 
       syncMeRackFromSlots();
@@ -8540,6 +8655,7 @@
         onlineState.pendingPlayerAction = {
           matchId: gameState.matchId,
           turnIdx: gameState.currentTurnIdx,
+          turnSeq: Number(gameState.turnSeq) || 1,
           payload: drawPayload,
           sentAt: Date.now(),
           delivered
@@ -9889,21 +10005,34 @@
     }
 
     let lastVisualTurnKey = '';
+    let lastAlertedMyTurnToken = '';
     let lastUrgentSecondShown = -1;
     let turnFlashResetTimer = null;
     let urgentDigitResetTimer = null;
 
+    function getMyTurnAlertToken(state) {
+      if (!state) return '';
+      return `${state.matchId || ''}_seq${Number(state.turnSeq) || 1}_idx${Number(state.currentTurnIdx) || 0}`;
+    }
+
+    function hideTransientTurnOverlays() {
+      if (turnFlashResetTimer) { clearTimeout(turnFlashResetTimer); turnFlashResetTimer = null; }
+      if (urgentDigitResetTimer) { clearTimeout(urgentDigitResetTimer); urgentDigitResetTimer = null; }
+      const flash = document.getElementById('turn-start-flash');
+      if (flash) flash.classList.remove('playing');
+      const digit = document.getElementById('urgent-countdown-overlay');
+      if (digit) digit.classList.remove('playing');
+    }
+
     function clearTurnVisualCues() {
       lastVisualTurnKey = '';
+      lastAlertedMyTurnToken = '';
       lastUrgentSecondShown = -1;
       const edge = document.getElementById('turn-edge-glow');
       if (edge) edge.className = '';
       const dock = document.getElementById('player-rack-dock');
       if (dock) dock.classList.remove('my-turn-rack-glow', 'urgent-rack-glow');
-      const flash = document.getElementById('turn-start-flash');
-      if (flash) flash.classList.remove('playing');
-      const digit = document.getElementById('urgent-countdown-overlay');
-      if (digit) digit.classList.remove('playing');
+      hideTransientTurnOverlays();
     }
 
     function triggerTurnStartVisualFlash() {
@@ -9946,15 +10075,16 @@
       const myTurn = isMyTurn();
       const t = Math.max(0, Number(gameState.turnTimeLeft) || 0);
       const total = Math.max(1, Number(gameState.turnDuration) || 60);
-      const turnKey = `${gameState.matchId || ''}_${gameState.currentTurnIdx}_${myTurn ? 1 : 0}`;
+      const turnKey = getMyTurnAlertToken(gameState);
 
       if (myTurn && turnKey !== lastVisualTurnKey) {
         lastVisualTurnKey = turnKey;
+        lastAlertedMyTurnToken = turnKey;
         lastUrgentSecondShown = -1;
         triggerTurnStartVisualFlash();
       } else if (!myTurn) {
-        lastVisualTurnKey = turnKey;
         lastUrgentSecondShown = -1;
+        hideTransientTurnOverlays();
       }
 
       const edge = document.getElementById('turn-edge-glow');
@@ -10099,6 +10229,7 @@
               type: 'TIMER_SYNC',
               turnTimeLeft: gameState.turnTimeLeft,
               currentTurnIdx: gameState.currentTurnIdx,
+              turnSeq: Number(gameState.turnSeq) || 1,
               stateVersion: gameState.stateVersion,
               checksum: isHostEditingBoard ? '' : computeStateChecksum(gameState)
             });
