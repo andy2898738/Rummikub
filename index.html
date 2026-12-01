@@ -503,13 +503,36 @@
        PURE-VISUAL TURN & URGENT COUNTDOWN CUES (靜音也清晰可見)
     ========================================================= */
     @keyframes turnEdgeBreathe {
-      0%, 100% { box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.28), inset 0 0 4px rgba(56, 189, 248, 0.7); }
-      50% { box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.52), inset 0 0 6px rgba(125, 211, 252, 0.95); }
+      0%, 100% {
+        border-color: rgba(56, 189, 248, 0.78);
+        box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.34), inset 0 0 6px rgba(125, 211, 252, 0.72);
+      }
+      50% {
+        border-color: rgba(125, 211, 252, 0.98);
+        box-shadow: inset 0 0 34px rgba(56, 189, 248, 0.56), inset 0 0 10px rgba(186, 230, 253, 0.95);
+      }
+    }
+
+    @keyframes warnEdgePulse {
+      0%, 100% {
+        border-color: rgba(245, 158, 11, 0.84);
+        box-shadow: inset 0 0 22px rgba(245, 158, 11, 0.36), inset 0 0 7px rgba(251, 191, 36, 0.82);
+      }
+      50% {
+        border-color: rgba(253, 224, 71, 0.98);
+        box-shadow: inset 0 0 40px rgba(245, 158, 11, 0.65), inset 0 0 11px rgba(254, 240, 138, 0.96);
+      }
     }
 
     @keyframes urgentEdgePulse {
-      0%, 100% { box-shadow: inset 0 0 34px rgba(244, 63, 94, 0.42), inset 0 0 5px rgba(251, 113, 133, 0.85); }
-      50% { box-shadow: inset 0 0 64px rgba(244, 63, 94, 0.78), inset 0 0 9px rgba(254, 205, 211, 1); }
+      0%, 100% {
+        border-color: rgba(244, 63, 94, 0.88);
+        box-shadow: inset 0 0 28px rgba(244, 63, 94, 0.48), inset 0 0 8px rgba(251, 113, 133, 0.9);
+      }
+      50% {
+        border-color: rgba(254, 205, 211, 1);
+        box-shadow: inset 0 0 54px rgba(244, 63, 94, 0.84), inset 0 0 14px rgba(254, 205, 211, 1);
+      }
     }
 
     @keyframes turnBannerPop {
@@ -527,33 +550,34 @@
       100% { opacity: 0; transform: translate(-50%, -50%) scale(0.84); }
     }
 
+    /* 僅包覆中間牌桌外框之加粗三段式光框（青藍 → 6~10s 琥珀橘 → 1~5s 警戒紅） */
     #turn-edge-glow {
-      position: fixed;
+      position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 38;
+      z-index: 20;
       opacity: 0;
-      transition: opacity 0.25s ease;
+      border: 4.5px solid transparent;
+      border-radius: 10px;
+      transition: opacity 0.22s ease, border-color 0.22s ease;
     }
 
     #turn-edge-glow.mode-my-turn {
       opacity: 1;
+      border-width: 4.5px;
       animation: turnEdgeBreathe 2.2s ease-in-out infinite;
+    }
+
+    #turn-edge-glow.mode-warn {
+      opacity: 1;
+      border-width: 5px;
+      animation: warnEdgePulse 1.25s ease-in-out infinite;
     }
 
     #turn-edge-glow.mode-urgent {
       opacity: 1;
-      animation: urgentEdgePulse 0.85s ease-in-out infinite;
-    }
-
-    #player-rack-dock.my-turn-rack-glow {
-      border-top: 2px solid rgba(56, 189, 248, 0.85) !important;
-      box-shadow: 0 -8px 26px rgba(56, 189, 248, 0.28) !important;
-    }
-
-    #player-rack-dock.urgent-rack-glow {
-      border-top: 2px solid rgba(244, 63, 94, 0.95) !important;
-      box-shadow: 0 -10px 30px rgba(244, 63, 94, 0.45) !important;
+      border-width: 5.5px;
+      animation: urgentEdgePulse 0.82s ease-in-out infinite;
     }
 
     #table-timer-bar-track {
@@ -1335,9 +1359,6 @@
   <!-- 頂部前鏡頭專屬無圖示安全避讓列（確保首頁、等待房、遊戲中上方皆不會被前鏡頭遮擋） -->
   <div id="camera-cutout-spacer" aria-hidden="true"></div>
 
-  <!-- 全螢幕回合／倒數視覺邊框光暈（純視覺、完全不擋操作） -->
-  <div id="turn-edge-glow" aria-hidden="true"></div>
-
   <!-- Toast Notification Layer -->
   <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
 
@@ -1558,6 +1579,7 @@
     </div>
 
     <div id="table-board-scroll" onclick="onTableBoardTap(event)" ondragover="onTableBoardDragOver(event)" ondrop="onTableBoardDrop(event)" class="flex-1 min-h-0 overflow-hidden px-2 py-1.5 flex flex-col justify-center items-center relative cursor-pointer">
+      <div id="turn-edge-glow" aria-hidden="true"></div>
       <div id="table-timer-bar-track" aria-hidden="true"><div id="table-timer-bar-fill"></div></div>
       <div id="turn-start-flash" aria-hidden="true">
         <div class="text-base sm:text-xl font-black text-white tracking-wide">⚡ 輪到你的回合！</div>
@@ -9756,15 +9778,12 @@
       }
 
       const edge = document.getElementById('turn-edge-glow');
-      const dock = document.getElementById('player-rack-dock');
       const isUrgent = Boolean(myTurn && t >= 1 && t <= 5);
+      const isWarn = Boolean(myTurn && t >= 6 && t <= 10);
       if (edge) {
-        edge.classList.toggle('mode-my-turn', Boolean(myTurn && !isUrgent));
+        edge.classList.toggle('mode-my-turn', Boolean(myTurn && !isWarn && !isUrgent));
+        edge.classList.toggle('mode-warn', isWarn);
         edge.classList.toggle('mode-urgent', isUrgent);
-      }
-      if (dock) {
-        dock.classList.toggle('my-turn-rack-glow', Boolean(myTurn && !isUrgent));
-        dock.classList.toggle('urgent-rack-glow', isUrgent);
       }
 
       const barFill = document.getElementById('table-timer-bar-fill');
