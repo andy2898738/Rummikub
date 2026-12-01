@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta id="app-viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta id="app-viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -29,6 +29,10 @@
       --effective-safe-bottom: max(8px, var(--cutout-floor-bottom), calc(var(--safe-bottom) + 4px));
       --effective-safe-left: max(var(--cutout-floor-left), var(--safe-left));
       --effective-safe-right: max(var(--cutout-floor-right), var(--safe-right));
+      --vv-top: 0px;
+      --vv-height: 100dvh;
+      --vv-bottom-inset: 0px;
+      --kb-top-clearance: 10px;
     }
 
     html.is-portrait-fullscreen {
@@ -1352,6 +1356,142 @@
       border-color: rgba(251, 191, 36, 0.6) !important;
       box-shadow: 0 10px 28px rgba(251, 191, 36, 0.14);
     }
+
+    /* =========================================================
+       MOBILE SOFT-KEYBOARD AVOIDANCE (Android + iPhone iOS Safari / PWA / iframe)
+       涵蓋直式與橫式：對戰聊天室、等待室聊天框、1對1好友私訊彈窗
+    ========================================================= */
+    .kb-only-btn,
+    #waiting-chat-kb-header {
+      display: none !important;
+    }
+
+    html.kb-open .kb-only-btn {
+      display: inline-flex !important;
+    }
+
+    /* 1. 對戰中浮動聊天室 (#ingame-chat-panel)：自動貼齊虛擬鍵盤正上方並縮放訊息區 */
+    html.kb-open #ingame-chat-panel:not(.hidden) {
+      position: fixed !important;
+      z-index: 88 !important;
+      top: auto !important;
+      bottom: calc(var(--vv-bottom-inset, 0px) + 6px) !important;
+      left: max(10px, var(--effective-safe-left)) !important;
+      right: max(10px, var(--effective-safe-right)) !important;
+      width: auto !important;
+      max-width: 540px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      max-height: calc(var(--vv-height, 100dvh) - var(--kb-top-clearance, 10px) - 8px) !important;
+      padding: 9px 12px !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+    }
+
+    html.kb-open #ingame-chat-messages {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 44px !important;
+      max-height: 170px !important;
+    }
+
+    html.kb-open-compact #ingame-chat-panel .chat-quick-phrases {
+      display: none !important;
+    }
+
+    /* 2. 等待室聊天框 (#waiting-chat-box)：打字時浮起至鍵盤正上方，解除父層毛玻璃 fixed 限制 */
+    html.kb-waiting-chat #online-waiting-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    html.kb-waiting-chat #waiting-chat-kb-header {
+      display: flex !important;
+    }
+
+    html.kb-waiting-chat #waiting-chat-box {
+      position: fixed !important;
+      z-index: 89 !important;
+      top: auto !important;
+      bottom: calc(var(--vv-bottom-inset, 0px) + 6px) !important;
+      left: max(10px, var(--effective-safe-left)) !important;
+      right: max(10px, var(--effective-safe-right)) !important;
+      width: auto !important;
+      max-width: 560px !important;
+      margin: 0 auto !important;
+      height: auto !important;
+      min-height: 98px !important;
+      max-height: min(260px, calc(var(--vv-height, 100dvh) - var(--kb-top-clearance, 10px) - 8px)) !important;
+      background: rgba(15, 23, 42, 0.97) !important;
+      border: 1.5px solid rgba(34, 211, 238, 0.72) !important;
+      box-shadow: 0 -10px 32px rgba(2, 6, 23, 0.88), 0 0 0 9999px rgba(2, 6, 23, 0.48) !important;
+      padding: 8px 11px !important;
+      gap: 6px !important;
+      border-radius: 18px !important;
+    }
+
+    html.day-mode.kb-waiting-chat #waiting-chat-box {
+      background: rgba(255, 255, 255, 0.98) !important;
+      border-color: rgba(2, 132, 199, 0.72) !important;
+      box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.24), 0 0 0 9999px rgba(15, 23, 42, 0.34) !important;
+    }
+
+    html.kb-waiting-chat #waiting-chat-messages {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 38px !important;
+      max-height: 150px !important;
+    }
+
+    /* 3. 好友 1對1 私訊彈窗 (#rummi-dm-modal) 與帳號/邀請彈窗：對齊真實可視區域 (支援 iPhone visualViewport.offsetTop) */
+    html.kb-open #rummi-dm-modal:not(.hidden),
+    html.kb-open #tower-account-modal:not(.hidden),
+    html.kb-open #invite-friends-modal:not(.hidden) {
+      top: var(--vv-top, 0px) !important;
+      height: var(--vv-height, 100dvh) !important;
+      bottom: auto !important;
+      align-items: flex-end !important;
+      padding-top: var(--kb-top-clearance, 8px) !important;
+      padding-bottom: 6px !important;
+      padding-left: max(10px, var(--effective-safe-left)) !important;
+      padding-right: max(10px, var(--effective-safe-right)) !important;
+    }
+
+    html.kb-open #rummi-dm-modal > div {
+      max-width: 540px !important;
+      max-height: calc(var(--vv-height, 100dvh) - var(--kb-top-clearance, 8px) - 8px) !important;
+      padding: 10px 12px !important;
+      gap: 6px !important;
+      border-radius: 20px !important;
+      overflow: hidden !important;
+    }
+
+    html.kb-open #rummi-dm-messages {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 44px !important;
+      max-height: 175px !important;
+    }
+
+    html.kb-open-compact #rummi-dm-modal .dm-quick-phrases,
+    html.kb-open-compact #rummi-dm-modal .dm-subtitle-hint {
+      display: none !important;
+    }
+
+    html.kb-open #tower-account-modal > div,
+    html.kb-open #invite-friends-modal > div {
+      max-height: calc(var(--vv-height, 100dvh) - var(--kb-top-clearance, 8px) - 8px) !important;
+      overflow-y: auto !important;
+    }
+
+    /* 橫向小空間輸入 6 碼房號時自動收合上方裝飾區塊，確保房號輸入框不被鍵盤遮住 */
+    html.kb-open-compact.kb-join-code #entry-hero-block,
+    html.kb-open-compact.kb-join-code #btn-create-room,
+    html.kb-open-compact.kb-join-code #entry-divider,
+    html.kb-open-compact.kb-join-code #entry-safety-bar,
+    html.kb-open-compact.kb-join-code #lobby-footer-bar {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="flex flex-col h-dvh overflow-hidden">
@@ -1532,12 +1672,16 @@
         </div>
 
         <div id="waiting-chat-box" class="flex-1 min-h-[96px] flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2.5 gap-1.5">
+          <div id="waiting-chat-kb-header" class="hidden items-center justify-between text-[11px] font-black text-cyan-300 pb-1 border-b border-slate-700/60 shrink-0">
+            <span>💬 等待室即時聊天</span>
+            <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-bold text-[11px] cursor-pointer">⌨️ 收起</button>
+          </div>
           <div id="waiting-chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1.5 pr-1 text-xs leading-relaxed"></div>
           <div class="flex gap-1.5 shrink-0">
             <input id="waiting-chat-input" type="text" maxlength="50" placeholder="在等待室聊天..."
               onkeydown="if(event.key === 'Enter') sendChatMessage('waiting')"
               class="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            <button type="button" onclick="sendChatMessage('waiting')" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
           </div>
         </div>
       </div>
@@ -1632,28 +1776,31 @@
 
   <!-- FLOATING IN-GAME CHAT -->
   <div id="ingame-chat-panel" class="hidden fixed bottom-28 right-3 z-50 w-[22.5rem] sm:w-[25rem] max-w-[92vw] max-h-[75dvh] flex flex-col bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl p-3.5 shadow-2xl gap-2">
-    <div class="flex items-center justify-between shrink-0">
-      <span class="text-sm font-black text-cyan-300 leading-snug">💬 對戰聊天室（滾輪/滑動查看全部）</span>
-      <button type="button" onclick="toggleIngameChat()" class="px-1.5 py-0.5 text-sm text-slate-400 hover:text-white cursor-pointer">✕</button>
+    <div class="flex items-center justify-between gap-2 shrink-0">
+      <span class="text-sm font-black text-cyan-300 leading-snug truncate">💬 對戰聊天室</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="kb-only-btn hidden items-center px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-[11px] font-bold text-slate-200 cursor-pointer">⌨️ 收起</button>
+        <button type="button" onclick="toggleIngameChat()" class="px-1.5 py-0.5 text-sm text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
     </div>
-    <div class="flex flex-wrap gap-1.5 shrink-0 max-h-24 overflow-y-auto overscroll-contain">
-      <button type="button" onclick="sendQuickPhrase('👏 漂亮好牌！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">👏 漂亮好牌</button>
-      <button type="button" onclick="sendQuickPhrase('🤔 讓我想想...')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🤔 讓我想想</button>
-      <button type="button" onclick="sendQuickPhrase('🔥 準備破冰囉！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🔥 準備破冰</button>
-      <button type="button" onclick="sendQuickPhrase('😎 就這？換我表演了！')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😎 就這？</button>
-      <button type="button" onclick="sendQuickPhrase('⏰ 快一點啦，等到花都謝了！')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">⏰ 快一點啦</button>
-      <button type="button" onclick="sendQuickPhrase('😂 慢慢抽牌喔，不客氣～')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😂 慢慢抽牌</button>
-      <button type="button" onclick="sendQuickPhrase('🥶 欸欸，你還沒破冰喔？')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">🥶 還沒破冰？</button>
-      <button type="button" onclick="sendQuickPhrase('🤡 牌桌全拆光，看你怎麼接！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">🤡 拆牌大師</button>
-      <button type="button" onclick="sendQuickPhrase('😏 抱歉，我這把牌太順了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😏 牌太順了</button>
-      <button type="button" onclick="sendQuickPhrase('😈 各位準備付底注吧，我要收尾了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😈 準備收尾</button>
+    <div class="chat-quick-phrases flex flex-wrap gap-1.5 shrink-0 max-h-24 overflow-y-auto overscroll-contain">
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('👏 漂亮好牌！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">👏 漂亮好牌</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('🤔 讓我想想...')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🤔 讓我想想</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('🔥 準備破冰囉！')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] leading-snug font-bold text-cyan-200 whitespace-nowrap cursor-pointer">🔥 準備破冰</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😎 就這？換我表演了！')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😎 就這？</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('⏰ 快一點啦，等到花都謝了！')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">⏰ 快一點啦</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😂 慢慢抽牌喔，不客氣～')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😂 慢慢抽牌</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('🥶 欸欸，你還沒破冰喔？')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">🥶 還沒破冰？</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('🤡 牌桌全拆光，看你怎麼接！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">🤡 拆牌大師</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😏 抱歉，我這把牌太順了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😏 牌太順了</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😈 各位準備付底注吧，我要收尾了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😈 準備收尾</button>
     </div>
     <div id="ingame-chat-messages" class="h-44 sm:h-52 overflow-y-auto overscroll-contain bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 space-y-1.5 text-[13px] leading-relaxed"></div>
     <div class="flex gap-1.5 shrink-0">
       <input id="ingame-chat-input" type="text" maxlength="60" placeholder="輸入訊息..."
         onkeydown="if(event.key === 'Enter') sendChatMessage('ingame')"
         class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs sm:text-sm leading-normal text-white focus:outline-none focus:border-cyan-400" />
-      <button type="button" onclick="sendChatMessage('ingame')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs sm:text-sm leading-normal whitespace-nowrap shrink-0 cursor-pointer">送出</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('ingame')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs sm:text-sm leading-normal whitespace-nowrap shrink-0 cursor-pointer">送出</button>
     </div>
   </div>
 
@@ -1793,26 +1940,29 @@
       <div class="flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
           <h3 id="rummi-dm-title" class="text-sm sm:text-base font-black text-emerald-300 truncate">💬 好友私訊</h3>
-          <div class="text-[11px] text-slate-400">保留最近 40 則 · 與遊戲世界大樓即時同步</div>
+          <div class="dm-subtitle-hint text-[11px] text-slate-400">保留最近 40 則 · 與遊戲世界大樓即時同步</div>
         </div>
-        <button type="button" onclick="closeRummiDmModal()" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 cursor-pointer">✕</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="kb-only-btn hidden items-center px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-[11px] font-bold text-slate-200 cursor-pointer">⌨️ 收起</button>
+          <button type="button" onclick="closeRummiDmModal()" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 cursor-pointer">✕</button>
+        </div>
       </div>
 
       <div id="rummi-dm-messages" class="h-52 sm:h-64 overflow-y-auto overscroll-contain bg-slate-950/65 border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2"></div>
 
-      <div class="flex flex-wrap gap-1.5 shrink-0">
-        <button type="button" onclick="sendRummiDmMessage('🎮 要不要開一局拉密？')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">🎮 要不要開一局？</button>
-        <button type="button" onclick="sendRummiDmMessage('⏳ 3 缺 1，等你喔！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">⏳ 3 缺 1 等你</button>
-        <button type="button" onclick="sendRummiDmMessage('👌 馬上到！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">👌 馬上到</button>
-        <button type="button" onclick="sendRummiDmMessage('😅 稍等我一下喔')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">😅 稍等一下</button>
+      <div class="dm-quick-phrases flex flex-wrap gap-1.5 shrink-0">
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('🎮 要不要開一局拉密？')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">🎮 要不要開一局？</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('⏳ 3 缺 1，等你喔！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">⏳ 3 缺 1 等你</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('👌 馬上到！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">👌 馬上到</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('😅 稍等我一下喔')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">😅 稍等一下</button>
       </div>
 
       <div class="flex gap-1.5 shrink-0">
-        <button type="button" id="btn-dm-drop-room" onclick="sendRummiDmRoomCard()" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs whitespace-nowrap shrink-0 cursor-pointer" title="在私訊中附帶目前房號邀請卡">📨 丟房號</button>
+        <button type="button" id="btn-dm-drop-room" onmousedown="event.preventDefault()" onclick="sendRummiDmRoomCard()" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs whitespace-nowrap shrink-0 cursor-pointer" title="在私訊中附帶目前房號邀請卡">📨 丟房號</button>
         <input id="rummi-dm-input" type="text" maxlength="80" placeholder="輸入私訊內容..."
           onkeydown="if(event.key === 'Enter') sendRummiDmMessage()"
           class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400" />
-        <button type="button" onclick="sendRummiDmMessage()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer">送出</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer">送出</button>
       </div>
     </div>
   </div>
@@ -1972,10 +2122,22 @@
       return Boolean(isMatchBrowserLocked && gameState && !gameState.winnerId);
     }
 
+    function isEditableTextElement(el) {
+      if (!el || typeof el !== 'object') return false;
+      const tag = (el.tagName || '').toUpperCase();
+      if (tag === 'TEXTAREA') return !el.disabled && !el.readOnly;
+      if (tag === 'INPUT') {
+        const type = String(el.type || 'text').toLowerCase();
+        const nonText = ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'file', 'color', 'hidden'];
+        return !nonText.includes(type) && !el.disabled && !el.readOnly;
+      }
+      return Boolean(el.isContentEditable);
+    }
+
     function armGlobalBackGuard() {
       const vp = document.getElementById('app-viewport-meta');
       if (vp) {
-        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content');
       }
       if (isBootHistoryArmed) return;
       try {
@@ -1991,6 +2153,16 @@
           window.history.pushState({ rummiUserGuard: Date.now() }, '', window.location.href);
           isUserGestureHistoryArmed = true;
         } catch (err) {}
+      }
+      // 打字或點擊輸入框/聊天面板時不重新呼叫 requestFullscreen，避免 Android 強制收起虛擬鍵盤
+      const targetEl = e && e.target;
+      if (
+        document.documentElement.classList.contains('kb-open') ||
+        isEditableTextElement(document.activeElement) ||
+        isEditableTextElement(targetEl) ||
+        (targetEl && targetEl.closest && targetEl.closest('#ingame-chat-panel, #waiting-chat-box, #rummi-dm-modal, #tower-account-modal, #invite-friends-modal'))
+      ) {
+        return;
       }
       // 進入拉密後自動強制維持全螢幕模式
       if (!isNativeFullscreen()) {
@@ -2293,7 +2465,7 @@
 
       const fullscreenLike = isAnyFullscreenActive() || isStandaloneApp || isTouchDevice || docEl.classList.contains('force-portrait-fullscreen');
       const compactLandscape = docEl.classList.contains('is-landscape-compact')
-        || (window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560);
+        || (window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560);
       const isPortrait = !compactLandscape;
 
       docEl.classList.toggle('is-any-fullscreen', fullscreenLike);
@@ -3732,7 +3904,11 @@
 
     function closeRummiDmModal() {
       stopRummiDmWatch();
-      document.getElementById('rummi-dm-modal')?.classList.add('hidden');
+      const modal = document.getElementById('rummi-dm-modal');
+      if (modal && modal.contains(document.activeElement) && typeof dismissActiveKeyboard === 'function') {
+        dismissActiveKeyboard();
+      }
+      modal?.classList.add('hidden');
       ArcadeWallet.renderDmBannerAndBadge();
     }
 
@@ -5935,6 +6111,10 @@
     function toggleIngameChat() {
       const panel = document.getElementById('ingame-chat-panel');
       if (!panel) return;
+      const willHide = !panel.classList.contains('hidden');
+      if (willHide && panel.contains(document.activeElement) && typeof dismissActiveKeyboard === 'function') {
+        dismissActiveKeyboard();
+      }
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
         onlineState.unreadChatCount = 0;
@@ -6050,7 +6230,7 @@
     let masterDeckCatalog = new Map();
 
     function isCompactLandscapeViewport() {
-      return window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560;
+      return window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560;
     }
 
     function isCompactLandscapeMode() {
@@ -9951,10 +10131,208 @@
       }
     }
 
+    // =========================================================
+    // CROSS-PLATFORM SOFT KEYBOARD AVOIDANCE (Android + iPhone iOS Safari / PWA / Embedded iframe)
+    // =========================================================
+    const kbBaselineByOri = { port: 0, land: 0 };
+    let kbBlurDebounceTimer = null;
+    let kbFocusWarmupUntil = 0;
+    let kbSawViewportShrink = false;
+    let kbFollowTimers = [];
+
+    function scrollActiveChatListToBottom(activeEl) {
+      const id = activeEl && activeEl.id;
+      let boxId = '';
+      if (id === 'ingame-chat-input') boxId = 'ingame-chat-messages';
+      else if (id === 'waiting-chat-input') boxId = 'waiting-chat-messages';
+      else if (id === 'rummi-dm-input') boxId = 'rummi-dm-messages';
+      if (!boxId) return;
+      const box = document.getElementById(boxId);
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function restoreIOSViewportScroll() {
+      try {
+        if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      } catch (e) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          if (window.parent.scrollY !== 0 || window.parent.scrollX !== 0) window.parent.scrollTo(0, 0);
+          if (window.parent.document?.documentElement) window.parent.document.documentElement.scrollTop = 0;
+          if (window.parent.document?.body) window.parent.document.body.scrollTop = 0;
+        }
+      } catch (e) {}
+    }
+
+    function dismissActiveKeyboard() {
+      kbFocusWarmupUntil = 0;
+      kbSawViewportShrink = false;
+      const activeEl = document.activeElement;
+      if (isEditableTextElement(activeEl) && typeof activeEl.blur === 'function') {
+        activeEl.blur();
+      }
+      syncKeyboardViewportMetrics();
+      setTimeout(restoreIOSViewportScroll, 60);
+    }
+    window.dismissActiveKeyboard = dismissActiveKeyboard;
+
+    function syncKeyboardViewportMetrics() {
+      const docEl = document.documentElement;
+      if (!docEl) return;
+
+      const layoutW = Math.max(1, window.innerWidth || docEl.clientWidth || 390);
+      const layoutH = Math.max(1, window.innerHeight || docEl.clientHeight || 780);
+      const oriKey = layoutW >= 540 ? 'land' : 'port';
+
+      const vv = window.__mockVisualViewport || window.visualViewport;
+      let effTop = vv && Number.isFinite(Number(vv.offsetTop)) ? Math.max(0, Number(vv.offsetTop)) : 0;
+      let effHeight = vv && Number.isFinite(Number(vv.height)) && Number(vv.height) > 0 ? Number(vv.height) : layoutH;
+
+      let parentLayoutH = 0;
+      try {
+        if (window.parent && window.parent !== window && window.parent.location && window.parent.location.origin === window.location.origin) {
+          parentLayoutH = Number(window.parent.innerHeight) || 0;
+          const pvv = window.parent.__mockVisualViewport || window.parent.visualViewport;
+          const frameTop = window.frameElement?.getBoundingClientRect?.()?.top || 0;
+          if (pvv && Number.isFinite(Number(pvv.height)) && Number(pvv.height) > 0) {
+            const pRelTop = Math.max(0, (Number(pvv.offsetTop) || 0) - frameTop);
+            effTop = Math.max(effTop, pRelTop);
+            effHeight = Math.min(effHeight, Number(pvv.height));
+          }
+        }
+      } catch (e) {}
+
+      const activeEl = document.activeElement;
+      const editableFocused = isEditableTextElement(activeEl);
+
+      if (!editableFocused && effTop < 6 && Math.abs(layoutH - effHeight) < 40) {
+        kbBaselineByOri[oriKey] = Math.max(layoutH, effHeight);
+      } else if (!kbBaselineByOri[oriKey]) {
+        kbBaselineByOri[oriKey] = Math.max(layoutH, effHeight, parentLayoutH);
+      }
+
+      const baselineH = kbBaselineByOri[oriKey] || layoutH;
+      const localBottomGap = Math.max(0, layoutH - (effTop + effHeight));
+      const localShrink = localBottomGap + effTop;
+      const baseShrink = Math.max(0, baselineH - effHeight);
+      const parentShrink = parentLayoutH > 0 ? Math.max(0, parentLayoutH - effHeight) : 0;
+      const kbShrink = Math.max(localShrink, baseShrink, parentShrink);
+
+      if (editableFocused && kbShrink > 85) {
+        kbSawViewportShrink = true;
+      }
+
+      // 若使用者按了 Android 導覽列「∨」直接收起鍵盤（未觸發 blur），自動解除輸入狀態
+      if (editableFocused && kbSawViewportShrink && kbShrink < 35 && Date.now() > kbFocusWarmupUntil) {
+        kbSawViewportShrink = false;
+        if (activeEl && typeof activeEl.blur === 'function') {
+          activeEl.blur();
+        }
+      }
+
+      const stillFocused = isEditableTextElement(document.activeElement);
+      const coarseTouch = Boolean(
+        window.__forceTouchKeyboardMode ||
+        window.matchMedia?.('(pointer: coarse)')?.matches ||
+        ('ontouchstart' in window) ||
+        (navigator.maxTouchPoints > 0)
+      );
+      const inWarmup = coarseTouch && Date.now() <= kbFocusWarmupUntil;
+      const kbOpen = Boolean(stillFocused && (kbShrink > 65 || inWarmup));
+
+      const effBottomInset = kbOpen ? Math.max(0, Math.round(layoutH - (effTop + effHeight))) : 0;
+      const baseSafeTop = docEl.classList.contains('has-mobile-top-spacer') ? 56 : 10;
+      const topClearance = kbOpen ? Math.max(8, Math.round(baseSafeTop - effTop)) : 10;
+      const kbCompact = Boolean(kbOpen && effHeight <= 320);
+      const activeId = (stillFocused && document.activeElement?.id) || '';
+
+      docEl.style.setProperty('--vv-top', `${kbOpen ? Math.round(effTop) : 0}px`);
+      docEl.style.setProperty('--vv-height', kbOpen ? `${Math.max(120, Math.round(effHeight))}px` : '100dvh');
+      docEl.style.setProperty('--vv-bottom-inset', `${effBottomInset}px`);
+      docEl.style.setProperty('--kb-top-clearance', `${topClearance}px`);
+
+      const wasKbOpen = docEl.classList.contains('kb-open');
+      docEl.classList.toggle('kb-open', kbOpen);
+      docEl.classList.toggle('kb-open-compact', kbCompact);
+      docEl.classList.toggle('kb-waiting-chat', Boolean(kbOpen && activeId === 'waiting-chat-input'));
+      docEl.classList.toggle('kb-join-code', Boolean(kbOpen && activeId === 'join-room-code-input'));
+
+      if (kbOpen) {
+        scrollActiveChatListToBottom(document.activeElement);
+      } else if (wasKbOpen && !stillFocused) {
+        restoreIOSViewportScroll();
+      }
+    }
+    window.syncKeyboardViewportMetrics = syncKeyboardViewportMetrics;
+
+    function scheduleKeyboardFollowPasses() {
+      kbFollowTimers.forEach(t => clearTimeout(t));
+      kbFollowTimers = [50, 150, 300, 480].map(ms => setTimeout(syncKeyboardViewportMetrics, ms));
+    }
+
+    function installMobileKeyboardAvoidance() {
+      syncKeyboardViewportMetrics();
+
+      document.addEventListener('focusin', (e) => {
+        if (!isEditableTextElement(e.target)) return;
+        if (kbBlurDebounceTimer) {
+          clearTimeout(kbBlurDebounceTimer);
+          kbBlurDebounceTimer = null;
+        }
+        kbSawViewportShrink = false;
+        kbFocusWarmupUntil = Date.now() + 450;
+        syncKeyboardViewportMetrics();
+        scheduleKeyboardFollowPasses();
+      });
+
+      document.addEventListener('focusout', () => {
+        if (kbBlurDebounceTimer) clearTimeout(kbBlurDebounceTimer);
+        kbBlurDebounceTimer = setTimeout(() => {
+          kbBlurDebounceTimer = null;
+          if (!isEditableTextElement(document.activeElement)) {
+            kbFocusWarmupUntil = 0;
+            kbSawViewportShrink = false;
+            syncKeyboardViewportMetrics();
+            restoreIOSViewportScroll();
+            syncLandscapeLayoutMode();
+          } else {
+            syncKeyboardViewportMetrics();
+          }
+        }, 120);
+      });
+
+      // 等待室聊天框浮起時，點擊外部半透明背景即可一鍵收起鍵盤（特別友善 iPhone 用戶）
+      document.addEventListener('pointerdown', (e) => {
+        if (!document.documentElement.classList.contains('kb-waiting-chat')) return;
+        const target = e.target;
+        if (target && target.closest && target.closest('#waiting-chat-box')) return;
+        dismissActiveKeyboard();
+      }, { passive: true });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncKeyboardViewportMetrics);
+        window.visualViewport.addEventListener('scroll', syncKeyboardViewportMetrics);
+      }
+      window.addEventListener('resize', syncKeyboardViewportMetrics);
+
+      try {
+        if (window.parent && window.parent !== window && window.parent.location && window.parent.location.origin === window.location.origin) {
+          if (window.parent.visualViewport) {
+            window.parent.visualViewport.addEventListener('resize', syncKeyboardViewportMetrics);
+            window.parent.visualViewport.addEventListener('scroll', syncKeyboardViewportMetrics);
+          }
+          window.parent.addEventListener('resize', syncKeyboardViewportMetrics);
+        }
+      } catch (e) {}
+    }
+
     function initApp() {
       syncRealWorldDayNight();
       setInterval(syncRealWorldDayNight, 30000);
       armGlobalBackGuard();
+      installMobileKeyboardAvoidance();
       syncLandscapeLayoutMode();
       loadOrCreateProfile();
       renderLobbyHeader();
