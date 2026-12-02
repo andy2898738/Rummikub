@@ -373,9 +373,7 @@
     .tile-orange { color: #d97706; }
 
     .modern-dock {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.86) 0%, rgba(9, 13, 22, 0.96) 100%);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 13, 22, 0.99) 100%);
       border-top: 1px solid rgba(148, 163, 184, 0.18);
       box-shadow: 0 -10px 30px rgba(2, 6, 23, 0.65);
     }
@@ -467,8 +465,7 @@
 
     .meld-group {
       position: relative;
-      background: rgba(30, 41, 59, 0.65);
-      backdrop-filter: blur(8px);
+      background: rgba(30, 41, 59, 0.88);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: calc(13px * var(--tbl-scale, 1));
       padding: calc(5px * var(--tbl-scale, 1)) calc(6px * var(--tbl-scale, 1));
@@ -483,14 +480,15 @@
 
     .meld-group.prev-turn-meld {
       border-color: rgba(251, 191, 36, 0.72);
-      background: rgba(51, 41, 24, 0.52);
+      background: rgba(51, 41, 24, 0.78);
       box-shadow: 0 0 14px rgba(251, 191, 36, 0.22), 0 4px 12px rgba(2, 6, 23, 0.35);
     }
 
     .meld-group.invalid-meld {
       border-color: #f43f5e;
-      background: rgba(136, 19, 55, 0.42);
-      animation: pulseWarn 1.2s infinite;
+      background: rgba(136, 19, 55, 0.62);
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.45);
+      animation: pulseWarn 1.2s ease-in-out infinite;
     }
 
     .meld-group.new-meld {
@@ -499,44 +497,26 @@
     }
 
     @keyframes pulseWarn {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
-      50% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.78; }
     }
 
     /* =========================================================
-       PURE-VISUAL TURN & URGENT COUNTDOWN CUES (靜音也清晰可見)
+       PURE-VISUAL TURN & URGENT COUNTDOWN CUES (GPU 純透明度動畫降溫版)
     ========================================================= */
     @keyframes turnEdgeBreathe {
-      0%, 100% {
-        border-color: rgba(56, 189, 248, 0.78);
-        box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.34), inset 0 0 6px rgba(125, 211, 252, 0.72);
-      }
-      50% {
-        border-color: rgba(125, 211, 252, 0.98);
-        box-shadow: inset 0 0 34px rgba(56, 189, 248, 0.56), inset 0 0 10px rgba(186, 230, 253, 0.95);
-      }
+      0%, 100% { opacity: 0.56; }
+      50% { opacity: 1; }
     }
 
     @keyframes warnEdgePulse {
-      0%, 100% {
-        border-color: rgba(245, 158, 11, 0.84);
-        box-shadow: inset 0 0 22px rgba(245, 158, 11, 0.36), inset 0 0 7px rgba(251, 191, 36, 0.82);
-      }
-      50% {
-        border-color: rgba(253, 224, 71, 0.98);
-        box-shadow: inset 0 0 40px rgba(245, 158, 11, 0.65), inset 0 0 11px rgba(254, 240, 138, 0.96);
-      }
+      0%, 100% { opacity: 0.52; }
+      50% { opacity: 1; }
     }
 
     @keyframes urgentEdgePulse {
-      0%, 100% {
-        border-color: rgba(244, 63, 94, 0.88);
-        box-shadow: inset 0 0 28px rgba(244, 63, 94, 0.48), inset 0 0 8px rgba(251, 113, 133, 0.9);
-      }
-      50% {
-        border-color: rgba(254, 205, 211, 1);
-        box-shadow: inset 0 0 54px rgba(244, 63, 94, 0.84), inset 0 0 14px rgba(254, 205, 211, 1);
-      }
+      0%, 100% { opacity: 0.48; }
+      50% { opacity: 1; }
     }
 
     @keyframes turnBannerPop {
@@ -554,7 +534,7 @@
       100% { opacity: 0; transform: translate(-50%, -50%) scale(0.84); }
     }
 
-    /* 僅包覆中間牌桌外框之加粗三段式光框（青藍 → 6~10s 琥珀橘 → 1~5s 警戒紅） */
+    /* 僅包覆中間牌桌外框之加粗三段式光框（靜態光暈 + GPU opacity 呼吸，大幅降低 iOS 發熱） */
     #turn-edge-glow {
       position: absolute;
       inset: 0;
@@ -563,24 +543,28 @@
       opacity: 0;
       border: 4.5px solid transparent;
       border-radius: 10px;
-      transition: opacity 0.22s ease, border-color 0.22s ease;
+      will-change: opacity;
+      transition: opacity 0.22s ease;
     }
 
     #turn-edge-glow.mode-my-turn {
-      opacity: 1;
       border-width: 4.5px;
+      border-color: rgba(125, 211, 252, 0.92);
+      box-shadow: inset 0 0 26px rgba(56, 189, 248, 0.48), inset 0 0 8px rgba(186, 230, 253, 0.88);
       animation: turnEdgeBreathe 2.2s ease-in-out infinite;
     }
 
     #turn-edge-glow.mode-warn {
-      opacity: 1;
       border-width: 5px;
+      border-color: rgba(253, 224, 71, 0.95);
+      box-shadow: inset 0 0 32px rgba(245, 158, 11, 0.55), inset 0 0 9px rgba(254, 240, 138, 0.92);
       animation: warnEdgePulse 1.25s ease-in-out infinite;
     }
 
     #turn-edge-glow.mode-urgent {
-      opacity: 1;
       border-width: 5.5px;
+      border-color: rgba(254, 205, 211, 0.98);
+      box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.72), inset 0 0 11px rgba(254, 205, 211, 0.96);
       animation: urgentEdgePulse 0.82s ease-in-out infinite;
     }
 
@@ -845,6 +829,7 @@
     }
 
     html.is-landscape-compact #online-turn-seconds,
+    html.is-landscape-compact #online-require-icebreak,
     html.is-landscape-compact #online-entry-fee {
       padding: 4px 6px;
       font-size: 11px !important;
@@ -1044,9 +1029,7 @@
     html.is-landscape-compact #game-toolbar-row {
       grid-column: 2 / 3;
       grid-row: 1 / 3;
-      background: rgba(2, 6, 23, 0.92);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(2, 6, 23, 0.96);
       border-left: 1px solid rgba(30, 41, 59, 0.95);
       border-bottom: 1px solid rgba(30, 41, 59, 0.85);
       padding: max(5px, var(--safe-top)) max(7px, var(--effective-safe-right)) 5px 7px;
@@ -1086,9 +1069,7 @@
     html.is-landscape-compact #game-players-bar {
       grid-column: 2 / 3;
       grid-row: 3 / 4;
-      background: rgba(2, 6, 23, 0.9);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(2, 6, 23, 0.96);
       border-left: 1px solid rgba(30, 41, 59, 0.95);
       border-bottom: 1px solid rgba(30, 41, 59, 0.85);
       padding: 4px max(7px, var(--effective-safe-right)) 4px 7px;
@@ -1615,6 +1596,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">對戰房號</span>
                 <span id="waiting-ping-badge" class="text-[10px] font-mono font-bold px-1.5 rounded-md border bg-slate-900/90 border-slate-700 text-emerald-300 whitespace-nowrap">🟢 就緒</span>
+                <span id="waiting-icebreak-badge" class="text-[10px] font-bold px-1.5 rounded-md border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap">❄️ 需破冰 (30分)</span>
               </div>
               <div id="waiting-room-code" class="text-lg sm:text-xl font-black text-cyan-300 font-mono tracking-wider leading-tight">------</div>
             </div>
@@ -1653,6 +1635,10 @@
               <option value="45">⏱ 45s</option>
               <option value="60" selected>⏱ 60s</option>
             </select>
+            <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="rounded-xl bg-slate-800 border border-cyan-500/45 px-2.5 py-2 font-bold text-xs text-cyan-300 focus:outline-none shrink-0">
+              <option value="1" selected>❄️ 需破冰</option>
+              <option value="0">⚡ 免破冰</option>
+            </select>
             <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="rounded-xl bg-slate-800 border border-amber-500/45 px-2.5 py-2 font-bold text-xs text-amber-300 focus:outline-none shrink-0">
               <option value="50" selected>🪙 底注 50</option>
               <option value="100">🪙 底注 100</option>
@@ -1667,7 +1653,7 @@
 
         <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 cursor-pointer transition">✋ 準備</button>
         <div id="waiting-guest-banner" class="hidden text-center py-1.5 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-cyan-300 shrink-0">
-          ⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 50 🪙）
+          ⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 50 🪙 · ❄️需破冰）
         </div>
         </div>
 
@@ -1697,7 +1683,7 @@
        VIEW 2: MODERN DIGITAL GAME ARENA (ZERO-SCROLL FULL VIEW)
   ========================================================= -->
   <section id="view-game" class="hidden flex-1 min-h-0 overflow-hidden flex flex-col max-w-4xl w-full mx-auto">
-    <header id="game-top-header" class="bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/90 px-2 py-1.5 safe-top shrink-0">
+    <header id="game-top-header" class="bg-slate-950/95 border-b border-slate-800/90 px-2 py-1.5 safe-top shrink-0">
       <div id="game-toolbar-row" class="w-full">
         <button type="button" id="btn-exit-game" onclick="confirmExitGame()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">← 離開</button>
         <span id="game-room-badge" class="px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-[11px] text-center whitespace-nowrap">房號 ------</span>
@@ -1717,7 +1703,7 @@
       <div id="game-players-bar"></div>
     </header>
 
-    <div id="game-status-strip" class="relative bg-slate-900/75 border-b border-slate-800/80 px-3 pt-1 pb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] shrink-0">
+    <div id="game-status-strip" class="relative bg-slate-900/90 border-b border-slate-800/80 px-3 pt-1 pb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] shrink-0">
       <div id="turn-status-banner" class="font-bold text-cyan-300">輪到你的回合</div>
       <div id="last-play-banner" class="text-slate-400 text-right">牌局準備就緒</div>
       <div id="table-timer-bar-track" aria-hidden="true"><div id="table-timer-bar-fill"></div></div>
@@ -1733,13 +1719,13 @@
       <div id="table-melds-container" class="flex flex-wrap items-center content-center justify-center w-full max-h-full"></div>
 
       <div id="table-empty-hint" class="my-auto flex flex-col items-center justify-center text-center text-slate-400/80 text-xs pointer-events-none">
-        <div class="w-11 h-11 rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-lg font-black text-cyan-400 mb-2 shadow-inner">30+</div>
+        <div id="table-empty-hint-icon" class="w-11 h-11 rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-lg font-black text-cyan-400 mb-2 shadow-inner">30+</div>
         <div class="font-semibold text-slate-300">牌桌目前尚無牌組（直接將任意手牌拖移至此自由組牌）</div>
-        <div class="text-[11px] mt-0.5 text-slate-400">破冰後放上合法牌組，倒數結束時系統將自動結算出牌</div>
+        <div id="table-empty-hint-sub" class="text-[11px] mt-0.5 text-slate-400">破冰後放上合法牌組，倒數結束時系統將自動結算出牌</div>
       </div>
     </div>
 
-    <div id="game-controls-panel" class="bg-slate-950/90 backdrop-blur-xl border-t border-slate-800/90 px-2 py-1.5 space-y-1.5 shrink-0">
+    <div id="game-controls-panel" class="bg-slate-950/95 border-t border-slate-800/90 px-2 py-1.5 space-y-1.5 shrink-0">
       <div id="controls-action-row" class="flex flex-wrap items-stretch gap-1.5 w-full">
         <button type="button" id="btn-suggest-meld" onclick="autoSelectSuggestedMeld()" class="flex-1 min-w-[82px] px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition">
           ✨ 選牌
@@ -1775,7 +1761,7 @@
   </section>
 
   <!-- FLOATING IN-GAME CHAT -->
-  <div id="ingame-chat-panel" class="hidden fixed bottom-28 right-3 z-50 w-[22.5rem] sm:w-[25rem] max-w-[92vw] max-h-[75dvh] flex flex-col bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl p-3.5 shadow-2xl gap-2">
+  <div id="ingame-chat-panel" class="hidden fixed bottom-28 right-3 z-50 w-[22.5rem] sm:w-[25rem] max-w-[92vw] max-h-[75dvh] flex flex-col bg-slate-900/98 border border-slate-700 rounded-2xl p-3.5 shadow-2xl gap-2">
     <div class="flex items-center justify-between gap-2 shrink-0">
       <span class="text-sm font-black text-cyan-300 leading-snug truncate">💬 對戰聊天室</span>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -2080,6 +2066,7 @@
       roomCode: '',
       isHost: false,
       entryFee: 50,
+      requireIcebreak: true,
       hostConn: null,
       guestConns: new Map(),
       guestLastSeen: new Map(),
@@ -4376,6 +4363,8 @@
       setWaitingConnLight(isSandboxMode ? 'warn' : 'ok');
       updateNetworkPingBadges(null, isSandboxMode ? 'local' : 'ok');
       onlineState.entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || MIN_ENTRY_FEE);
+      const iceSelEl = document.getElementById('online-require-icebreak');
+      onlineState.requireIcebreak = iceSelEl ? iceSelEl.value !== '0' : true;
       onlineState.players = [{
         deviceId: deviceProfile.deviceId,
         accountId: getMyTowerAccountId(),
@@ -5038,6 +5027,8 @@
       if (botBox) botBox.checked = hadBots;
       const feeSel = document.getElementById('online-entry-fee');
       if (feeSel) feeSel.value = String(ArcadeWallet.normalizeEntryFee(onlineState.entryFee));
+      const iceSel = document.getElementById('online-require-icebreak');
+      if (iceSel) iceSel.value = onlineState.requireIcebreak === false ? '0' : '1';
 
       if (inMatch) {
         const restored = JSON.parse(JSON.stringify(onlineState.hostBackup.gameState));
@@ -5234,6 +5225,7 @@
 
       if (msg.type === 'ROOM_STATE') {
         if (msg.entryFee) onlineState.entryFee = ArcadeWallet.normalizeEntryFee(msg.entryFee);
+        if (typeof msg.requireIcebreak === 'boolean') onlineState.requireIcebreak = msg.requireIcebreak;
         onlineState.isConnecting = false;
         if (onlineState.connectTimeout) {
           clearTimeout(onlineState.connectTimeout);
@@ -5958,8 +5950,19 @@
 
       const roster = buildWaitingRoomRoster();
       const fee = ArcadeWallet.normalizeEntryFee(onlineState.entryFee);
+      const reqIce = onlineState.requireIcebreak !== false;
       const feeSel = document.getElementById('online-entry-fee');
       if (feeSel && feeSel.value !== String(fee)) feeSel.value = String(fee);
+      const iceSel = document.getElementById('online-require-icebreak');
+      const expectedIceVal = reqIce ? '1' : '0';
+      if (iceSel && iceSel.value !== expectedIceVal) iceSel.value = expectedIceVal;
+      const iceRoomBadge = document.getElementById('waiting-icebreak-badge');
+      if (iceRoomBadge) {
+        iceRoomBadge.textContent = reqIce ? '❄️ 需破冰 (30分)' : '⚡ 免破冰加速';
+        iceRoomBadge.className = reqIce
+          ? 'text-[10px] font-bold px-1.5 rounded-md border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap'
+          : 'text-[10px] font-black px-1.5 rounded-md border bg-amber-500/15 border-amber-400/45 text-amber-300 whitespace-nowrap';
+      }
       const startBtn = document.getElementById('btn-host-start-online');
       const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
       if (startBtn) {
@@ -5981,9 +5984,10 @@
       const guestBanner = document.getElementById('waiting-guest-banner');
       if (guestBanner) {
         const poor = deviceProfile.chips < fee;
+        const iceLabel = reqIce ? '❄️需破冰' : '⚡免破冰加速';
         guestBanner.textContent = poor
           ? `⚠️ 你的金幣不足本局底注 ${fee.toLocaleString()} 🪙（請房主調降底注或回遊戲大樓 1F 補充）`
-          : `⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 ${fee.toLocaleString()} 🪙）`;
+          : `⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 ${fee.toLocaleString()} 🪙 · ${iceLabel}）`;
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
@@ -6194,6 +6198,7 @@
         type: 'ROOM_STATE',
         players: roster,
         entryFee: ArcadeWallet.normalizeEntryFee(onlineState.entryFee),
+        requireIcebreak: onlineState.requireIcebreak !== false,
         chatHistory: onlineState.chatHistory
       });
     }
@@ -6205,6 +6210,17 @@
       renderWaitingRoom();
       broadcastRoomState();
       ArcadeWallet.syncPresence();
+    }
+
+    function onHostChangeIcebreakRule(val) {
+      if (!onlineState.isHost) return;
+      const nextReq = String(val) !== '0';
+      if (onlineState.requireIcebreak === nextReq) return;
+      onlineState.requireIcebreak = nextReq;
+      onlineState.players.forEach(p => { if (!p.isHost && !p.isBot) p.ready = false; });
+      appendChatHistory('系統', nextReq ? '房主已切換為「❄️ 標準模式：首輪需滿 30 分破冰」' : '房主已切換為「⚡ 加速模式：開局免破冰（自由拆併）」', true);
+      renderWaitingRoom();
+      broadcastRoomState();
     }
 
     function toggleIngameChat() {
@@ -7907,6 +7923,7 @@
         turnSeq: Number(raw.turnSeq) || 1,
         turnDuration: Number(raw.turnDuration) || 60,
         entryFee: ArcadeWallet.normalizeEntryFee(raw.entryFee),
+        noIcebreak: Boolean(raw.noIcebreak),
         turnTimeLeft: Number.isFinite(raw.turnTimeLeft) ? raw.turnTimeLeft : 60,
         currentTurnIdx: Number(raw.currentTurnIdx) || 0,
         consecutivePassCount: Math.max(0, Number(raw.consecutivePassCount) || 0),
@@ -7927,7 +7944,7 @@
             aiTakeover: Boolean(p.aiTakeover),
             persona: p.persona || 'balanced_pro',
             connected: p.connected !== false,
-            hasIcebroken: Boolean(p.hasIcebroken),
+            hasIcebroken: Boolean(raw.noIcebreak || p.hasIcebroken),
             rack: rackArr,
             rackCount: Number.isFinite(p.rackCount) ? p.rackCount : rackArr.length,
             lastActionText: p.lastActionText || ''
@@ -8091,6 +8108,10 @@
 
       const entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || onlineState.entryFee);
       onlineState.entryFee = entryFee;
+      const iceSelEl = document.getElementById('online-require-icebreak');
+      const requireIcebreak = iceSelEl ? iceSelEl.value !== '0' : (onlineState.requireIcebreak !== false);
+      onlineState.requireIcebreak = requireIcebreak;
+      const noIcebreak = !requireIcebreak;
       if (!ArcadeWallet.canAfford(entryFee)) {
         showToast(`你的金幣不足底注 ${entryFee.toLocaleString()} 🪙，請調降底注或點「🏢 遊戲大樓」回 1F 補充`, 'warning');
         return;
@@ -8137,9 +8158,9 @@
           isBot: Boolean(r.isBot),
           persona: r.persona || 'balanced_pro',
           connected: r.connected !== false,
-          hasIcebroken: false,
+          hasIcebroken: noIcebreak,
           rack: hand,
-          lastActionText: '14張 · 準備就緒'
+          lastActionText: noIcebreak ? '14張 · ⚡免破冰' : '14張 · 準備就緒'
         };
       });
 
@@ -8151,6 +8172,7 @@
         turnSeq: 1,
         turnDuration: turnSeconds,
         entryFee,
+        noIcebreak,
         turnTimeLeft: turnSeconds,
         currentTurnIdx: 0,
         consecutivePassCount: 0,
@@ -8161,7 +8183,9 @@
         lastTurnActorName: '',
         lastTurnPlayedTileIds: [],
         players,
-        lastPlaySummary: '對局開始！首輪出牌須滿 30 分破冰',
+        lastPlaySummary: noIcebreak
+          ? '⚡ 加速對局開始！本局免破冰，可直接出牌或拆併牌組'
+          : '對局開始！首輪出牌須滿 30 分破冰',
         winnerId: null,
         settled: false
       };
@@ -8424,7 +8448,9 @@
         }
         showToast(
           ownedCount > 0
-            ? '⏰ 時間到！牌組未合法（或未達30分破冰），已還原並抽 1 張牌'
+            ? (gameState.noIcebreak
+              ? '⏰ 時間到！桌面牌組未合法，已還原並抽 1 張牌'
+              : '⏰ 時間到！牌組未合法（或未達30分破冰），已還原並抽 1 張牌')
             : '⏰ 回合時間到，已自動抽 1 張牌',
           'warning'
         );
@@ -9800,15 +9826,17 @@
     function renderPlayersBar() {
       const bar = document.getElementById('game-players-bar');
       if (!bar || !gameState) return;
+      const isNoIce = Boolean(gameState.noIcebreak);
 
       bar.innerHTML = gameState.players.map((p, idx) => {
         const isTurn = idx === gameState.currentTurnIdx;
         const isMe = p.id === deviceProfile.deviceId;
+        const statusIcon = isNoIce ? '⚡' : (p.hasIcebroken ? '🔥' : '❄️');
         return `
           <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1.5">
             <div class="min-w-0 flex-1 flex items-center gap-1">
               <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight break-all">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
-              <span class="text-[10px] leading-none shrink-0">${p.hasIcebroken ? '🔥' : '❄️'}</span>
+              <span class="text-[10px] leading-none shrink-0">${statusIcon}</span>
             </div>
             <div class="px-1.5 py-0.5 rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[10px] leading-tight tabular-nums shrink-0">
               ${getPlayerRackCount(p)}張
@@ -9843,7 +9871,10 @@
         lastBanner.textContent = gameState.lastPlaySummary || '';
       }
       if (iceBadge && me) {
-        if (me.hasIcebroken) {
+        if (gameState.noIcebreak) {
+          iceBadge.textContent = '⚡ 免破冰局（自由拆併牌）';
+          iceBadge.className = 'flex-1 text-center px-2 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 font-bold text-[11px] whitespace-nowrap';
+        } else if (me.hasIcebroken) {
           iceBadge.textContent = '🔥 已破冰（可自由拆併牌）';
           iceBadge.className = 'flex-1 text-center px-2 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold text-[11px] whitespace-nowrap';
         } else {
@@ -9893,6 +9924,14 @@
       if (melds.length === 0) {
         container.innerHTML = '';
         container.style.setProperty('--tbl-scale', '1');
+        const emptyIcon = document.getElementById('table-empty-hint-icon');
+        const emptySub = document.getElementById('table-empty-hint-sub');
+        if (emptyIcon) emptyIcon.textContent = gameState.noIcebreak ? '⚡' : '30+';
+        if (emptySub) {
+          emptySub.textContent = gameState.noIcebreak
+            ? '本局免破冰！放上任意合法牌組即可出牌（倒數結束將自動結算）'
+            : '破冰後放上合法牌組，倒數結束時系統將自動結算出牌';
+        }
         emptyHint?.classList.remove('hidden');
         return;
       }
