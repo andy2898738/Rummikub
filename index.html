@@ -750,8 +750,22 @@
     html.is-landscape-compact #waiting-top-bar {
       grid-column: 1 / -1;
       grid-row: 1;
-      padding: 4px 9px;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 4px 10px;
+      gap: 8px;
       border-radius: 12px;
+    }
+
+    html.is-landscape-compact #waiting-top-actions {
+      width: auto !important;
+      display: flex !important;
+      gap: 6px;
+    }
+
+    html.is-landscape-compact #waiting-top-actions > button {
+      padding: 4px 10px;
     }
 
     html.is-landscape-compact #waiting-room-code {
@@ -1599,31 +1613,31 @@
 
       <!-- Waiting Room Card -->
       <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-3 gap-2 shadow-2xl">
-        <div id="waiting-top-bar" class="flex items-center justify-between gap-1.5 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-2.5 py-1.5 shrink-0">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span id="waiting-conn-light" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1">
-                <span class="hidden sm:inline text-[10px] font-bold text-slate-400 whitespace-nowrap">房號</span>
-                <span id="waiting-ping-badge" class="text-[10px] font-mono font-bold px-1 rounded border bg-slate-900/90 border-slate-700 text-emerald-300 whitespace-nowrap">🟢 就緒</span>
-                <span id="waiting-icebreak-badge" class="text-[10px] font-bold px-1 rounded border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap">❄️ 需破冰</span>
-              </div>
-              <div id="waiting-room-code" class="text-base sm:text-lg font-black text-cyan-300 font-mono tracking-wider leading-tight">------</div>
+        <div id="waiting-top-bar" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-2.5 py-2 shrink-0">
+          <div class="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
+              <span class="text-[11px] font-bold text-slate-400 whitespace-nowrap">房號</span>
+              <span id="waiting-room-code" class="text-base sm:text-lg font-black text-cyan-300 font-mono tracking-wider leading-none">------</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="waiting-ping-badge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-lg border bg-slate-900/90 border-slate-700 text-emerald-300 whitespace-nowrap">🟢 就緒</span>
+              <span id="waiting-icebreak-badge" class="text-[10.5px] font-bold px-2 py-0.5 rounded-lg border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap">❄️ 需破冰</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative px-2 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+          <div id="waiting-top-actions" class="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative px-2 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] text-center whitespace-nowrap cursor-pointer transition">
               📨 好友
               <span id="rummi-dm-unread-dot" class="hidden absolute -top-1.5 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center shadow">0</span>
             </button>
-            <button type="button" onclick="copyRoomCode()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-100 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="copyRoomCode()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-100 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
               📋 複製
             </button>
-            <button type="button" onclick="refreshOnlineConnection()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="refreshOnlineConnection()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
               🔄 重連
             </button>
-            <button type="button" onclick="leaveOnlineRoom()" class="px-2 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="leaveOnlineRoom()" class="px-2 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
               離開
             </button>
           </div>
@@ -5972,8 +5986,8 @@
       if (iceRoomBadge) {
         iceRoomBadge.textContent = reqIce ? '❄️ 需破冰' : '⚡ 免破冰';
         iceRoomBadge.className = reqIce
-          ? 'text-[10px] font-bold px-1 rounded border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap'
-          : 'text-[10px] font-black px-1 rounded border bg-amber-500/15 border-amber-400/45 text-amber-300 whitespace-nowrap';
+          ? 'text-[10.5px] font-bold px-2 py-0.5 rounded-lg border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap'
+          : 'text-[10.5px] font-black px-2 py-0.5 rounded-lg border bg-amber-500/15 border-amber-400/45 text-amber-300 whitespace-nowrap';
       }
       const startBtn = document.getElementById('btn-host-start-online');
       const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
