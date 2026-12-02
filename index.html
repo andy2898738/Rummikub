@@ -735,12 +735,16 @@
 
     html.is-landscape-compact #online-waiting-card:not(.hidden) {
       display: grid;
-      grid-template-columns: 1.18fr 0.82fr;
+      grid-template-columns: 0.88fr 1.12fr;
       grid-template-rows: auto minmax(0, 1fr) auto;
       gap: 5px 10px;
       padding: 6px 10px;
       border-radius: 18px;
       height: 100%;
+    }
+
+    html.is-landscape-compact #waiting-bottom-split {
+      display: contents;
     }
 
     html.is-landscape-compact #waiting-top-bar {
@@ -754,9 +758,9 @@
       font-size: 15px;
     }
 
-    /* 橫式等待房左列上方：4 列玩家自適應高度與字體大小 */
+    /* 橫式等待房右列上方：4 列玩家自適應高度與字體大小 */
     html.is-landscape-compact #waiting-seats-grid {
-      grid-column: 1;
+      grid-column: 2;
       grid-row: 2;
       display: grid;
       grid-template-columns: 1fr;
@@ -797,10 +801,11 @@
       margin-top: 1px !important;
     }
 
-    /* 橫式等待房左列下方：秒數、底注、開始對戰（或準備鍵） */
+    /* 橫式等待房右列下方：思考時間、破冰、底注、開始對戰同一排（或準備鍵） */
     html.is-landscape-compact #waiting-action-footer {
-      grid-column: 1;
+      grid-column: 2;
       grid-row: 3;
+      width: 100%;
       align-self: end;
     }
 
@@ -817,22 +822,27 @@
       padding: 3px 8px;
     }
 
-    html.is-landscape-compact #waiting-host-controls > :last-child {
-      flex-wrap: nowrap;
-      gap: 4px;
+    html.is-landscape-compact #waiting-host-options-row {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center;
+      gap: 3px;
     }
 
     html.is-landscape-compact #btn-host-start-online {
+      flex: 1 1 auto;
       min-width: 0;
-      padding: 5px 8px;
-      font-size: 11.5px;
+      padding: 4px 6px;
+      font-size: 11px;
     }
 
     html.is-landscape-compact #online-turn-seconds,
     html.is-landscape-compact #online-require-icebreak,
     html.is-landscape-compact #online-entry-fee {
-      padding: 4px 6px;
-      font-size: 11px !important;
+      width: auto !important;
+      padding: 4px 4px;
+      font-size: 10.5px !important;
     }
 
     html.is-landscape-compact #btn-guest-ready {
@@ -846,9 +856,9 @@
       font-size: 10.5px;
     }
 
-    /* 橫式等待房整個右列留給聊天室 */
+    /* 橫式等待房整個左列留給聊天室 */
     html.is-landscape-compact #waiting-chat-box {
-      grid-column: 2;
+      grid-column: 1;
       grid-row: 2 / 4;
       padding: 6px 9px;
       border-radius: 14px;
@@ -1588,32 +1598,32 @@
       </div>
 
       <!-- Waiting Room Card -->
-      <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-3.5 gap-2.5 shadow-2xl">
-        <div id="waiting-top-bar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2 shrink-0">
-          <div class="flex items-center gap-2.5">
-            <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
-            <div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">對戰房號</span>
-                <span id="waiting-ping-badge" class="text-[10px] font-mono font-bold px-1.5 rounded-md border bg-slate-900/90 border-slate-700 text-emerald-300 whitespace-nowrap">🟢 就緒</span>
-                <span id="waiting-icebreak-badge" class="text-[10px] font-bold px-1.5 rounded-md border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap">❄️ 需破冰 (30分)</span>
+      <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-3 gap-2 shadow-2xl">
+        <div id="waiting-top-bar" class="flex items-center justify-between gap-1.5 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-2.5 py-1.5 shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="waiting-conn-light" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1">
+                <span class="hidden sm:inline text-[10px] font-bold text-slate-400 whitespace-nowrap">房號</span>
+                <span id="waiting-ping-badge" class="text-[10px] font-mono font-bold px-1 rounded border bg-slate-900/90 border-slate-700 text-emerald-300 whitespace-nowrap">🟢 就緒</span>
+                <span id="waiting-icebreak-badge" class="text-[10px] font-bold px-1 rounded border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap">❄️ 需破冰</span>
               </div>
-              <div id="waiting-room-code" class="text-lg sm:text-xl font-black text-cyan-300 font-mono tracking-wider leading-tight">------</div>
+              <div id="waiting-room-code" class="text-base sm:text-lg font-black text-cyan-300 font-mono tracking-wider leading-tight">------</div>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
-              📨 邀好友／私訊
-              <span id="rummi-dm-unread-dot" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center shadow">0</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative px-2 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+              📨 好友
+              <span id="rummi-dm-unread-dot" class="hidden absolute -top-1.5 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center shadow">0</span>
             </button>
-            <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-100 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="copyRoomCode()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-100 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
               📋 複製
             </button>
-            <button type="button" onclick="refreshOnlineConnection()" class="px-2.5 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="refreshOnlineConnection()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
               🔄 重連
             </button>
-            <button type="button" onclick="leaveOnlineRoom()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="leaveOnlineRoom()" class="px-2 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition">
               離開
             </button>
           </div>
@@ -1621,53 +1631,55 @@
 
         <div id="waiting-seats-grid" class="grid grid-cols-1 gap-1.5 shrink-0"></div>
 
-        <div id="waiting-action-footer" class="space-y-1.5 shrink-0">
-        <div id="waiting-host-controls" class="hidden space-y-2 pt-2 border-t border-slate-800 shrink-0">
-          <div class="flex items-center justify-between gap-2 bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2">
-            <label for="online-include-bots" class="text-[11px] font-bold text-slate-200 cursor-pointer">
-              🤖 未滿 4 人加入陪打人員（獨立困難 AI）
-            </label>
-            <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-4 h-4 accent-cyan-400 cursor-pointer shrink-0" />
+        <div id="waiting-bottom-split" class="flex-1 min-h-0 flex items-stretch gap-2">
+          <div id="waiting-chat-box" class="flex-1 min-w-0 min-h-[112px] flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2 gap-1.5">
+            <div id="waiting-chat-kb-header" class="hidden items-center justify-between text-[11px] font-black text-cyan-300 pb-1 border-b border-slate-700/60 shrink-0">
+              <span>💬 等待室即時聊天</span>
+              <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-bold text-[11px] cursor-pointer">⌨️ 收起</button>
+            </div>
+            <div id="waiting-chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-1 text-xs leading-relaxed"></div>
+            <div class="flex gap-1 shrink-0">
+              <input id="waiting-chat-input" type="text" maxlength="50" placeholder="聊天..."
+                onkeydown="if(event.key === 'Enter') sendChatMessage('waiting')"
+                class="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+              <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-2.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <select id="online-turn-seconds" class="rounded-xl bg-slate-800 border border-slate-700 px-2.5 py-2 font-bold text-xs text-white focus:outline-none shrink-0">
-              <option value="45">⏱ 45s</option>
-              <option value="60" selected>⏱ 60s</option>
-            </select>
-            <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="rounded-xl bg-slate-800 border border-cyan-500/45 px-2.5 py-2 font-bold text-xs text-cyan-300 focus:outline-none shrink-0">
-              <option value="1" selected>❄️ 需破冰</option>
-              <option value="0">⚡ 免破冰</option>
-            </select>
-            <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="rounded-xl bg-slate-800 border border-amber-500/45 px-2.5 py-2 font-bold text-xs text-amber-300 focus:outline-none shrink-0">
-              <option value="50" selected>🪙 底注 50</option>
-              <option value="100">🪙 底注 100</option>
-              <option value="300">🪙 底注 300</option>
-            </select>
-            <button type="button" id="btn-host-start-online" onclick="hostStartOnlineGame()"
-              class="flex-1 min-w-[155px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/20 whitespace-nowrap cursor-pointer transition">
-              🚀 開始對戰（底注 50 🪙）
-            </button>
-          </div>
-        </div>
+          <div id="waiting-action-footer" class="w-[122px] sm:w-[144px] shrink-0 flex flex-col justify-between gap-1.5">
+            <div id="waiting-host-controls" class="hidden flex-1 flex flex-col justify-between gap-1.5 shrink-0">
+              <div class="flex items-center justify-between gap-1 bg-slate-800/60 border border-slate-700/60 rounded-xl px-2 py-1.5" title="未滿 4 人加入陪打人員（獨立困難 AI）">
+                <label for="online-include-bots" class="text-[10.5px] font-bold text-slate-200 cursor-pointer truncate">
+                  🤖 補滿 AI
+                </label>
+                <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-3.5 h-3.5 accent-cyan-400 cursor-pointer shrink-0" />
+              </div>
 
-        <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 cursor-pointer transition">✋ 準備</button>
-        <div id="waiting-guest-banner" class="hidden text-center py-1.5 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-cyan-300 shrink-0">
-          ⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 50 🪙 · ❄️需破冰）
-        </div>
-        </div>
+              <div id="waiting-host-options-row" class="flex flex-col gap-1.5">
+                <select id="online-turn-seconds" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-2 py-1.5 font-bold text-[11px] text-white focus:outline-none shrink-0">
+                  <option value="45">⏱ 45s</option>
+                  <option value="60" selected>⏱ 60s</option>
+                </select>
+                <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="w-full rounded-xl bg-slate-800 border border-cyan-500/45 px-2 py-1.5 font-bold text-[11px] text-cyan-300 focus:outline-none shrink-0">
+                  <option value="1" selected>❄️ 需破冰</option>
+                  <option value="0">⚡ 免破冰</option>
+                </select>
+                <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="w-full rounded-xl bg-slate-800 border border-amber-500/45 px-2 py-1.5 font-bold text-[11px] text-amber-300 focus:outline-none shrink-0">
+                  <option value="50" selected>🪙 底注 50</option>
+                  <option value="100">🪙 底注 100</option>
+                  <option value="300">🪙 底注 300</option>
+                </select>
+                <button type="button" id="btn-host-start-online" onclick="hostStartOnlineGame()"
+                  class="w-full py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-xs shadow-lg shadow-cyan-500/20 whitespace-nowrap cursor-pointer transition">
+                  🚀 開始對戰
+                </button>
+              </div>
+            </div>
 
-        <div id="waiting-chat-box" class="flex-1 min-h-[96px] flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2.5 gap-1.5">
-          <div id="waiting-chat-kb-header" class="hidden items-center justify-between text-[11px] font-black text-cyan-300 pb-1 border-b border-slate-700/60 shrink-0">
-            <span>💬 等待室即時聊天</span>
-            <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-bold text-[11px] cursor-pointer">⌨️ 收起</button>
-          </div>
-          <div id="waiting-chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1.5 pr-1 text-xs leading-relaxed"></div>
-          <div class="flex gap-1.5 shrink-0">
-            <input id="waiting-chat-input" type="text" maxlength="50" placeholder="在等待室聊天..."
-              onkeydown="if(event.key === 'Enter') sendChatMessage('waiting')"
-              class="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
+            <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer transition">✋ 準備</button>
+            <div id="waiting-guest-banner" class="hidden flex-1 flex items-center justify-center text-center py-1.5 px-2 rounded-xl bg-slate-800/80 border border-slate-700 text-[10.5px] leading-snug font-bold text-cyan-300">
+              ⏳ 請按「準備」等待開戰
+            </div>
           </div>
         </div>
       </div>
@@ -5958,17 +5970,17 @@
       if (iceSel && iceSel.value !== expectedIceVal) iceSel.value = expectedIceVal;
       const iceRoomBadge = document.getElementById('waiting-icebreak-badge');
       if (iceRoomBadge) {
-        iceRoomBadge.textContent = reqIce ? '❄️ 需破冰 (30分)' : '⚡ 免破冰加速';
+        iceRoomBadge.textContent = reqIce ? '❄️ 需破冰' : '⚡ 免破冰';
         iceRoomBadge.className = reqIce
-          ? 'text-[10px] font-bold px-1.5 rounded-md border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap'
-          : 'text-[10px] font-black px-1.5 rounded-md border bg-amber-500/15 border-amber-400/45 text-amber-300 whitespace-nowrap';
+          ? 'text-[10px] font-bold px-1 rounded border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap'
+          : 'text-[10px] font-black px-1 rounded border bg-amber-500/15 border-amber-400/45 text-amber-300 whitespace-nowrap';
       }
       const startBtn = document.getElementById('btn-host-start-online');
       const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
       if (startBtn) {
         startBtn.textContent = notReadyHumans.length > 0
-          ? `⏳ 等待 ${notReadyHumans.length} 位玩家準備`
-          : `🚀 開始對戰（底注 ${fee.toLocaleString()} 🪙）`;
+          ? `⏳ 等 ${notReadyHumans.length} 人準備`
+          : '🚀 開始對戰';
         startBtn.classList.toggle('opacity-50', notReadyHumans.length > 0);
       }
       const readyBtn = document.getElementById('btn-guest-ready');
@@ -5984,10 +5996,10 @@
       const guestBanner = document.getElementById('waiting-guest-banner');
       if (guestBanner) {
         const poor = deviceProfile.chips < fee;
-        const iceLabel = reqIce ? '❄️需破冰' : '⚡免破冰加速';
+        const iceLabel = reqIce ? '❄️需破冰' : '⚡免破冰';
         guestBanner.textContent = poor
-          ? `⚠️ 你的金幣不足本局底注 ${fee.toLocaleString()} 🪙（請房主調降底注或回遊戲大樓 1F 補充）`
-          : `⏳ 已連線，請按「準備」，等待房主開始對戰...（本局底注 ${fee.toLocaleString()} 🪙 · ${iceLabel}）`;
+          ? `⚠️ 金幣不足底注 ${fee.toLocaleString()} 🪙（回 1F 補充）`
+          : `⏳ 底注 ${fee.toLocaleString()} 🪙 · ${iceLabel}（等待房主開戰）`;
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
