@@ -6,9 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#090d1f" />
   <link rel="manifest" href="manifest.json" />
-  <title>RUMMIKUB // 線上拉密對戰</title>
+  <title>RUMMIKUB // 浮空桌遊島 · 線上拉密</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -131,14 +131,17 @@
 
     body {
       font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #090d16;
+      background-color: #090d1f;
       background-image:
-        radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.22), transparent 45%),
-        radial-gradient(circle at 82% 28%, rgba(6, 182, 212, 0.16), transparent 50%),
-        radial-gradient(circle at 50% 85%, rgba(139, 92, 246, 0.14), transparent 55%),
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+        radial-gradient(1.5px 1.5px at 14% 16%, rgba(255, 255, 255, 0.72), transparent),
+        radial-gradient(1.5px 1.5px at 31% 10%, rgba(253, 230, 138, 0.72), transparent),
+        radial-gradient(2px 2px at 56% 18%, rgba(186, 230, 253, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 78% 12%, rgba(255, 255, 255, 0.68), transparent),
+        radial-gradient(1.5px 1.5px at 88% 28%, rgba(253, 230, 138, 0.6), transparent),
+        radial-gradient(circle at 20% 14%, rgba(56, 189, 248, 0.2), transparent 46%),
+        radial-gradient(circle at 82% 24%, rgba(99, 102, 241, 0.2), transparent 50%),
+        linear-gradient(180deg, #090d1f 0%, #141c3b 55%, #1f2954 100%);
+      background-size: 100% 100%;
       color: #f8fafc;
     }
 
@@ -881,16 +884,17 @@
     }
 
     /* =========================================================
-       REAL-WORLD DAY MODE THEME (06:00 ~ 18:00 自動日間明亮主題)
+       REAL-WORLD DAY MODE THEME (06:00 ~ 18:00 空島晴空明亮主題)
     ========================================================= */
     html.day-mode,
     html.day-mode body {
-      background-color: #dbeafe;
+      background-color: #bae6fd;
       background-image:
-        radial-gradient(circle at 16% 12%, rgba(250, 204, 21, 0.26), transparent 42%),
-        radial-gradient(circle at 84% 22%, rgba(56, 189, 248, 0.28), transparent 48%),
-        linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #dbeafe 100%);
-      background-size: 100% 100%, 100% 100%, 100% 100%;
+        radial-gradient(circle at 15% 11%, rgba(254, 249, 195, 0.72), rgba(250, 204, 21, 0.2) 22%, transparent 45%),
+        radial-gradient(ellipse 130px 34px at 56% 13%, rgba(255, 255, 255, 0.62), transparent 72%),
+        radial-gradient(ellipse 105px 28px at 82% 22%, rgba(255, 255, 255, 0.52), transparent 72%),
+        linear-gradient(180deg, #7dd3fc 0%, #bae6fd 58%, #e0f2fe 100%);
+      background-size: 100% 100%;
       color: #0f172a;
     }
 
@@ -1507,11 +1511,11 @@
   <!-- Toast Notification Layer -->
   <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92%] max-w-md pointer-events-none"></div>
 
-  <!-- 跨樓層好友私訊即時通知卡（僅在非對局中顯示，避免干擾出牌） -->
+  <!-- 跨空島好友私訊即時通知卡（僅在非對局中顯示，避免干擾出牌） -->
   <div id="rummi-dm-banner" class="hidden fixed left-1/2 -translate-x-1/2 top-3 z-[55] w-[94%] max-w-md bg-slate-900/95 backdrop-blur-xl border border-emerald-400/65 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5">
     <div class="min-w-0 flex-1">
-      <div id="rummi-dm-banner-title" class="text-xs font-black text-emerald-300 truncate">💬 好友私訊</div>
-      <div id="rummi-dm-banner-desc" class="text-[11px] text-slate-300 truncate mt-0.5">傳來了一則新訊息</div>
+      <div id="rummi-dm-banner-title" class="text-xs font-black text-emerald-300 truncate">💬 島友傳訊</div>
+      <div id="rummi-dm-banner-desc" class="text-[11px] text-slate-300 truncate mt-0.5">乘風捎來了一則新訊息</div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
       <button type="button" onclick="openRummiDmFromBanner()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer shadow">💬 回覆</button>
@@ -1519,33 +1523,33 @@
     </div>
   </div>
 
-  <!-- 跨樓層好友房間邀請即時通知卡（僅在未進入對局時顯示） -->
+  <!-- 跨空島好友房間邀請即時通知卡（僅在未進入對局時顯示） -->
   <div id="rummi-invite-banner" class="hidden fixed left-1/2 -translate-x-1/2 top-3 z-50 w-[94%] max-w-md bg-slate-900/95 backdrop-blur-xl border border-cyan-400/60 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5">
     <div class="min-w-0 flex-1">
-      <div id="rummi-invite-title" class="text-xs font-black text-cyan-300 truncate">🔔 好友對戰邀請</div>
-      <div id="rummi-invite-desc" class="text-[11px] text-slate-300 truncate mt-0.5">邀請你加入拉密等待室</div>
+      <div id="rummi-invite-title" class="text-xs font-black text-cyan-300 truncate">🎈 島友登島邀請</div>
+      <div id="rummi-invite-desc" class="text-[11px] text-slate-300 truncate mt-0.5">邀請你降落浮空拉密島同桌開局</div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
-      <button type="button" onclick="acceptRummiIncomingInvite()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-xs cursor-pointer shadow">🚀 秒進房</button>
+      <button type="button" onclick="acceptRummiIncomingInvite()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs cursor-pointer shadow">🎈 秒登島</button>
       <button type="button" onclick="dismissRummiIncomingInvite()" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] cursor-pointer">略過</button>
     </div>
   </div>
 
   <!-- =========================================================
-       VIEW 1: MODERN ONLINE MULTIPLAYER LOBBY & WAITING ROOM
+       VIEW 1: SKY ISLAND ONLINE MULTIPLAYER LOBBY & WAITING ROOM
   ========================================================= -->
   <section id="view-lobby" class="flex-1 min-h-0 overflow-hidden flex flex-col justify-between max-w-xl w-full mx-auto p-3 safe-top safe-bottom gap-2.5">
-    <header id="lobby-top-header" class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl shrink-0">
+    <header id="lobby-top-header" class="bg-slate-900/80 backdrop-blur-xl border border-sky-400/30 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div id="lobby-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white font-black text-base flex items-center justify-center shadow-md shrink-0">玩</div>
+        <div id="lobby-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white font-black text-base flex items-center justify-center shadow-md shrink-0">島</div>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span id="lobby-nickname-display" class="text-sm sm:text-base font-black text-white truncate max-w-[10rem] sm:max-w-[13rem]">玩家</span>
+            <span id="lobby-nickname-display" class="text-sm sm:text-base font-black text-white truncate max-w-[10rem] sm:max-w-[13rem]">旅人</span>
           </div>
           <button type="button" id="lobby-device-id" onclick="openTowerAccountModal()"
             class="text-[10px] font-mono text-slate-300 hover:text-cyan-300 mt-0.5 flex items-center gap-1 cursor-pointer transition"
-            title="點擊切換遊戲世界大樓玩家代號">
-            🏢 帳號: --
+            title="點擊切換空島通行證代號">
+            🏝️ 通行證: --
           </button>
         </div>
       </div>
@@ -1553,26 +1557,26 @@
       <div class="flex flex-wrap items-center gap-1.5 shrink-0">
         <button type="button" onclick="toggleSoundMute()" class="btn-sound-toggle px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="切換音效">🔊</button>
         <div class="bg-slate-800/90 border border-amber-500/35 rounded-xl px-2.5 py-1 text-right whitespace-nowrap shrink-0">
-          <div class="text-[9px] text-slate-400 leading-none">大樓金幣</div>
+          <div class="text-[9px] text-slate-400 leading-none">空島金幣</div>
           <div class="text-xs sm:text-sm font-black text-amber-300 tabular-nums mt-0.5">🪙 <span id="lobby-chips">500</span></div>
         </div>
-        <button type="button" id="btn-goto-arcade-hub" onclick="ArcadeWallet.navigateToHub('lobby_header')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="搭乘電梯返回遊戲世界大樓（1F 領取簽到與破產救濟金）">
-          🏢 遊戲大樓
+        <button type="button" id="btn-goto-arcade-hub" onclick="ArcadeWallet.navigateToHub('lobby_header')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-xs font-bold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="搭乘熱氣球返回空島大廳（可於中央廣場領取簽到與補給金）">
+          🎈 空島大廳
         </button>
       </div>
     </header>
 
     <div id="lobby-main-stage" class="flex-1 min-h-0 flex flex-col justify-center">
       <!-- Entry Card: Create or Join Room -->
-      <div id="online-entry-card" class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div id="online-entry-card" class="bg-slate-900/80 backdrop-blur-xl border border-sky-400/25 rounded-3xl p-5 space-y-4 shadow-2xl">
         <div id="entry-hero-block" class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-semibold mb-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-              <span>2F 桌遊館 · 遊戲世界大樓連動版</span>
+            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-cyan-300 text-[11px] font-semibold mb-1.5">
+              <span>☁️</span>
+              <span>浮空桌遊島 · 空島大廳雲端連動</span>
             </div>
-            <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">線上拉密好友對戰</h1>
-            <p class="text-xs text-slate-400 mt-1">6 碼數字房號秒速建房，支援全手勢觸碰移牌、單張收回手牌與自動補同步</p>
+            <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">雲端拉密島友對戰</h1>
+            <p class="text-xs text-slate-400 mt-1">6 碼航道房號秒速開島，支援全手勢觸碰移牌、單張收回手牌與自動補同步</p>
           </div>
           <div class="flex gap-1.5 shrink-0 pt-1">
             <div class="rummi-tile table-tile tile-red font-black">7</div>
@@ -1582,30 +1586,30 @@
         </div>
 
         <button type="button" id="btn-create-room" onclick="createOnlineRoom()"
-          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-sm sm:text-base shadow-lg shadow-indigo-500/25 active:scale-[0.99] transition cursor-pointer">
-          🏠 建立專屬對戰房間（產生 6 碼數字房號）
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm sm:text-base shadow-lg shadow-sky-500/25 active:scale-[0.99] transition cursor-pointer">
+          🏝️ 開啟浮空牌桌（產生 6 碼登島房號）
         </button>
 
         <div id="entry-divider" class="relative flex items-center py-0.5">
           <div class="flex-grow border-t border-slate-800"></div>
-          <span class="shrink mx-3 text-[11px] text-slate-400 font-semibold">或輸入好友 6 位數字房號加入對局</span>
+          <span class="shrink mx-3 text-[11px] text-slate-400 font-semibold">或輸入島友 6 位數字房號乘風登島</span>
           <div class="flex-grow border-t border-slate-800"></div>
         </div>
 
         <div id="entry-join-row" class="flex flex-wrap gap-2">
-          <input id="join-room-code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="輸入 6 位數字房號"
+          <input id="join-room-code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="輸入 6 位登島房號"
             oninput="this.value = this.value.replace(/[^0-9]/g, '')"
             onkeydown="if(event.key === 'Enter') joinOnlineRoom()"
             class="flex-1 min-w-[140px] font-mono tracking-widest text-center rounded-2xl bg-slate-800/90 border border-slate-700 px-3 py-2.5 text-base font-black text-cyan-300 placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition" />
           <button type="button" id="btn-join-room" onclick="joinOnlineRoom()"
             class="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-white text-slate-900 font-black text-sm whitespace-nowrap shrink-0 cursor-pointer shadow transition">
-            加入房間
+            🎈 登島進房
           </button>
         </div>
 
         <div id="entry-safety-bar" class="bg-slate-800/60 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-300">
-          <span>🛡️ 斷線自動重連保護已啟用</span>
-          <span>🪙 已同步「遊戲世界大樓」雲端金幣與外觀</span>
+          <span>🌬️ 逆風斷線自動重連護航</span>
+          <span>☁️ 已同步「空島大廳」雲端金幣與外觀</span>
         </div>
 
         <div id="online-connect-status" class="hidden text-xs text-center text-cyan-300 bg-slate-800/90 border border-cyan-500/40 rounded-xl py-2 px-3 font-bold"></div>
@@ -1662,7 +1666,7 @@
 
           <div id="waiting-action-footer" class="w-[122px] sm:w-[144px] shrink-0 flex flex-col justify-between gap-1.5">
             <div id="waiting-host-controls" class="hidden flex-1 flex flex-col justify-between gap-1.5 shrink-0">
-              <div class="flex items-center justify-between gap-1 bg-slate-800/60 border border-slate-700/60 rounded-xl px-2 py-1.5" title="未滿 4 人加入陪打人員（獨立困難 AI）">
+              <div class="flex items-center justify-between gap-1 bg-slate-800/60 border border-slate-700/60 rounded-xl px-2 py-1.5" title="未滿 4 人加入擬人化島嶼 AI 陪打">
                 <label for="online-include-bots" class="text-[10.5px] font-bold text-slate-200 cursor-pointer truncate">
                   🤖 補滿 AI
                 </label>
@@ -1804,7 +1808,7 @@
       <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😂 慢慢抽牌喔，不客氣～')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">😂 慢慢抽牌</button>
       <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('🥶 欸欸，你還沒破冰喔？')" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] leading-snug font-bold text-rose-200 whitespace-nowrap cursor-pointer">🥶 還沒破冰？</button>
       <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('🤡 牌桌全拆光，看你怎麼接！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">🤡 拆牌大師</button>
-      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😏 抱歉，我這把牌太順了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😏 牌太順了</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('☁️ 空島風太順，這把牌直接起飛！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">☁️ 順風起飛</button>
       <button type="button" onmousedown="event.preventDefault()" onclick="sendQuickPhrase('😈 各位準備付底注吧，我要收尾了！')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-[11px] leading-snug font-bold text-amber-200 whitespace-nowrap cursor-pointer">😈 準備收尾</button>
     </div>
     <div id="ingame-chat-messages" class="h-44 sm:h-52 overflow-y-auto overscroll-contain bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 space-y-1.5 text-[13px] leading-relaxed"></div>
@@ -1818,7 +1822,7 @@
 
   <!-- MODAL: GAME OVER -->
   <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-indigo-500/40 rounded-3xl p-5 shadow-2xl space-y-4">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-sky-400/40 rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="text-center space-y-1">
         <div class="text-3xl">🏆</div>
         <h2 id="gameover-title" class="text-xl font-black text-cyan-300">對局結束！</h2>
@@ -1828,11 +1832,11 @@
       <div class="space-y-2">
         <button type="button" id="btn-gameover-goto-hub" onclick="ArcadeWallet.navigateToHub('gameover_low_chips')"
           class="hidden w-full py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-black text-xs cursor-pointer transition">
-          🏢 金幣不足 50 🪙，搭電梯回「1F 大廳接待處」領取救濟金
+          🎈 空島金幣不足 50 🪙，乘氣球回「空島廣場」領取補給金
         </button>
         <button type="button" onclick="returnToLobbyAfterGame()"
-          class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-sm shadow-lg cursor-pointer transition">
-          返回連線大廳
+          class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm shadow-lg cursor-pointer transition">
+          返回浮空島大廳
         </button>
       </div>
     </div>
@@ -1842,7 +1846,7 @@
   <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl space-y-2.5">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-cyan-300">📖 線上拉密規則速覽</h3>
+        <h3 class="text-base font-black text-cyan-300">📖 浮空桌遊島 · 拉密規則速覽</h3>
         <button type="button" onclick="closeRulesModal()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
       <div id="rules-cards-grid" class="space-y-2 text-xs text-slate-200 leading-relaxed">
@@ -1855,80 +1859,80 @@
           <p class="mt-0.5 text-slate-300">• <strong>順子（Run）</strong>：同色連續數字（1 與 13 不相連）。<br>• <strong>群組（Set）</strong>：同數字不同色（3～4 張）。</p>
         </div>
         <div class="bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-2xl">
-          <strong class="text-cyan-300">3. 自由放牌上桌與智能拆組</strong>
-          <p class="mt-0.5 text-slate-300">首次出牌須滿 <strong>30 分</strong> 破冰。可自由將手牌放入桌面牌組或從桌面牌組移出牌張（若剩餘牌張可組合成合法牌組將自動智能拆分，否則維持在同一組供你繼續調整），放錯也可隨時單張拖回手牌庫。</p>
+          <strong class="text-cyan-300">3. 破冰／免破冰加速與智能拆組</strong>
+          <p class="mt-0.5 text-slate-300">標準局首次出牌須滿 <strong>30 分</strong> 破冰（房主亦可於等待房切換為「⚡ 免破冰」加速開局）。可自由將手牌放入桌面牌組或移出拆分，放錯也可隨時單張拖回手牌庫。</p>
         </div>
         <div class="bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-2xl">
-          <strong class="text-cyan-300">4. 106 張守恆與斷線保護</strong>
-          <p class="mt-0.5 text-slate-300">系統全程稽核全場 106 張牌不遺失，並支援同瀏覽器跨分頁直連與 P2P 斷線自動重連。</p>
+          <strong class="text-cyan-300">4. 106 張守恆與逆風護航</strong>
+          <p class="mt-0.5 text-slate-300">系統全程稽核全場 106 張牌不遺失，並支援跨分頁直連與 P2P 斷線自動重連護航。</p>
         </div>
       </div>
-      <button type="button" onclick="closeRulesModal()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-black text-xs cursor-pointer">我知道了</button>
+      <button type="button" onclick="closeRulesModal()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs cursor-pointer">我知道了</button>
     </div>
   </div>
 
-  <!-- MODAL: GAME TOWER ACCOUNT AUTHENTICATION -->
+  <!-- MODAL: SKY ISLAND ACCOUNT AUTHENTICATION -->
   <div id="tower-account-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 id="rummi-auth-title" class="text-base font-black text-amber-300">🔐 遊戲世界大樓帳號登入</h3>
+        <h3 id="rummi-auth-title" class="text-base font-black text-amber-300">🏝️ 空島通行證登入</h3>
         <button type="button" onclick="closeTowerAccountModal()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
 
       <!-- 未登入：登入 / 註冊 -->
       <div id="rummi-auth-guest-sec" class="space-y-2.5">
         <div class="grid grid-cols-2 gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
-          <button type="button" id="rummi-tab-login" onclick="setRummiAuthTab('login')" class="py-1.5 rounded-lg text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer transition">🔑 登入帳號</button>
-          <button type="button" id="rummi-tab-register" onclick="setRummiAuthTab('register')" class="py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-white cursor-pointer transition">✨ 註冊新帳號</button>
+          <button type="button" id="rummi-tab-login" onclick="setRummiAuthTab('login')" class="py-1.5 rounded-lg text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer transition">🔑 登入通行證</button>
+          <button type="button" id="rummi-tab-register" onclick="setRummiAuthTab('register')" class="py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-white cursor-pointer transition">✨ 登記新島民</button>
         </div>
 
         <div class="space-y-1">
-          <label for="rummi-auth-id" class="block text-[11px] font-bold text-slate-300">帳號代號（2～20 碼小寫英數，如 andy）</label>
+          <label for="rummi-auth-id" class="block text-[11px] font-bold text-slate-300">島民代號（2～20 碼小寫英數，如 andy）</label>
           <input id="rummi-auth-id" type="text" maxlength="20" autocomplete="username" placeholder="例如：andy"
             onkeydown="if(event.key === 'Enter') submitRummiAuthForm()"
             class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
         </div>
 
         <div class="space-y-1">
-          <label for="rummi-auth-pwd" class="block text-[11px] font-bold text-slate-300">登入密碼（至少 6 個字元）</label>
+          <label for="rummi-auth-pwd" class="block text-[11px] font-bold text-slate-300">通行密碼（至少 6 個字元）</label>
           <input id="rummi-auth-pwd" type="password" autocomplete="current-password" placeholder="請輸入至少 6 碼密碼"
             onkeydown="if(event.key === 'Enter') submitRummiAuthForm()"
             class="w-full rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-400 px-3 py-2 text-sm font-bold text-white focus:outline-none" />
         </div>
 
-        <div class="text-[11px] text-slate-400 leading-relaxed">💡 顯示暱稱請至「🏢 遊戲世界大樓」帳號設定中修改。</div>
+        <div class="text-[11px] text-slate-400 leading-relaxed">💡 顯示暱稱請乘氣球回「🎈 空島大廳」島民設定中修改。</div>
 
         <div id="rummi-auth-err" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-200 leading-relaxed"></div>
 
         <div class="flex gap-2 pt-1">
-          <button type="button" onclick="closeTowerAccountModal()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 cursor-pointer">訪客繼續</button>
-          <button type="button" id="rummi-auth-submit" onclick="submitRummiAuthForm()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs cursor-pointer">🔐 登入並同步雲端</button>
+          <button type="button" onclick="closeTowerAccountModal()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 cursor-pointer">旅人試玩</button>
+          <button type="button" id="rummi-auth-submit" onclick="submitRummiAuthForm()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs cursor-pointer">🏝️ 登入並同步雲端</button>
         </div>
       </div>
 
       <!-- 已登入：顯示帳號與登出 -->
       <div id="rummi-auth-logged-sec" class="hidden space-y-3">
         <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 space-y-1">
-          <div class="text-xs font-bold text-slate-200">🔐 已驗證大樓帳號：<span id="rummi-logged-id" class="text-amber-300 font-mono font-black">andy</span></div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">你的金幣、外觀框與對局收支明細皆已同步保護。如需修改暱稱，請返回「🏢 遊戲世界大樓」設定。</p>
+          <div class="text-xs font-bold text-slate-200">🏝️ 已驗證島民通行證：<span id="rummi-logged-id" class="text-amber-300 font-mono font-black">andy</span></div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">你的空島金幣、外觀框與對局收支明細皆已同步雲端保護。如需修改暱稱，請返回「🎈 空島大廳」設定。</p>
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="closeTowerAccountModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer">關閉</button>
-          <button type="button" onclick="logoutRummiTowerAccount()" class="flex-1 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-black text-xs cursor-pointer">🚪 登出帳號</button>
+          <button type="button" onclick="logoutRummiTowerAccount()" class="flex-1 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-black text-xs cursor-pointer">🚪 登出通行證</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: INVITE TOWER FRIENDS TO WAITING ROOM -->
+  <!-- MODAL: REJOIN MATCH -->
   <div id="rejoin-match-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-amber-400/50 rounded-3xl p-5 shadow-2xl space-y-3 text-center">
-      <div class="text-3xl">🀄</div>
-      <h3 class="text-base font-black text-amber-300">偵測到上次尚未結束的對局</h3>
-      <p class="text-xs text-slate-300 leading-relaxed">你離線期間由 AI 暫時代打。<br>要重新加入房間 <span id="rejoin-room-code" class="font-black text-cyan-300 tabular-nums"></span> 繼續遊戲嗎？</p>
+      <div class="text-3xl">🎈</div>
+      <h3 class="text-base font-black text-amber-300">偵測到尚未結束的浮空島牌局</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">你暫離期間由島上 AI 代打護航。<br>要重新降落房號 <span id="rejoin-room-code" class="font-black text-cyan-300 tabular-nums"></span> 繼續對局嗎？</p>
       <div class="flex gap-2">
-        <button type="button" onclick="dismissRejoinMatch()" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm cursor-pointer">不加入</button>
-        <button type="button" onclick="confirmRejoinMatch()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-black text-sm cursor-pointer">✅ 加入對局</button>
+        <button type="button" onclick="dismissRejoinMatch()" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm cursor-pointer">不返航</button>
+        <button type="button" onclick="confirmRejoinMatch()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-sm cursor-pointer">🎈 重返牌桌</button>
       </div>
     </div>
   </div>
@@ -1937,7 +1941,7 @@
   <div id="player-info-modal" onclick="if(event.target === this) closeWaitingPlayerInfo()" class="hidden fixed inset-0 z-[65] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-sm max-h-[88dvh] overflow-y-auto bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-cyan-300">👤 玩家資訊</h3>
+        <h3 class="text-base font-black text-cyan-300">🏝️ 島民資訊</h3>
         <button type="button" onclick="closeWaitingPlayerInfo()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
       <div id="player-info-body" class="space-y-2.5"></div>
@@ -1946,13 +1950,13 @@
     </div>
   </div>
 
-  <!-- MODAL: 1-ON-1 FRIEND DM CHAT (大廳 ↔ 拉密等待房互通，保留最近 40 則) -->
+  <!-- MODAL: 1-ON-1 FRIEND DM CHAT (空島大廳 ↔ 拉密等待房互通，保留最近 40 則) -->
   <div id="rummi-dm-modal" onclick="if(event.target === this) closeRummiDmModal()" class="hidden fixed inset-0 z-[72] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md max-h-[88dvh] flex flex-col bg-slate-900 border border-emerald-400/45 rounded-3xl p-4 shadow-2xl gap-2.5">
       <div class="flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
-          <h3 id="rummi-dm-title" class="text-sm sm:text-base font-black text-emerald-300 truncate">💬 好友私訊</h3>
-          <div class="dm-subtitle-hint text-[11px] text-slate-400">保留最近 40 則 · 與遊戲世界大樓即時同步</div>
+          <h3 id="rummi-dm-title" class="text-sm sm:text-base font-black text-emerald-300 truncate">💬 島友傳訊</h3>
+          <div class="dm-subtitle-hint text-[11px] text-slate-400">保留最近 40 則 · 與空島大廳即時同步</div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="kb-only-btn hidden items-center px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-[11px] font-bold text-slate-200 cursor-pointer">⌨️ 收起</button>
@@ -1963,15 +1967,15 @@
       <div id="rummi-dm-messages" class="h-52 sm:h-64 overflow-y-auto overscroll-contain bg-slate-950/65 border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2"></div>
 
       <div class="dm-quick-phrases flex flex-wrap gap-1.5 shrink-0">
-        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('🎮 要不要開一局拉密？')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">🎮 要不要開一局？</button>
-        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('⏳ 3 缺 1，等你喔！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">⏳ 3 缺 1 等你</button>
-        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('👌 馬上到！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">👌 馬上到</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('🎈 要不要登島開一局拉密？')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">🎈 登島開一局？</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('☁️ 3 缺 1，等你的氣球降落喔！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">☁️ 3 缺 1 等你</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('👌 馬上起飛過去！')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">👌 馬上起飛</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage('😅 稍等我一下喔')" class="px-2 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-[11px] cursor-pointer">😅 稍等一下</button>
       </div>
 
       <div class="flex gap-1.5 shrink-0">
-        <button type="button" id="btn-dm-drop-room" onmousedown="event.preventDefault()" onclick="sendRummiDmRoomCard()" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs whitespace-nowrap shrink-0 cursor-pointer" title="在私訊中附帶目前房號邀請卡">📨 丟房號</button>
-        <input id="rummi-dm-input" type="text" maxlength="80" placeholder="輸入私訊內容..."
+        <button type="button" id="btn-dm-drop-room" onmousedown="event.preventDefault()" onclick="sendRummiDmRoomCard()" class="hidden px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs whitespace-nowrap shrink-0 cursor-pointer" title="在私訊中附帶目前登島房號卡">🎈 丟房號</button>
+        <input id="rummi-dm-input" type="text" maxlength="80" placeholder="輸入傳訊內容..."
           onkeydown="if(event.key === 'Enter') sendRummiDmMessage()"
           class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400" />
         <button type="button" onmousedown="event.preventDefault()" onclick="sendRummiDmMessage()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer">送出</button>
@@ -1982,26 +1986,26 @@
   <div id="invite-friends-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-cyan-300">📨 邀請大樓好友進房組隊</h3>
+        <h3 class="text-base font-black text-cyan-300">🎈 召喚空島好友登島同桌</h3>
         <button type="button" onclick="closeInviteFriendsModal()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
 
       <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div>
-          <div class="text-[11px] text-slate-400">目前等待室房號</div>
+          <div class="text-[11px] text-slate-400">目前浮空島房號</div>
           <div id="invite-modal-room-code" class="text-lg font-black font-mono text-cyan-300 tracking-wider">------</div>
         </div>
         <button type="button" onclick="copyRoomCode()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white cursor-pointer">📋 複製房號</button>
       </div>
 
       <div id="invite-guest-notice" class="hidden bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3 text-xs text-amber-200 space-y-2">
-        <p>🔒 登入「遊戲世界大樓」帳號後，即可直接向線上好友發送「🚀 秒進房」即時對戰邀請！（訪客仍可複製上方 6 碼房號傳給朋友）</p>
-        <button type="button" onclick="closeInviteFriendsModal(); leaveOnlineRoom(); openTowerAccountModal();" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">🔐 前往登入大樓帳號</button>
+        <p>🔒 登入「空島通行證」後，即可直接向線上島友發送「🎈 秒登島」即時對戰邀請！（旅人訪客仍可複製上方 6 碼房號傳給朋友）</p>
+        <button type="button" onclick="closeInviteFriendsModal(); leaveOnlineRoom(); openTowerAccountModal();" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">🏝️ 前往登入空島通行證</button>
       </div>
 
       <div id="invite-authed-section" class="space-y-2">
         <div class="flex items-center justify-between text-[11px] text-slate-400 px-0.5">
-          <span>點擊「📨 邀請進房」，對方畫面將立即跳出秒進房通知</span>
+          <span>點擊「🎈 邀請登島」，對方畫面將立即飄出秒登島通知</span>
           <button type="button" onclick="refreshInviteFriendsList()" class="text-cyan-300 hover:text-cyan-200 font-bold cursor-pointer">🔄 重新整理</button>
         </div>
         <div id="invite-friends-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
@@ -2224,7 +2228,7 @@
       } else if (onlineState.roomCode) {
         showToast('🛡️ 等待室保護中，已攔截返回上一頁（欲退房請點「離開」）', 'info');
       } else {
-        showToast('🛡️ 防誤觸保護中，已暫時鎖住返回上一頁（欲回大廳請點右上「🏢 遊戲大樓」）', 'info');
+        showToast('🛡️ 防誤觸保護中，已暫時鎖住返回上一頁（欲返航請點右上「🎈 空島大廳」）', 'info');
       }
     });
 
@@ -2970,7 +2974,7 @@
                   friends: this.fsMod.arrayUnion(fromId)
                 }).catch(() => {});
               }
-              showToast(`🤝 ${item.fromNick || fromId} 已成為你的大樓好友！`, 'success');
+              showToast(`🤝 ${item.fromNick || fromId} 已成為你的空島好友！`, 'success');
               refreshOpenWaitingPlayerInfo();
             }
             this.deleteInboxItem(item.id);
@@ -3078,11 +3082,11 @@
         const cleanTarget = this.normalizeAccountId(targetId);
         const pid = deviceProfile.towerPlayerId;
         if (!this.isAuthenticated || !pid) {
-          showToast('🔒 請先登入大樓帳號才能新增好友', 'warning');
+          showToast('🔒 請先登入空島通行證才能新增島友', 'warning');
           return false;
         }
         if (!this.isValidAccountId(cleanTarget)) {
-          showToast('⚠️ 對方尚未登入大樓帳號，無法新增好友', 'warning');
+          showToast('⚠️ 對方尚未登入空島通行證，無法新增島友', 'warning');
           return false;
         }
         if (cleanTarget === pid) {
@@ -3129,10 +3133,10 @@
         this.activeInvite = top;
         const titleEl = document.getElementById('rummi-invite-title');
         const descEl = document.getElementById('rummi-invite-desc');
-        if (titleEl) titleEl.textContent = `🔔 ${top.fromNick || top.fromId} 邀請你加入對戰！`;
+        if (titleEl) titleEl.textContent = `🎈 ${top.fromNick || top.fromId} 召喚你登島同桌！`;
         if (descEl) {
           const feeTxt = top.entryFee ? ` · 底注 ${top.entryFee} 🪙` : '';
-          descEl.textContent = `房號 ${top.roomCode}${feeTxt}`;
+          descEl.textContent = `浮空島房號 ${top.roomCode}${feeTxt}`;
         }
         banner.classList.remove('hidden');
       },
@@ -3162,8 +3166,8 @@
         this.activeDmBanner = top;
         const tEl = document.getElementById('rummi-dm-banner-title');
         const dEl = document.getElementById('rummi-dm-banner-desc');
-        if (tEl) tEl.textContent = `💬 ${top.fromNick || top.fromId} 傳來私訊`;
-        if (dEl) dEl.textContent = top.roomCode ? `📨 房號 ${top.roomCode}：${top.text || '一起來玩！'}` : (top.text || '新訊息');
+        if (tEl) tEl.textContent = `💬 ${top.fromNick || top.fromId} 乘風捎來傳訊`;
+        if (dEl) dEl.textContent = top.roomCode ? `🎈 房號 ${top.roomCode}：${top.text || '一起登島來玩！'}` : (top.text || '新訊息');
         banner.classList.remove('hidden');
       },
 
@@ -3435,14 +3439,14 @@
 
       async submitAuth(mode, idRaw, pwdRaw, nickRaw = '') {
         if (onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId)) {
-          throw new Error('請先離開對戰房間，再登入或切換大樓帳號');
+          throw new Error('請先離開對戰房間，再登入或切換空島通行證');
         }
         const idVal = this.normalizeAccountId(idRaw);
         const pwdVal = (pwdRaw || '').trim();
         const nickVal = (nickRaw || '').trim().slice(0, 12);
 
         if (!this.isValidAccountId(idVal)) {
-          throw new Error('⚠️ 帳號代號請使用 2～20 碼小寫英數、底線或減號（例如 andy）');
+          throw new Error('⚠️ 島民代號請使用 2～20 碼小寫英數、底線或減號（例如 andy）');
         }
         if (pwdVal.length < 6) {
           throw new Error('⚠️ 密碼長度至少需要 6 個字元');
@@ -3452,13 +3456,13 @@
           const accounts = this.getMockAccounts();
           if (mode === 'register') {
             if (accounts[idVal]) {
-              throw new Error('⚠️ 此帳號代號已被註冊！請切換至「🔑 登入帳號」輸入密碼。');
+              throw new Error('⚠️ 此島民代號已被登記！請切換至「🔑 登入通行證」輸入密碼。');
             }
             accounts[idVal] = { pwd: pwdVal, nickname: nickVal || idVal };
             this.safeStorageSet(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
             this.pendingRegisterNickname = nickVal || idVal;
           } else if (!accounts[idVal] || accounts[idVal].pwd !== pwdVal) {
-            throw new Error('❌ 帳號代號或密碼錯誤！（預覽預設示範帳密：andy / 123456）');
+            throw new Error('❌ 島民代號或密碼錯誤！（預覽預設示範帳密：andy / 123456）');
           }
           this.safeStorageSet(MOCK_SESSION_KEY, idVal);
           this.isAuthenticated = true;
@@ -3471,7 +3475,7 @@
           this.pendingRegisterNickname = '';
           renderLobbyHeader();
           this.startSocialSession();
-          showToast(`🔐 已登入大樓帳號「${idVal}」`, 'success');
+          showToast(`🏝️ 已登入空島通行證「${idVal}」`, 'success');
           return;
         }
 
@@ -3484,10 +3488,10 @@
           if (mode === 'register') {
             this.pendingRegisterNickname = nickVal || idVal;
             await this.authMod.createUserWithEmailAndPassword(this.authInst, email, pwdVal);
-            showToast(`✨ 註冊成功！已登入雲端帳號「${idVal}」`, 'success');
+            showToast(`✨ 登記成功！歡迎新島民「${idVal}」登島`, 'success');
           } else {
             await this.authMod.signInWithEmailAndPassword(this.authInst, email, pwdVal);
-            showToast(`🔐 登入成功！已同步「${idVal}」雲端金幣`, 'success');
+            showToast(`🏝️ 登入成功！已同步「${idVal}」空島金幣`, 'success');
           }
         } catch (err) {
           this.pendingRegisterNickname = '';
@@ -3497,7 +3501,7 @@
 
       async logout() {
         if (onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId)) {
-          showToast('請先離開目前房間，再登出帳號', 'warning');
+          showToast('請先離開目前房間，再登出通行證', 'warning');
           return false;
         }
         this.stopSocialSession();
@@ -3508,13 +3512,13 @@
           deviceProfile.towerPlayerId = '';
           this.loadLocalMirror();
           renderLobbyHeader();
-          showToast('🚪 已登出大樓帳號，切換回訪客模式', 'info');
+          showToast('🚪 已登出空島通行證，切換回旅人訪客模式', 'info');
           return true;
         }
         if (this.authInst && this.authMod) {
           try { await this.authMod.signOut(this.authInst); } catch (e) {}
         }
-        showToast('🚪 已安全登出大樓帳號', 'info');
+        showToast('🚪 已安全登出空島通行證', 'info');
         return true;
       },
 
@@ -3545,7 +3549,7 @@
 
       navigateToHub(reason) {
         if (typeof gameState !== 'undefined' && gameState && gameState.mode === 'online' && !gameState.winnerId) {
-          showToast('對局進行中，請結束後再返回遊戲世界大樓', 'warning');
+          showToast('對局進行中，請結束後再乘氣球返回空島大廳', 'warning');
           return;
         }
         if (onlineState.roomCode) {
@@ -3613,7 +3617,7 @@
       if (!box || !ArcadeWallet.isAuthenticated) return;
       const fids = Array.isArray(deviceProfile.friends) ? [...new Set(deviceProfile.friends.map(id => ArcadeWallet.normalizeAccountId(id)).filter(Boolean))] : [];
       if (fids.length === 0) {
-        box.innerHTML = `<div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3.5 text-center text-xs text-slate-400">目前尚無大樓好友！可點選同房玩家加好友，或回「🏢 遊戲大樓 → 👥 好友」新增。</div>`;
+        box.innerHTML = `<div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3.5 text-center text-xs text-slate-400">目前尚無空島好友！可點選同房島友加好友，或乘氣球回「🎈 空島大廳 → 👥 好友」新增。</div>`;
         return;
       }
 
@@ -3628,15 +3632,16 @@
         const pres = prof.presence || {};
         const isOnline = isRummiFriendOnline(pres, now);
         const inSameRoom = isOnline && pres.status === 'waiting' && String(pres.roomCode || '') === String(onlineState.roomCode || '');
+        const zoneLabel = pres.floor === '3F' ? '龍門空島' : pres.floor === '2F' ? '拉密浮空島' : '空島廣場';
         const statusTxt = !isOnline
-          ? '⚫ 離線（仍可送出邀請）'
+          ? '⚫ 離線（仍可捎出邀請）'
           : inSameRoom
-            ? `🟢 已在本房間 (${onlineState.roomCode})`
+            ? `🟢 已在本島牌桌 (${onlineState.roomCode})`
             : pres.status === 'playing'
-              ? `🎮 ${pres.floor || '2F'} 對戰進行中`
+              ? `🎮 ${zoneLabel} 對戰進行中`
               : pres.status === 'waiting' && pres.roomCode
-                ? `🟢 ${pres.floor || '2F'} 等待室 (房號 ${pres.roomCode})`
-                : `🟢 位於 ${pres.floor || '1F'} ${pres.gameName || '遊戲大樓'}`;
+                ? `🟢 ${zoneLabel} 等待室 (房號 ${pres.roomCode})`
+                : `🟢 漫遊於 ${pres.gameName === '遊戲世界大樓' ? '空島廣場' : (pres.gameName || zoneLabel)}`;
 
         const row = document.createElement('div');
         row.className = 'bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2';
@@ -3657,7 +3662,7 @@
         if (inSameRoom) {
           btn.disabled = true;
           btn.className = 'px-3 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 font-black text-[11px] whitespace-nowrap shrink-0';
-          btn.textContent = '🏠 同房中';
+          btn.textContent = '🏝️ 同島中';
         } else if (inCooldown) {
           btn.disabled = true;
           btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-black text-[11px] whitespace-nowrap shrink-0 tabular-nums';
@@ -3673,8 +3678,8 @@
         } else {
           btn.className = hasInvitedBefore
             ? 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition'
-            : 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
-          btn.textContent = hasInvitedBefore ? '🔁 再次邀請' : '📨 邀請進房';
+            : 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
+          btn.textContent = hasInvitedBefore ? '🔁 再次召喚' : '🎈 邀請登島';
           btn.onclick = async () => {
             btn.disabled = true;
             btn.textContent = '傳送中...';
@@ -3685,15 +3690,15 @@
                 renderInviteFriendsListFromCache();
                 showToast(
                   hasInvitedBefore
-                    ? `🔁 已再次邀請「${nick}」加入房號 ${onlineState.roomCode}！`
-                    : `📨 已邀請「${nick}」加入房號 ${onlineState.roomCode}！`,
+                    ? `🔁 已再次召喚「${nick}」降落房號 ${onlineState.roomCode}！`
+                    : `🎈 已召喚「${nick}」降落房號 ${onlineState.roomCode}！`,
                   'success'
                 );
                 return;
               }
             } catch (e) {}
             btn.disabled = false;
-            btn.textContent = hasInvitedBefore ? '🔁 再次邀請' : '📨 邀請進房';
+            btn.textContent = hasInvitedBefore ? '🔁 再次召喚' : '🎈 邀請登島';
             showToast('送出邀請失敗，請確認雲端防盜規則已更新', 'warning');
           };
         }
@@ -3706,7 +3711,7 @@
         dmBtn.className = hasUnreadDm
           ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/60 text-emerald-200 font-black text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition'
           : 'px-2.5 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 border border-slate-600 text-slate-100 font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition';
-        dmBtn.textContent = hasUnreadDm ? '💬 私訊 ●' : '💬 私訊';
+        dmBtn.textContent = hasUnreadDm ? '💬 傳訊 ●' : '💬 傳訊';
         dmBtn.onclick = () => openRummiDmModal(fid, nick);
 
         actionsWrap.appendChild(dmBtn);
@@ -3732,7 +3737,7 @@
         renderInviteFriendsListFromCache();
       } else {
         if (inviteProfilesCache.size === 0) {
-          box.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">即時連線好友狀態中...</div>`;
+          box.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">即時觀測島友動態中...</div>`;
         }
         fids.forEach((fid) => {
           const ref = ArcadeWallet.fsMod.doc(ArcadeWallet.db, 'publicProfiles', fid);
@@ -3797,7 +3802,7 @@
           participants: ['andy', 'kevin'],
           updatedAt: now - 30000,
           messages: [
-            { id: 'seed_1', fromId: 'kevin', fromNick: '凱文哥', text: '哈囉！我在 2F 拉密開好房了，要不要一起玩？', roomCode: '668899', floor: '2F', entryFee: 100, ts: now - 30000 }
+            { id: 'seed_1', fromId: 'kevin', fromNick: '凱文哥', text: '哈囉！我在拉密浮空島開好房了，要不要一起飛過來玩？', roomCode: '668899', floor: '2F', entryFee: 100, ts: now - 30000 }
           ]
         }
       };
@@ -3826,7 +3831,7 @@
       const pid = ArcadeWallet.normalizeAccountId(deviceProfile.towerPlayerId);
       const list = Array.isArray(messages) ? messages : [];
       if (list.length === 0) {
-        box.innerHTML = `<div class="m-auto text-center text-xs text-slate-400">還沒有私訊紀錄，點下方快捷語揪好友一起玩吧！</div>`;
+        box.innerHTML = `<div class="m-auto text-center text-xs text-slate-400">還沒有傳訊紀錄，點下方快捷語揪島友一起登島吧！</div>`;
         return;
       }
       box.innerHTML = list.map((m) => {
@@ -3837,10 +3842,10 @@
         const roomCard = hasRoom ? `
           <div class="mt-1.5 p-2 rounded-xl bg-slate-950/75 border border-cyan-400/50 flex items-center justify-between gap-2">
             <div class="text-[11px] leading-snug">
-              <div class="font-black text-cyan-300">🀄 ${escapeHtml(m.floor || '2F')} 拉密等待房</div>
+              <div class="font-black text-cyan-300">🏝️ 拉密浮空島等待室</div>
               <div class="text-slate-200">房號 <strong>${escapeHtml(m.roomCode)}</strong>${m.entryFee ? ` · 底注 ${m.entryFee} 🪙` : ''}</div>
             </div>
-            <button type="button" onclick="joinRoomFromRummiDm('${escapeHtml(m.roomCode)}')" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-black text-[11px] whitespace-nowrap cursor-pointer">🚀 秒進房</button>
+            <button type="button" onclick="joinRoomFromRummiDm('${escapeHtml(m.roomCode)}')" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-[11px] whitespace-nowrap cursor-pointer">🎈 秒登島</button>
           </div>
         ` : '';
         return `
@@ -3859,7 +3864,7 @@
       closeRummiDmModal();
       closeInviteFriendsModal();
       if (onlineState.hasActiveMatch && gameState && !gameState.winnerId) {
-        showToast('對局進行中，請結束後再加入其他房間', 'warning');
+        showToast('對局進行中，請結束後再前往其他島嶼房間', 'warning');
         return;
       }
       if (onlineState.roomCode && onlineState.roomCode !== roomCode) {
@@ -3872,7 +3877,7 @@
 
     async function openRummiDmModal(friendId, friendNick = '') {
       if (!ArcadeWallet.isAuthenticated || !deviceProfile.towerPlayerId) {
-        showToast('🔒 請先登入大樓帳號才能私訊好友', 'warning');
+        showToast('🔒 請先登入空島通行證才能傳訊給島友', 'warning');
         return;
       }
       const pid = ArcadeWallet.normalizeAccountId(deviceProfile.towerPlayerId);
@@ -4048,13 +4053,13 @@
       }
       document.getElementById('rummi-auth-nick-wrap')?.classList.toggle('hidden', !isReg);
       const submitBtn = document.getElementById('rummi-auth-submit');
-      if (submitBtn) submitBtn.textContent = isReg ? '✨ 註冊並領取 500 幣' : '🔐 登入並同步雲端';
+      if (submitBtn) submitBtn.textContent = isReg ? '✨ 登記並領取 500 空島金幣' : '🏝️ 登入並同步雲端';
       setRummiAuthError('');
     }
 
     function openTowerAccountModal() {
       if (onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId)) {
-        showToast('請先離開目前房間，再登入或切換大樓帳號', 'warning');
+        showToast('請先離開目前房間，再登入或切換空島通行證', 'warning');
         return;
       }
       setRummiAuthError('');
@@ -4062,7 +4067,7 @@
       document.getElementById('rummi-auth-guest-sec')?.classList.toggle('hidden', isAuth);
       document.getElementById('rummi-auth-logged-sec')?.classList.toggle('hidden', !isAuth);
       const titleEl = document.getElementById('rummi-auth-title');
-      if (titleEl) titleEl.textContent = isAuth ? '🔐 大樓帳號資訊' : '🔐 遊戲世界大樓帳號登入';
+      if (titleEl) titleEl.textContent = isAuth ? '🏝️ 空島通行證資訊' : '🏝️ 空島通行證登入';
       if (isAuth) {
         const idEl = document.getElementById('rummi-logged-id');
         if (idEl) idEl.textContent = deviceProfile.towerPlayerId;
@@ -4103,7 +4108,7 @@
     }
 
     function updatePlayerNickname() {
-      showToast('如需修改暱稱，請點「🏢 遊戲大樓」回大廳設定', 'info');
+      showToast('如需修改暱稱，請點「🎈 空島大廳」返航設定', 'info');
       renderLobbyHeader();
     }
 
@@ -4116,10 +4121,10 @@
       const hubBtn = document.getElementById('btn-goto-arcade-hub');
 
       if (nickDisplay) {
-        nickDisplay.textContent = deviceProfile.nickname || '玩家';
+        nickDisplay.textContent = deviceProfile.nickname || '旅人';
       }
       if (avatarEl) {
-        avatarEl.textContent = (deviceProfile.nickname || '玩').slice(0, 1);
+        avatarEl.textContent = (deviceProfile.nickname || '島').slice(0, 1);
         avatarEl.classList.toggle('avatar-frame-gold', deviceProfile.equippedFrame === 'frame_gold');
         avatarEl.classList.toggle('avatar-frame-neon', deviceProfile.equippedFrame === 'frame_neon');
       }
@@ -4129,9 +4134,9 @@
       if (devEl) {
         if (ArcadeWallet.isAuthenticated && deviceProfile.towerPlayerId) {
           const syncIcon = ArcadeWallet.cloudOnline ? '☁️' : '🔒';
-          devEl.textContent = `🔐 帳號: ${deviceProfile.towerPlayerId} ${syncIcon}`;
+          devEl.textContent = `🏝️ 島民: ${deviceProfile.towerPlayerId} ${syncIcon}`;
         } else {
-          devEl.textContent = '👤 訪客模式 · 點此登入大樓帳號';
+          devEl.textContent = '🎈 旅人訪客 · 點此登入空島通行證';
         }
       }
       if (chipsEl) {
@@ -4575,7 +4580,7 @@
 
     function createOnlineRoom(preferredCode = '') {
       if (!preferredCode && !ArcadeWallet.canAfford(MIN_ENTRY_FEE)) {
-        showToast(`金幣不足 ${MIN_ENTRY_FEE} 🪙，無法建立房間，請點右上「🏢 遊戲大樓」至 1F 領取救濟金`, 'warning');
+        showToast(`空島金幣不足 ${MIN_ENTRY_FEE} 🪙，無法開啟牌桌，請點右上「🎈 空島大廳」乘氣球回廣場領取補給金`, 'warning');
         return;
       }
       cleanupOnlineSession();
@@ -5101,7 +5106,7 @@
     // 舊房主（背景凍結/斷線後回來）發現房號已被接班人取得 → 自動降為一般玩家重新加入
     function demoteToGuestAfterMigration(code) {
       if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
-      if (botActionTimer) { clearTimeout(botActionTimer); botActionTimer = null; }
+      clearBotTimers();
       if (hostResumeResyncTimer) { clearTimeout(hostResumeResyncTimer); hostResumeResyncTimer = null; }
       onlineState.guestConns.forEach(c => { try { c.close(); } catch (e) {} });
       onlineState.guestConns = new Map();
@@ -5517,7 +5522,7 @@
       }
       if (onlineState.isConnecting) return;
       if (!isAutoRetry && !isRejoin && !ArcadeWallet.canAfford(MIN_ENTRY_FEE)) {
-        showToast(`金幣不足 ${MIN_ENTRY_FEE} 🪙，無法加入房間，請點右上「🏢 遊戲大樓」至 1F 領取救濟金`, 'warning');
+        showToast(`空島金幣不足 ${MIN_ENTRY_FEE} 🪙，無法登島進房，請點右上「🎈 空島大廳」乘氣球回廣場領取補給金`, 'warning');
         return;
       }
 
@@ -5532,7 +5537,7 @@
 
       if (!isAutoRetry) {
         cleanupOnlineSession();
-        showOnlineConnectStatus(`正在連線至房間 ${code}...`);
+        showOnlineConnectStatus(`🎈 正在乘風前往浮空島房號 ${code}...`);
       }
 
       onlineState.isConnecting = true;
@@ -6012,8 +6017,8 @@
         const poor = deviceProfile.chips < fee;
         const iceLabel = reqIce ? '❄️需破冰' : '⚡免破冰';
         guestBanner.textContent = poor
-          ? `⚠️ 金幣不足底注 ${fee.toLocaleString()} 🪙（回 1F 補充）`
-          : `⏳ 底注 ${fee.toLocaleString()} 🪙 · ${iceLabel}（等待房主開戰）`;
+          ? `⚠️ 空島金幣不足底注 ${fee.toLocaleString()} 🪙（請回廣場補給）`
+          : `☁️ 底注 ${fee.toLocaleString()} 🪙 · ${iceLabel}（等待島主開戰）`;
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
@@ -6036,26 +6041,26 @@
               : '';
           const readyTag = p.isBot
             ? ' · ✅已準備'
-            : (p.isHost ? ' · 👑房主' : (p.ready ? ' · ✅已準備' : ' · ⏳未準備'));
+            : (p.isHost ? ' · 👑島主' : (p.ready ? ' · ✅已準備' : ' · ⏳未準備'));
           const statusDot = p.isBot
             ? `<span class="text-[11px] text-indigo-300 font-bold">🤖 AI 陪打${readyTag}</span>`
             : p.connected === false
               ? '<span class="text-[11px] text-amber-300 font-bold">🟡 重連中</span>'
-              : `<span class="text-[11px] text-emerald-300 font-bold">🟢 在線${readyTag}</span>`;
+              : `<span class="text-[11px] text-emerald-300 font-bold">🟢 在島${readyTag}</span>`;
           const isMeSeat = p.deviceId === deviceProfile.deviceId;
           const accTag = p.isBot
             ? '每局照付底注'
-            : (p.accountId ? `代號 ${escapeHtml(p.accountId)}` : '訪客玩家');
+            : (p.accountId ? `島民 ${escapeHtml(p.accountId)}` : '旅人訪客');
           const seatClickAttr = isMeSeat
             ? ''
-            : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="點擊查看玩家資訊"`;
+            : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="點擊查看島民資訊"`;
           const seatInteractiveCls = isMeSeat
             ? 'border-cyan-400/60'
             : 'border-slate-700/80 hover:border-cyan-400/70 hover:bg-slate-800 cursor-pointer transition';
           seatsHtml.push(`
             <div ${seatClickAttr} data-seat-device-id="${escapeHtml(p.deviceId)}" class="waiting-seat-row bg-slate-800/90 border ${seatInteractiveCls} rounded-xl px-3 py-1.5 flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-cyan-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-xs flex items-center justify-center shrink-0">
-                ${(p.name || '玩').replace('🤖 ', '').slice(0, 1)}
+              <div class="w-8 h-8 rounded-xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-sky-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-xs flex items-center justify-center shrink-0">
+                ${(p.name || '島').replace('🤖 ', '').slice(0, 1)}
               </div>
               <div class="min-w-0 flex-1 space-y-0.5">
                 <div class="seat-line-1 flex items-center justify-between gap-2">
@@ -6064,16 +6069,16 @@
                 </div>
                 <div class="seat-line-2 flex items-center justify-between gap-2">
                   ${statusDot}
-                  <span class="text-[10px] text-slate-400 shrink-0">${accTag}${isMeSeat ? '' : ' · 👤資訊'}</span>
+                  <span class="text-[10px] text-slate-400 shrink-0">${accTag}${isMeSeat ? '' : ' · 🏝️資訊'}</span>
                 </div>
               </div>
             </div>
           `);
         } else {
           seatsHtml.push(`
-            <div class="waiting-seat-row bg-slate-900/50 border border-dashed border-slate-700/70 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-              <span>${i + 1}. 空席位</span>
-              <span>等待玩家加入...</span>
+            <div class="waiting-seat-row bg-slate-900/50 border border-dashed border-sky-400/30 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+              <span>${i + 1}. 雲端空席</span>
+              <span>☁️ 等待島友乘風登島...</span>
             </div>
           `);
         }
@@ -6130,8 +6135,8 @@
       const accId = p.isBot ? '' : ArcadeWallet.normalizeAccountId(p.accountId || '');
       const displayId = p.isBot
         ? `AI 陪打 (${p.deviceId})`
-        : (accId || `訪客（未登入大樓帳號）`);
-      const roleLabel = p.isBot ? '🤖 AI 陪打人員' : (p.isHost ? '👑 房間房主' : '👤 一般玩家');
+        : (accId || `旅人訪客（未登入通行證）`);
+      const roleLabel = p.isBot ? '🤖 島嶼 AI 陪打' : (p.isHost ? '👑 本桌島主' : '🏝️ 登島玩家');
       const frameKey = p.equippedFrame || 'frame_default';
       const avatarFrameCls = frameKey === 'frame_gold'
         ? 'avatar-frame-gold'
@@ -6145,18 +6150,18 @@
       if (p.isBot) {
         friendStatusBadge = '<span class="text-indigo-300 font-bold">🤖 系統 AI 陪打</span>';
       } else if (!accId) {
-        friendStatusBadge = '<span class="text-slate-400 font-bold">⚪ 尚未成為好友</span>';
-        friendActionHtml = '<div class="text-[11px] text-slate-400 text-center bg-slate-800/60 border border-slate-700/60 rounded-xl py-2 px-3">對方目前以訪客身分遊玩，登入大樓帳號後即可加為好友</div>';
+        friendStatusBadge = '<span class="text-slate-400 font-bold">⚪ 尚未結為島友</span>';
+        friendActionHtml = '<div class="text-[11px] text-slate-400 text-center bg-slate-800/60 border border-slate-700/60 rounded-xl py-2 px-3">對方目前以旅人訪客身分遊玩，登入空島通行證後即可加為好友</div>';
       } else if (!ArcadeWallet.isAuthenticated || !deviceProfile.towerPlayerId) {
-        friendStatusBadge = '<span class="text-slate-300 font-bold">⚪ 尚未成為好友</span>';
-        friendActionHtml = `<button type="button" onclick="closeWaitingPlayerInfo(); openTowerAccountModal();" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer transition">🔑 先登入大樓帳號以新增好友</button>`;
+        friendStatusBadge = '<span class="text-slate-300 font-bold">⚪ 尚未結為島友</span>';
+        friendActionHtml = `<button type="button" onclick="closeWaitingPlayerInfo(); openTowerAccountModal();" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer transition">🏝️ 先登入空島通行證以新增好友</button>`;
       } else if (accId === getMyTowerAccountId()) {
-        friendStatusBadge = '<span class="text-cyan-300 font-bold">👤 這是你的帳號</span>';
+        friendStatusBadge = '<span class="text-cyan-300 font-bold">🏝️ 這是你的通行證</span>';
       } else if ((deviceProfile.friends || []).includes(accId)) {
-        friendStatusBadge = '<span class="text-emerald-300 font-black">✅ 已是好友</span>';
+        friendStatusBadge = '<span class="text-emerald-300 font-black">✅ 已是空島好友</span>';
       } else if ((ArcadeWallet.pendingFriendRequests || []).some(r => ArcadeWallet.normalizeAccountId(r.fromId) === accId)) {
         friendStatusBadge = '<span class="text-amber-300 font-bold">📨 對方已向你提出申請</span>';
-        friendActionHtml = `<button type="button" onclick="ArcadeWallet.acceptFriendRequest('${escapeHtml(accId)}', '${escapeHtml(p.name)}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs cursor-pointer transition">🤝 同意成為好友</button>`;
+        friendActionHtml = `<button type="button" onclick="ArcadeWallet.acceptFriendRequest('${escapeHtml(accId)}', '${escapeHtml(p.name)}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs cursor-pointer transition">🤝 同意結為島友</button>`;
       } else if (ArcadeWallet.sentFriendRequests && ArcadeWallet.sentFriendRequests.has(accId)) {
         friendStatusBadge = '<span class="text-cyan-300 font-bold">⏳ 已送出好友申請</span>';
         friendActionHtml = '<div class="text-[11px] text-cyan-300/90 text-center bg-cyan-500/10 border border-cyan-400/30 rounded-xl py-2 px-3">已送出申請，等待對方同意中</div>';
@@ -6365,10 +6370,20 @@
     let turnSnapshot = null;
     let gameLoopTimer = null;
     let botActionTimer = null;
+    let botDraftPreviewTimers = [];
     let remoteTimeoutGraceTimer = null;
     let awaitingRemoteTimeoutPlayerId = null;
     let isSubmittingTimeoutResolve = false;
     let masterDeckCatalog = new Map();
+
+    function clearBotTimers() {
+      if (botActionTimer) {
+        clearTimeout(botActionTimer);
+        botActionTimer = null;
+      }
+      botDraftPreviewTimers.forEach(t => clearTimeout(t));
+      botDraftPreviewTimers = [];
+    }
 
     function isCompactLandscapeViewport() {
       return window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560;
@@ -7498,13 +7513,74 @@
       }
     }
 
+    function getBotHumanProfile(persona = 'balanced_pro') {
+      if (persona === 'run_master') {
+        // AI_凱文：直覺快手型，偏好順子，思考節奏略快，偶爾忽略複雜連環拆牌
+        return {
+          thinkScale: 0.9,
+          deepReorgChance: 0.36,
+          jokerSwapChance: 0.52,
+          globalBurstChance: 0.12,
+          maxSubBoardTiles: 10,
+          keepExtraTileChance: 0.22
+        };
+      }
+      if (persona === 'set_master') {
+        // AI_艾莉絲：穩健細心型，偏好群組與搭牌，思考略慢但較常留意百搭
+        return {
+          thinkScale: 1.08,
+          deepReorgChance: 0.46,
+          jokerSwapChance: 0.62,
+          globalBurstChance: 0.16,
+          maxSubBoardTiles: 12,
+          keepExtraTileChance: 0.15
+        };
+      }
+      // AI_馬可仕：平衡思索型，偶爾有漂亮拆牌，整體維持人類中高段水準
+      return {
+        thinkScale: 1.0,
+        deepReorgChance: 0.42,
+        jokerSwapChance: 0.56,
+        globalBurstChance: 0.14,
+        maxSubBoardTiles: 11,
+        keepExtraTileChance: 0.18
+      };
+    }
+
+    function countTouchedOldMelds(oldMelds, newMelds) {
+      const makeSig = (m) => (m?.tiles || []).map(t => t.id).sort().join('|');
+      const newSigCounts = new Map();
+      (newMelds || []).forEach(m => {
+        const s = makeSig(m);
+        newSigCounts.set(s, (newSigCounts.get(s) || 0) + 1);
+      });
+      let touched = 0;
+      (oldMelds || []).forEach(m => {
+        const s = makeSig(m);
+        const cnt = newSigCounts.get(s) || 0;
+        if (cnt > 0) {
+          newSigCounts.set(s, cnt - 1);
+        } else {
+          touched += 1;
+        }
+      });
+      return touched;
+    }
+
     function planBestAiBoardReorganization(botRack, tableMelds, persona = 'balanced_pro') {
+      const profile = getBotHumanProfile(persona);
+      const isEndgameSprint = botRack.length <= 4;
       const existingTableTiles = (tableMelds || []).flatMap(m => m.tiles || []);
       const requiredTableIds = new Set(existingTableTiles.map(t => t.id));
-      const { melds: jokerSwappedMelds, hand: handAfterJokerSwap, swappedCount } = extractFreeJokersFromTableMelds(tableMelds, botRack);
+
+      // 擬人化：人類不會每次都立刻發現桌面可抽換百搭（尾盤衝刺時才會特別留意）
+      const tryJokerSwap = isEndgameSprint || Math.random() < profile.jokerSwapChance;
+      const { melds: jokerSwappedMelds, hand: handAfterJokerSwap, swappedCount } = tryJokerSwap
+        ? extractFreeJokersFromTableMelds(tableMelds, botRack)
+        : { melds: JSON.parse(JSON.stringify(tableMelds || [])), hand: [...botRack], swappedCount: 0 };
 
       const candidatesPlans = [];
-      const registerCandidatePlan = (melds, remRack, usedJokerSwapFlag = false) => {
+      const registerCandidatePlan = (melds, remRack, usedJokerSwapFlag = false, isDeepPlan = false) => {
         if (!Array.isArray(melds) || !Array.isArray(remRack)) return;
         const playedCount = botRack.length - remRack.length;
         if (playedCount <= 0) return;
@@ -7517,16 +7593,22 @@
           if (!afterTableIds.has(reqId)) return;
         }
 
+        const touchedOldMelds = countTouchedOldMelds(tableMelds, melds);
+        const complexity = (usedJokerSwapFlag || touchedOldMelds >= 3 || (isDeepPlan && touchedOldMelds >= 2))
+          ? 'complex_reorg'
+          : (touchedOldMelds >= 1 ? 'attach_or_split' : 'simple_hand');
+
         const clearsRack = remRack.length === 0;
         const keptJokers = remRack.filter(t => t.isJoker).length;
         const initialJokers = botRack.filter(t => t.isJoker).length;
         const jokersSpentFromHand = Math.max(0, initialJokers - keptJokers);
         const realTilesPlayed = playedCount - jokersSpentFromHand;
         const remPenalty = remRack.reduce((s, t) => s + (t.isJoker ? 30 : t.number), 0);
-        // 評分：清空手牌獲勝最高優先 > 打出更多真牌 > 保留百搭（除非1張百搭能多帶走≥2張真牌，否則留到衝刺獲勝） > 降低剩餘手牌點數
+        // 評分：清空手牌獲勝最高優先 > 打出更多真牌 > 適度保留百搭 > 偏好不過度翻亂舊牌
         const rankScore = (clearsRack ? 1000000 : 0)
           + realTilesPlayed * 10000
           - jokersSpentFromHand * 14000
+          - touchedOldMelds * 320
           - remPenalty * 12
           + melds.length * 5;
 
@@ -7536,12 +7618,16 @@
           playedCount,
           meldCount: melds.length,
           usedJokerSwap: usedJokerSwapFlag,
+          touchedOldMelds,
+          complexity,
           rankScore
         });
       };
 
-      // 策略 1：小中盤全桌面精確重組（先試保留手牌百搭，再試含百搭）
-      if (existingTableTiles.length <= 26) {
+      // 策略 1（擬人化節制）：僅在尾盤衝刺（≤4張且桌面≤16張）或偶發靈光一閃（桌面≤12張）才做全盤精算
+      const allowGlobalBurst = (isEndgameSprint && existingTableTiles.length <= 16)
+        || (existingTableTiles.length <= 12 && Math.random() < profile.globalBurstChance);
+      if (allowGlobalBurst) {
         const nonJokerRack = botRack.filter(t => !t.isJoker);
         const heldJokers = botRack.filter(t => t.isJoker);
         if (heldJokers.length > 0 && nonJokerRack.length > 0) {
@@ -7554,7 +7640,8 @@
                 isNewThisTurn: true
               })),
               [...nonJokerRack.filter(t => !noJokerFull.usedIds.has(t.id)), ...heldJokers],
-              false
+              false,
+              true
             );
           }
         }
@@ -7568,13 +7655,15 @@
               isNewThisTurn: true
             })),
             botRack.filter(t => !fullBoardPlan.usedIds.has(t.id)),
-            false
+            false,
+            true
           );
         }
       }
 
-      // 策略 2：百搭抽換 + 局部相關子盤面迭代重組 + 戰術拆順/借牌（主力處理中後期大牌桌）
-      const runLocalizedAndTacticalPipeline = (baseMelds, startHand, allowHandJokers, hadSwap) => {
+      // 策略 2：人類直覺流程（先打手牌成組 → 視手感做單輪小範圍拆牌 → 簡單搭牌/拆頭尾）
+      const allowSubBoardReorg = isEndgameSprint || Math.random() < profile.deepReorgChance;
+      const runLocalizedAndTacticalPipeline = (baseMelds, startHand, allowHandJokers, hadSwap, enableDeepSub) => {
         let curMelds = JSON.parse(JSON.stringify(baseMelds || []));
         const withheldJokers = allowHandJokers ? [] : startHand.filter(t => t.isJoker && !requiredTableIds.has(t.id));
         let curHand = allowHandJokers
@@ -7594,51 +7683,66 @@
           });
         }
 
-        // 2b. 挑選與剩餘手牌相關的局部子盤面（最多 22 張桌面牌）進行深度連環重組，最多迭代 2 輪
-        for (let pass = 0; pass < 2 && curHand.length > 0 && curMelds.length > 0; pass++) {
-          const subIndices = selectRelevantSubBoardIndices(curMelds, curHand, 22);
-          if (subIndices.length === 0) break;
-          const idxSet = new Set(subIndices);
-          const subMelds = subIndices.map(i => curMelds[i]);
-          const untouchedMelds = curMelds.filter((_, i) => !idxSet.has(i));
-          const subTiles = subMelds.flatMap(m => m.tiles || []);
-          const subReqIds = new Set(subTiles.map(t => t.id));
+        // 2b. 單輪小範圍局部拆牌（限制 10~12 張，貼近人類一次看 2~3 組牌的思考上限）
+        let didSubReorg = false;
+        if (enableDeepSub && curHand.length > 0 && curMelds.length > 0) {
+          const subIndices = selectRelevantSubBoardIndices(curMelds, curHand, profile.maxSubBoardTiles);
+          if (subIndices.length > 0) {
+            const idxSet = new Set(subIndices);
+            const subMelds = subIndices.map(i => curMelds[i]);
+            const untouchedMelds = curMelds.filter((_, i) => !idxSet.has(i));
+            const subTiles = subMelds.flatMap(m => m.tiles || []);
+            const subReqIds = new Set(subTiles.map(t => t.id));
 
-          const subSolved = solveMaxTilePlayCombination([...subTiles, ...curHand], subReqIds, persona, 0);
-          if (subSolved && subSolved.newTilesPlayed > 0 && subTiles.every(t => subSolved.usedIds.has(t.id))) {
-            curHand = curHand.filter(t => !subSolved.usedIds.has(t.id));
-            const rebuilt = subSolved.melds.map(mTiles => ({
-              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-              tiles: sortMeldTilesForDisplay(mTiles),
-              isNewThisTurn: true
-            }));
-            curMelds = [...untouchedMelds, ...rebuilt];
-          } else {
-            break;
+            const subSolved = solveMaxTilePlayCombination([...subTiles, ...curHand], subReqIds, persona, 0);
+            if (subSolved && subSolved.newTilesPlayed > 0 && subTiles.every(t => subSolved.usedIds.has(t.id))) {
+              curHand = curHand.filter(t => !subSolved.usedIds.has(t.id));
+              const rebuilt = subSolved.melds.map(mTiles => ({
+                id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: sortMeldTilesForDisplay(mTiles),
+                isNewThisTurn: true
+              }));
+              curMelds = [...untouchedMelds, ...rebuilt];
+              didSubReorg = true;
+            }
           }
         }
 
-        // 2c. 執行戰術拆順、4張群組借牌、雙組交叉借牌與單張貼牌
+        // 2c. 執行直覺搭牌、拆頭尾與單組借牌
         if (curHand.length > 0) {
           applyTacticalSplitAndBorrowMoves(curMelds, curHand, persona);
         }
 
-        registerCandidatePlan(curMelds, [...curHand, ...withheldJokers], hadSwap);
+        registerCandidatePlan(curMelds, [...curHand, ...withheldJokers], hadSwap, didSubReorg);
       };
 
-      // 先跑「保護手牌百搭」版本，再跑「允許動用全部百搭（含清空手牌衝刺）」版本
+      // 先跑「保護手牌百搭」版本，再跑「允許動用全部百搭」版本
       if (botRack.some(t => t.isJoker)) {
-        runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, false, swappedCount > 0);
+        runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, false, swappedCount > 0, allowSubBoardReorg);
       }
-      runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, true, swappedCount > 0);
+      runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, true, swappedCount > 0, allowSubBoardReorg);
       if (swappedCount > 0) {
-        // 若抽換桌面百搭反而卡住，也測試不抽換百搭的原盤面路徑
-        runLocalizedAndTacticalPipeline(tableMelds, botRack, true, false);
+        runLocalizedAndTacticalPipeline(tableMelds, botRack, true, false, allowSubBoardReorg);
+      }
+      // 額外保留一個「純直覺不深拆」候選，若與最優解只差 1 張且非尾盤，偶爾會選較直覺的出法
+      if (!isEndgameSprint && allowSubBoardReorg) {
+        runLocalizedAndTacticalPipeline(tableMelds, botRack, false, false, false);
       }
 
       if (candidatesPlans.length === 0) return null;
       candidatesPlans.sort((a, b) => b.rankScore - a.rankScore);
-      return candidatesPlans[0];
+
+      // 擬人化：若非尾盤必勝局，偶爾選擇次佳但更直覺的出法（不每回合榨乾到極限）
+      const best = candidatesPlans[0];
+      if (!isEndgameSprint && best.remainingRack.length > 0 && candidatesPlans.length > 1) {
+        const intuitiveAlt = candidatesPlans.find(
+          p => p !== best && p.complexity !== 'complex_reorg' && p.playedCount >= Math.max(1, best.playedCount - 1)
+        );
+        if (intuitiveAlt && Math.random() < profile.keepExtraTileChance) {
+          return intuitiveAlt;
+        }
+      }
+      return best;
     }
 
     // =========================================================
@@ -8139,7 +8243,7 @@
       onlineState.requireIcebreak = requireIcebreak;
       const noIcebreak = !requireIcebreak;
       if (!ArcadeWallet.canAfford(entryFee)) {
-        showToast(`你的金幣不足底注 ${entryFee.toLocaleString()} 🪙，請調降底注或點「🏢 遊戲大樓」回 1F 補充`, 'warning');
+        showToast(`你的空島金幣不足底注 ${entryFee.toLocaleString()} 🪙，請調降底注或點「🎈 空島大廳」乘氣球回廣場補給`, 'warning');
         return;
       }
       const underfunded = roster.find(r => !r.isBot && r.deviceId !== deviceProfile.deviceId && (Number.isFinite(Number(r.chips)) ? Number(r.chips) : 0) < entryFee);
@@ -8253,7 +8357,7 @@
 
     function startHostMatchLoop() {
       if (gameLoopTimer) clearInterval(gameLoopTimer);
-      if (botActionTimer) clearTimeout(botActionTimer);
+      clearBotTimers();
       lastHostLoopTickAt = Date.now();
 
       gameLoopTimer = setInterval(() => {
@@ -8301,17 +8405,184 @@
       scheduleBotTurnIfNeeded();
     }
 
+    function computeBotTurnPlan(bot) {
+      const persona = bot.persona || 'balanced_pro';
+      if (!bot.hasIcebroken) {
+        const candidateMelds = findAllValidMeldsInRack(bot.rack, persona, 30);
+        const totalPts = candidateMelds.reduce((s, m) => s + calculateMeldPoints(m), 0);
+        if (totalPts >= 30 && candidateMelds.length > 0) {
+          const playedIds = candidateMelds.flat().map(t => t.id);
+          const usedSet = new Set(playedIds);
+          const builtMelds = [
+            ...JSON.parse(JSON.stringify(gameState.tableMelds || [])),
+            ...candidateMelds.map(m => ({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(m),
+              isNewThisTurn: true
+            }))
+          ];
+          return {
+            type: 'icebreak',
+            candidateMelds,
+            totalPts,
+            playedIds,
+            playedCount: playedIds.length,
+            remainingRack: bot.rack.filter(t => !usedSet.has(t.id)),
+            tableMelds: builtMelds,
+            complexity: 'icebreak',
+            touchedOldMelds: 0,
+            usedJokerSwap: false
+          };
+        }
+        return { type: 'draw', playedCount: 0, complexity: 'draw', touchedOldMelds: 0, usedJokerSwap: false };
+      }
+
+      const reorgPlan = planBestAiBoardReorganization(bot.rack, gameState.tableMelds, persona);
+      if (reorgPlan && reorgPlan.playedCount > 0) {
+        const remSet = new Set((reorgPlan.remainingRack || []).map(t => t.id));
+        const playedIds = (bot.rack || []).filter(t => !remSet.has(t.id)).map(t => t.id);
+        return {
+          type: 'play',
+          reorgPlan,
+          playedIds,
+          playedCount: reorgPlan.playedCount,
+          remainingRack: reorgPlan.remainingRack,
+          tableMelds: reorgPlan.tableMelds,
+          complexity: reorgPlan.complexity || (reorgPlan.touchedOldMelds >= 3 ? 'complex_reorg' : (reorgPlan.touchedOldMelds >= 1 ? 'attach_or_split' : 'simple_hand')),
+          touchedOldMelds: reorgPlan.touchedOldMelds || 0,
+          usedJokerSwap: Boolean(reorgPlan.usedJokerSwap)
+        };
+      }
+      return { type: 'draw', playedCount: 0, complexity: 'draw', touchedOldMelds: 0, usedJokerSwap: false };
+    }
+
+    function calculateBotThinkingTimeMs(bot, plan) {
+      const profile = getBotHumanProfile(bot.persona || 'balanced_pro');
+      const randRange = (min, max) => min + Math.random() * (max - min);
+      const played = Math.max(0, Number(plan?.playedCount) || 0);
+      const tableSize = (gameState?.tableMelds || []).length;
+      let baseMs = 3000;
+
+      if (!plan || plan.type === 'draw') {
+        // 抽牌前需要掃過手牌與桌面確認真的沒牌（桌面牌越多看越久）
+        baseMs = randRange(2200, 4000) + Math.min(1800, tableSize * 120);
+      } else if (plan.type === 'icebreak') {
+        // 破冰確認 30 分並排列牌組
+        baseMs = randRange(3000, 5000) + Math.min(1800, played * 170);
+      } else if (plan.complexity === 'complex_reorg') {
+        // 複雜拆牌重組或抽換百搭：給人類明顯的思考與猶豫時間
+        baseMs = randRange(6600, 10800) + Math.min(2400, played * 240);
+      } else if (plan.complexity === 'attach_or_split') {
+        // 搭牌或小範圍拆組
+        baseMs = randRange(4200, 7200) + Math.min(2000, played * 210);
+      } else {
+        // 手牌直接成組打出
+        baseMs = randRange(2600, 4600) + Math.min(1600, played * 160);
+      }
+
+      const scaledMs = Math.round(baseMs * profile.thinkScale);
+      const maxSafeMs = Math.max(1600, ((Number(gameState?.turnTimeLeft) || 45) - 4) * 1000);
+      return Math.min(maxSafeMs, Math.max(1600, scaledMs));
+    }
+
+    function broadcastBotLiveDraft(bot, draftMelds, newlyPlayedIds, remainingRackCount) {
+      if (!gameState || gameState.winnerId || !onlineState.isHost || !bot) return;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== bot.id) return;
+
+      const nextSeq = (liveDraftBoard && liveDraftBoard.playerId === bot.id ? (liveDraftBoard.seq || 0) : 0) + 1;
+      liveDraftBoard = {
+        playerId: bot.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq: nextSeq,
+        tableMelds: JSON.parse(JSON.stringify(draftMelds || [])),
+        turnOwnedTableTileIds: [...(newlyPlayedIds || [])],
+        rackCount: Math.max(0, Number(remainingRackCount) || 0)
+      };
+
+      broadcastToGuests({
+        type: 'LIVE_BOARD_DRAFT',
+        deviceId: bot.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq: nextSeq,
+        tableMelds: liveDraftBoard.tableMelds,
+        turnOwnedTableTileIds: liveDraftBoard.turnOwnedTableTileIds,
+        rackCount: liveDraftBoard.rackCount
+      });
+
+      playTileSound('place');
+      renderTableBoard();
+      renderBanners();
+    }
+
+    function buildBotDraftSteps(bot, plan) {
+      const oldMelds = gameState.tableMelds || [];
+      const finalMelds = plan.tableMelds || [];
+      const playedIds = plan.playedIds || [];
+      const rackLen = (bot.rack || []).length;
+      const finalStep = { tableMelds: finalMelds, newlyPlayedIds: playedIds, remainingRackCount: (plan.remainingRack || []).length };
+      const oldTileIds = new Set();
+      oldMelds.forEach(m => (m.tiles || []).forEach(t => oldTileIds.add(t.id)));
+      // 純手牌新組合（不動到桌上舊牌），可安全逐組先放
+      const pure = finalMelds.filter(m => (m.tiles || []).length && (m.tiles || []).every(t => !oldTileIds.has(t.id)));
+      const steps = [];
+      const shown = [];
+      const ids = [];
+      const maxIntermediate = Math.min(pure.length, 3);
+      for (let i = 0; i < pure.length && steps.length < maxIntermediate; i++) {
+        shown.push(pure[i]);
+        pure[i].tiles.forEach(t => ids.push(t.id));
+        if (shown.length === pure.length && pure.length === finalMelds.length - oldMelds.length && finalMelds.length >= oldMelds.length && pure.length === finalMelds.length - oldMelds.length) {
+          // 最後一組與最終結果相同，交給 finalStep
+          if (steps.length >= 0 && shown.length === pure.length) break;
+        }
+        steps.push({
+          tableMelds: [...oldMelds, ...shown],
+          newlyPlayedIds: [...ids],
+          remainingRackCount: Math.max(0, rackLen - ids.length)
+        });
+      }
+      steps.push(finalStep);
+      return steps;
+    }
+
     function scheduleBotTurnIfNeeded() {
-      if (botActionTimer) clearTimeout(botActionTimer);
+      clearBotTimers();
       if (!gameState || gameState.winnerId || !onlineState.isHost) return;
       const cur = gameState.players[gameState.currentTurnIdx];
       if (!cur || !isAiControlled(cur)) return;
 
+      const scheduledTurnSeq = Number(gameState.turnSeq) || 1;
+      const plan = computeBotTurnPlan(cur);
+      const thinkMs = calculateBotThinkingTimeMs(cur, plan);
+
+      // 逐組放牌：依序把新組合放上桌面（草稿預覽），最後一步等於最終結果，再送出
+      if (plan && (plan.type === 'icebreak' || plan.type === 'play') && thinkMs >= 2600) {
+        const steps = buildBotDraftSteps(cur, plan);
+        const stepGapMs = 900 + Math.floor(Math.random() * 500);
+        const holdMs = 900 + Math.floor(Math.random() * 400);
+        const lastAt = Math.max(900, thinkMs - holdMs);
+        steps.forEach((st, i) => {
+          const at = Math.max(700, lastAt - (steps.length - 1 - i) * stepGapMs);
+          const timer = setTimeout(() => {
+            if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+            if ((Number(gameState.turnSeq) || 1) !== scheduledTurnSeq) return;
+            const nowCur = gameState.players[gameState.currentTurnIdx];
+            if (!nowCur || nowCur.id !== cur.id || !isAiControlled(nowCur)) return;
+            broadcastBotLiveDraft(nowCur, st.tableMelds, st.newlyPlayedIds, st.remainingRackCount);
+          }, at);
+          botDraftPreviewTimers.push(timer);
+        });
+      }
+
       botActionTimer = setTimeout(() => {
-        const nowCur = gameState && gameState.players[gameState.currentTurnIdx];
+        botActionTimer = null;
+        if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+        if ((Number(gameState.turnSeq) || 1) !== scheduledTurnSeq) return;
+        const nowCur = gameState.players[gameState.currentTurnIdx];
         if (!nowCur || nowCur.id !== cur.id || !isAiControlled(nowCur)) return;
-        executeBotTurn(nowCur);
-      }, 1400);
+        executeBotTurn(nowCur, plan);
+      }, thinkMs);
     }
 
     function checkAndTriggerStalemateFinish() {
@@ -8335,44 +8606,34 @@
       return true;
     }
 
-    function executeBotTurn(bot) {
+    function executeBotTurn(bot, precomputedPlan = null) {
       if (!gameState || gameState.winnerId || !onlineState.isHost) return;
       const cur = gameState.players[gameState.currentTurnIdx];
       if (!cur || cur.id !== bot.id || !isAiControlled(cur)) return;
+      clearBotTimers();
 
       const prevCount = bot.rack.length;
-      const persona = bot.persona || 'balanced_pro';
       const oldTableSnapshot = JSON.parse(JSON.stringify(gameState.tableMelds || []));
+      const plan = precomputedPlan || computeBotTurnPlan(bot);
       let playedAny = false;
 
-      if (!bot.hasIcebroken) {
-        const candidateMelds = findAllValidMeldsInRack(bot.rack, persona, 30);
-        const totalPts = candidateMelds.reduce((s, m) => s + calculateMeldPoints(m), 0);
-        if (totalPts >= 30 && candidateMelds.length > 0) {
-          bot.hasIcebroken = true;
-          const usedIds = new Set(candidateMelds.flat().map(t => t.id));
-          bot.rack = bot.rack.filter(t => !usedIds.has(t.id));
-          candidateMelds.forEach(m => {
-            gameState.tableMelds.push({
-              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-              tiles: sortMeldTilesForDisplay(m),
-              isNewThisTurn: true
-            });
-          });
-          playedAny = true;
-          gameState.lastPlaySummary = `🔥 ${bot.name} 以 ${totalPts} 分（${candidateMelds.length} 組）破冰出牌！`;
-          bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 🔥破冰`;
-        }
-      } else {
-        const reorgPlan = planBestAiBoardReorganization(bot.rack, gameState.tableMelds, persona);
-        if (reorgPlan && reorgPlan.playedCount > 0) {
-          gameState.tableMelds = reorgPlan.tableMelds;
-          bot.rack = reorgPlan.remainingRack;
-          playedAny = true;
-          const jokerTag = reorgPlan.usedJokerSwap ? '（含百搭抽換）' : '';
-          gameState.lastPlaySummary = `${bot.name} 重組牌面打出 ${reorgPlan.playedCount} 張牌${jokerTag}`;
-          bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 出${reorgPlan.playedCount}張`;
-        }
+      if (plan && plan.type === 'icebreak' && plan.playedCount > 0) {
+        bot.hasIcebroken = true;
+        bot.rack = plan.remainingRack;
+        gameState.tableMelds = plan.tableMelds;
+        playedAny = true;
+        gameState.lastPlaySummary = `🔥 ${bot.name} 以 ${plan.totalPts} 分（${plan.candidateMelds.length} 組）破冰出牌！`;
+        bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 🔥破冰`;
+      } else if (plan && plan.type === 'play' && plan.playedCount > 0) {
+        gameState.tableMelds = plan.tableMelds;
+        bot.rack = plan.remainingRack;
+        playedAny = true;
+        const jokerTag = plan.usedJokerSwap ? '（含百搭抽換）' : '';
+        const actionVerb = plan.complexity === 'simple_hand'
+          ? '打出'
+          : (plan.complexity === 'attach_or_split' ? '搭牌打出' : '重組牌面打出');
+        gameState.lastPlaySummary = `${bot.name} ${actionVerb} ${plan.playedCount} 張牌${jokerTag}`;
+        bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 出${plan.playedCount}張`;
       }
 
       if (playedAny) {
@@ -8410,6 +8671,7 @@
 
     function advanceToNextTurn() {
       if (!gameState) return;
+      clearBotTimers();
       clearLiveDraftBoard();
       hideTransientTurnOverlays();
       if (remoteTimeoutGraceTimer) {
@@ -8901,7 +9163,7 @@
       if (!gameState || !gameState.winnerId) return;
       clearLiveDraftBoard();
       if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
-      if (botActionTimer) { clearTimeout(botActionTimer); botActionTimer = null; }
+      clearBotTimers();
       if (remoteTimeoutGraceTimer) { clearTimeout(remoteTimeoutGraceTimer); remoteTimeoutGraceTimer = null; }
       awaitingRemoteTimeoutPlayerId = null;
       isSubmittingTimeoutResolve = false;
@@ -9006,7 +9268,7 @@
       }
 
       const subEl = document.getElementById('gameover-subtitle');
-      if (subEl) subEl.textContent = `本局底注 ${fee.toLocaleString()} 🪙 · 已同步寫入「遊戲世界大樓」收支明細`;
+      if (subEl) subEl.textContent = `本局底注 ${fee.toLocaleString()} 🪙 · ☁️ 已同步寫入「空島大廳」收支明細`;
       document.getElementById('btn-gameover-goto-hub')?.classList.toggle('hidden', deviceProfile.chips >= MIN_ENTRY_FEE);
       document.getElementById('gameover-modal')?.classList.remove('hidden');
     }
@@ -9052,7 +9314,7 @@
 
     function confirmExitGame() {
       if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
-      if (botActionTimer) { clearTimeout(botActionTimer); botActionTimer = null; }
+      clearBotTimers();
       if (remoteTimeoutGraceTimer) { clearTimeout(remoteTimeoutGraceTimer); remoteTimeoutGraceTimer = null; }
       awaitingRemoteTimeoutPlayerId = null;
       isSubmittingTimeoutResolve = false;
