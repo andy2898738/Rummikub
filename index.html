@@ -992,13 +992,14 @@
 
     /* =========================================================
        PORTRAIT / DEFAULT GAME TOP HEADER:
-       Left Compact Control Grid | Right 1x4 Full-Nickname Player List
+       Row 1: 4-Icon Toolbar | Rows 2-3: 2x2 Player Grid (3 Equal-Height Rows)
     ========================================================= */
     html:not(.is-landscape-compact) #game-top-header {
-      display: grid;
-      grid-template-columns: minmax(140px, 0.84fr) minmax(0, 1.16fr);
-      gap: 8px;
-      align-items: stretch;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-top: max(4px, var(--safe-top));
+      padding-bottom: 4px;
     }
 
     html:not(.is-landscape-compact) #game-top-header > * + * {
@@ -1006,35 +1007,35 @@
     }
 
     html:not(.is-landscape-compact) #game-toolbar-row {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-auto-rows: minmax(24px, 1fr);
+      display: flex;
+      align-items: stretch;
       gap: 4px;
+      height: 26px;
     }
 
     html:not(.is-landscape-compact) #game-toolbar-row > * {
-      min-width: 0 !important;
-      padding: 2px 4px !important;
-      font-size: 10.5px;
+      flex: 1 0 auto;
+      height: 26px;
+      padding: 0 6px !important;
+      font-size: 11px;
+      line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
     }
 
-    html:not(.is-landscape-compact) #btn-exit-game { grid-column: span 2; }
-    html:not(.is-landscape-compact) #game-room-badge { grid-column: span 4; }
-    html:not(.is-landscape-compact) #turn-timer-badge { grid-column: span 3; font-size: 11px; }
-    html:not(.is-landscape-compact) #pool-count-pill { grid-column: span 3; gap: 2px; }
-    html:not(.is-landscape-compact) #btn-ingame-reconnect { grid-column: span 3; }
-    html:not(.is-landscape-compact) #btn-ingame-chat { grid-column: span 3; }
-    html:not(.is-landscape-compact) #ingame-ping-badge,
-    html:not(.is-landscape-compact) #btn-ingame-sound { display: none !important; }
-
     html:not(.is-landscape-compact) #game-players-bar {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 3.5px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 26px;
+      gap: 3px 4px;
+    }
+
+    html:not(.is-landscape-compact) #game-players-bar > .player-status-row {
+      height: 26px;
+      padding: 0 6px;
     }
 
     /* =========================================================
@@ -1076,23 +1077,10 @@
       justify-content: center;
       border-radius: 8px;
     }
-
-    html.is-landscape-compact #btn-exit-game { grid-column: span 2; }
-    html.is-landscape-compact #game-room-badge { grid-column: span 4; }
-    html.is-landscape-compact #turn-timer-badge {
-      grid-column: span 3;
-      font-size: 11px !important;
-    }
-    html.is-landscape-compact #pool-count-pill {
-      grid-column: span 3;
-      gap: 2px;
-    }
-    html.is-landscape-compact #btn-ingame-reconnect { grid-column: span 3; }
-    html.is-landscape-compact #btn-ingame-chat { grid-column: span 3; }
-    html.is-landscape-compact #ingame-ping-badge,
-    html.is-landscape-compact #btn-ingame-sound {
-      display: none !important;
-    }
+    html.is-landscape-compact #btn-game-settings { grid-column: span 2; }
+    html.is-landscape-compact #turn-timer-badge { grid-column: span 4; font-size: 11px !important; }
+    html.is-landscape-compact #pool-count-pill { grid-column: span 4; gap: 2px; }
+    html.is-landscape-compact #btn-ingame-chat { grid-column: span 2; }
 
     html.is-landscape-compact #game-players-bar {
       grid-column: 2 / 3;
@@ -1715,17 +1703,13 @@
   <section id="view-game" class="hidden flex-1 min-h-0 overflow-hidden flex flex-col max-w-4xl w-full mx-auto">
     <header id="game-top-header" class="bg-slate-950/95 border-b border-slate-800/90 px-2 py-1.5 safe-top shrink-0">
       <div id="game-toolbar-row" class="w-full">
-        <button type="button" id="btn-exit-game" onclick="confirmExitGame()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">← 離開</button>
-        <span id="game-room-badge" class="px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-[11px] text-center whitespace-nowrap">房號 ------</span>
+        <button type="button" id="btn-game-settings" onclick="toggleGameSettingsMenu(event)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition" title="設定">⚙️ 設定</button>
         <div id="turn-timer-badge" class="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap">
           ⏱ 60s
         </div>
         <span id="pool-count-pill" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 font-bold text-[11px] text-center whitespace-nowrap">📦 牌庫 <strong id="pool-count-display" class="text-cyan-300">50</strong></span>
-        <span id="ingame-ping-badge" class="px-2 py-1 rounded-lg border bg-slate-900 border-slate-700 text-emerald-300 font-mono font-bold text-[10px] text-center whitespace-nowrap">🟢 --ms</span>
-        <button type="button" id="btn-ingame-reconnect" onclick="manualIngameResync()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition" title="強制同步最新牌局">🔄 同步</button>
-        <button type="button" id="btn-ingame-sound" onclick="toggleSoundMute()" class="btn-sound-toggle px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="切換音效">🔊</button>
-        <button type="button" id="btn-ingame-chat" onclick="toggleIngameChat()" class="relative px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition inline-flex items-center justify-center gap-1" title="聊天與快捷表情">
-          <span>💬</span>
+        <button type="button" id="btn-ingame-chat" onclick="toggleIngameChat()" class="relative px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition inline-flex items-center justify-center gap-1" title="聊天與快捷表情">
+          <span>💬 聊天</span>
           <span id="ingame-chat-unread-badge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-black text-[10px] leading-tight tabular-nums shadow">0</span>
         </button>
       </div>
@@ -1789,6 +1773,15 @@
       <div id="rack-row-1" class="dock-row-lane"></div>
     </div>
   </section>
+
+  <!-- FLOATING IN-GAME SETTINGS MENU -->
+  <div id="game-settings-menu" class="hidden fixed z-[58] w-52 flex flex-col gap-1.5 bg-slate-900 border border-slate-700 rounded-2xl p-2.5 shadow-2xl">
+    <span id="game-room-badge" class="px-2 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-xs text-center whitespace-nowrap">房號 ------</span>
+    <span id="ingame-ping-badge" class="px-2 py-1.5 rounded-lg border bg-slate-900 border-slate-700 text-emerald-300 font-mono font-bold text-xs text-center whitespace-nowrap">🟢 --ms</span>
+    <button type="button" id="btn-ingame-reconnect" onclick="closeGameSettingsMenu(); manualIngameResync()" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="強制同步最新牌局">🔄 同步</button>
+    <button type="button" id="btn-ingame-sound" onclick="toggleSoundMute()" class="btn-sound-toggle px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="切換音效">🔊</button>
+    <button type="button" id="btn-exit-game" onclick="closeGameSettingsMenu(); confirmExitGame()" class="px-2 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-xs text-center whitespace-nowrap cursor-pointer transition">← 離開遊戲</button>
+  </div>
 
   <!-- FLOATING IN-GAME CHAT -->
   <div id="ingame-chat-panel" class="hidden fixed bottom-28 right-3 z-50 w-[22.5rem] sm:w-[25rem] max-w-[92vw] max-h-[75dvh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl p-3.5 shadow-2xl gap-2">
@@ -6376,6 +6369,29 @@
     let isSubmittingTimeoutResolve = false;
     let masterDeckCatalog = new Map();
 
+    function closeGameSettingsMenu() {
+      const m = document.getElementById('game-settings-menu');
+      if (m) m.classList.add('hidden');
+    }
+
+    function toggleGameSettingsMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const m = document.getElementById('game-settings-menu');
+      const btn = document.getElementById('btn-game-settings');
+      if (!m || !btn) return;
+      if (!m.classList.contains('hidden')) { m.classList.add('hidden'); return; }
+      const r = btn.getBoundingClientRect();
+      m.classList.remove('hidden');
+      const w = m.offsetWidth || 208;
+      m.style.top = Math.round(r.bottom + 6) + 'px';
+      m.style.left = Math.round(Math.max(6, Math.min(window.innerWidth - w - 6, r.left))) + 'px';
+    }
+
+    document.addEventListener('click', (e) => {
+      const m = document.getElementById('game-settings-menu');
+      if (m && !m.classList.contains('hidden') && !m.contains(e.target)) m.classList.add('hidden');
+    });
+
     function clearBotTimers() {
       if (botActionTimer) {
         clearTimeout(botActionTimer);
@@ -10123,7 +10139,7 @@
         return `
           <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1.5">
             <div class="min-w-0 flex-1 flex items-center gap-1">
-              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight break-all">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
+              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight truncate">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
               <span class="text-[10px] leading-none shrink-0">${statusIcon}</span>
             </div>
             <div class="px-1.5 py-0.5 rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[10px] leading-tight tabular-nums shrink-0">
