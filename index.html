@@ -1551,8 +1551,8 @@
         <button type="button" id="btn-rummi-travel" onclick="openRummiTravelModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-xs font-bold text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="搭乘飛艇前往其他島嶼">
           ✈️ 飛往他島
         </button>
-        <button type="button" id="btn-goto-arcade-hub" onclick="ArcadeWallet.navigateToHub('lobby_header')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-xs font-bold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="搭乘熱氣球返回空島大廳（可於中央廣場領取簽到與補給金）">
-          🎈 空島大廳
+        <button type="button" id="btn-goto-arcade-hub" onclick="ArcadeWallet.navigateToHub('lobby_header')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-xs font-bold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer transition" title="返回求生營地（可於營地領取簽到與補給金）">
+          🏕️ 回營地
         </button>
       </div>
     </header>
@@ -2019,20 +2019,16 @@
       </div>
       <div class="space-y-2">
         <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🏕️ 1F 求生營地</div><div class="text-[11px] text-slate-400">種植料理、養殖動物、飛艇碼頭</div></div>
-          <button type="button" onclick="rummiFlyToFloor('1F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往 1F</button>
+          <div><div class="text-xs font-black text-white">🏕️ 求生營地</div><div class="text-[11px] text-slate-400">種植料理、養殖動物、飛艇碼頭</div></div>
+          <button type="button" onclick="rummiFlyToFloor('1F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往該島</button>
         </div>
         <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🐉 3F 射龍門</div><div class="text-[11px] text-slate-400">2～8 人派對彩池對決</div></div>
-          <button type="button" onclick="rummiFlyToFloor('3F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往 3F</button>
+          <div><div class="text-xs font-black text-white">🐉 射龍門</div><div class="text-[11px] text-slate-400">2～8 人派對彩池對決</div></div>
+          <button type="button" onclick="rummiFlyToFloor('3F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往該島</button>
         </div>
         <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🔢 4F 九宮數獨</div><div class="text-[11px] text-slate-400">單機速解賺幣 · 連線賭金全拿</div></div>
-          <button type="button" onclick="rummiFlyToFloor('4F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往 4F</button>
-        </div>
-        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🗺️ 群島總覽</div><div class="text-[11px] text-slate-400">3D 浮空群島全景、好友與商城</div></div>
-          <button type="button" onclick="rummiFlyToFloor('OVERVIEW')" class="px-3 py-1.5 rounded-xl bg-slate-700 text-slate-100 font-black text-xs whitespace-nowrap cursor-pointer">前往總覽</button>
+          <div><div class="text-xs font-black text-white">🔢 九宮數獨</div><div class="text-[11px] text-slate-400">單機速解賺幣 · 連線賭金全拿</div></div>
+          <button type="button" onclick="rummiFlyToFloor('4F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往該島</button>
         </div>
       </div>
     </div>
