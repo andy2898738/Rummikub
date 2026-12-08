@@ -648,7 +648,7 @@
        Portrait layout remains 100% untouched.
     ========================================================= */
     html.is-landscape-compact #view-lobby:not(.hidden) {
-      max-width: 920px;
+      max-width: min(1160px, 100%);
       gap: 6px;
       padding: max(6px, var(--safe-top)) max(14px, var(--effective-safe-right)) max(6px, var(--safe-bottom)) max(14px, var(--effective-safe-left));
     }
@@ -2501,7 +2501,7 @@
 
       const fullscreenLike = isAnyFullscreenActive() || isStandaloneApp || isTouchDevice || docEl.classList.contains('force-portrait-fullscreen');
       const compactLandscape = docEl.classList.contains('is-landscape-compact')
-        || (window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560);
+        || (window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.15);
       const isPortrait = !compactLandscape;
 
       docEl.classList.toggle('is-any-fullscreen', fullscreenLike);
@@ -6459,7 +6459,7 @@
     }
 
     function isCompactLandscapeViewport() {
-      return window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.22 && window.innerHeight <= 560;
+      return window.innerWidth >= 540 && window.innerWidth >= window.innerHeight * 1.15;
     }
 
     function isCompactLandscapeMode() {
