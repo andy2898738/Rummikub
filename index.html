@@ -2103,12 +2103,10 @@
       <div id="game-players-bar"></div>
     </header>
 
-    <div id="game-status-strip" class="relative bg-slate-900/90 border-b border-slate-800/80 px-3 pt-1 pb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] shrink-0">
-      <div id="turn-status-banner" class="font-bold text-cyan-300">輪到你的回合</div>
-      <div class="flex items-center gap-1.5 ml-auto">
-        <span id="selected-points-badge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-bold text-[10px] hidden whitespace-nowrap">已選: 0 分</span>
-        <div id="last-play-banner" class="text-slate-400 text-right">牌局準備就緒</div>
-      </div>
+    <div id="game-status-strip" class="relative h-7 bg-slate-900/90 border-b border-slate-800/80 px-2.5 pb-[3px] flex flex-nowrap items-center justify-between gap-1.5 text-[10.5px] shrink-0 overflow-hidden">
+      <div id="turn-status-banner" class="font-bold text-cyan-300 shrink-0 whitespace-nowrap">輪到你的回合</div>
+      <div id="last-play-banner" class="text-slate-400 flex-1 min-w-0 truncate text-right">牌局準備就緒</div>
+      <span id="selected-points-badge" class="px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-bold text-[10px] leading-none hidden shrink-0 whitespace-nowrap">已選: 0 分</span>
       <div id="table-timer-bar-track" aria-hidden="true"><div id="table-timer-bar-fill"></div></div>
     </div>
 
