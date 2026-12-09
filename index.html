@@ -234,12 +234,14 @@
     .rummi-tile {
       width: 34px;
       height: 46px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 9px;
+      background: linear-gradient(175deg, #ffffff 0%, #f8f1dd 68%, #ebe0c2 100%);
+      border: 1px solid #dfd0ad;
       box-shadow:
-        0 4px 10px rgba(2, 6, 23, 0.45),
-        inset 0 1px 0 #ffffff;
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(214, 198, 162, 0.6),
+        0 4px 0 #c2b18b,
+        0 7px 12px rgba(2, 6, 23, 0.58);
       display: inline-flex;
       flex-direction: column;
       align-items: center;
@@ -247,37 +249,47 @@
       position: relative;
       font-size: 18px;
       line-height: 1;
-      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, border-color 0.14s ease;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    .rummi-tile svg {
+      width: 21px;
+      height: 21px;
+      display: block;
     }
 
     .rummi-tile::before {
       content: "";
       position: absolute;
-      bottom: 3px;
-      width: 12px;
+      bottom: 3.5px;
+      width: 11px;
       height: 2.5px;
       border-radius: 999px;
       background: currentColor;
-      opacity: 0.45;
+      opacity: 0.28;
     }
 
     @media (min-width: 640px) {
       .rummi-tile {
         width: 40px;
         height: 54px;
-        border-radius: 12px;
+        border-radius: 11px;
         font-size: 22px;
+      }
+      .rummi-tile svg {
+        width: 25px;
+        height: 25px;
       }
       .rummi-tile::before {
         bottom: 4px;
-        width: 14px;
+        width: 13px;
         height: 3px;
       }
     }
 
-    .rummi-tile:active { transform: scale(0.93); }
+    .rummi-tile:active { transform: translateY(2px) scale(0.95); }
 
     .rummi-tile.is-dragging {
       opacity: 0.35;
@@ -286,10 +298,11 @@
 
     .rummi-tile.selected {
       transform: translateY(-6px);
-      border-color: #38bdf8;
+      border-color: #22d3ee;
       box-shadow:
-        0 0 0 2.5px #38bdf8,
-        0 10px 20px rgba(56, 189, 248, 0.42);
+        0 0 0 2px #22d3ee,
+        0 5px 0 #0e7490,
+        0 12px 20px rgba(34, 211, 238, 0.45);
       z-index: 10;
     }
 
@@ -297,29 +310,58 @@
       border: 2px solid #f43f5e;
       box-shadow:
         0 0 0 2px rgba(244, 63, 94, 0.65),
-        0 4px 10px rgba(2, 6, 23, 0.45),
-        inset 0 1px 0 #ffffff;
+        0 4px 0 #9f1239,
+        0 7px 12px rgba(2, 6, 23, 0.55),
+        inset 0 1.5px 0 #ffffff;
     }
 
     .rummi-tile.newly-drawn.selected {
       transform: translateY(-6px);
-      border-color: #38bdf8;
+      border-color: #22d3ee;
       box-shadow:
-        0 0 0 2.5px #38bdf8,
+        0 0 0 2px #22d3ee,
         0 0 0 4.5px rgba(244, 63, 94, 0.65),
-        0 10px 20px rgba(56, 189, 248, 0.42);
+        0 5px 0 #0e7490,
+        0 12px 20px rgba(34, 211, 238, 0.45);
     }
+
+    .rummi-tile.joker {
+      background: linear-gradient(175deg, #fef9c3 0%, #fde68a 75%, #fcd34d 100%);
+      border-color: #f59e0b;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+        0 4px 0 #b45309,
+        0 7px 12px rgba(2, 6, 23, 0.58);
+    }
+    .rummi-tile.joker::before { display: none; }
 
     #table-melds-container {
       --tbl-scale: 1;
-      gap: calc(8px * var(--tbl-scale));
+      gap: calc(10px * var(--tbl-scale)) calc(15px * var(--tbl-scale));
     }
 
     .rummi-tile.table-tile {
       width: calc(34px * var(--tbl-scale));
       height: calc(46px * var(--tbl-scale));
-      border-radius: calc(9px * var(--tbl-scale));
+      border-radius: calc(8px * var(--tbl-scale));
       font-size: calc(18px * var(--tbl-scale));
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(214, 198, 162, 0.6),
+        0 calc(3.8px * var(--tbl-scale)) 0 #c2b18b,
+        0 calc(6px * var(--tbl-scale)) calc(11px * var(--tbl-scale)) rgba(2, 6, 23, 0.58);
+    }
+
+    .rummi-tile.table-tile svg {
+      width: calc(21px * var(--tbl-scale));
+      height: calc(21px * var(--tbl-scale));
+    }
+
+    .rummi-tile.table-tile.joker {
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+        0 calc(3.8px * var(--tbl-scale)) 0 #b45309,
+        0 calc(6px * var(--tbl-scale)) calc(11px * var(--tbl-scale)) rgba(2, 6, 23, 0.58);
     }
 
     .rummi-tile.table-tile::before {
@@ -468,35 +510,34 @@
 
     .meld-group {
       position: relative;
-      background: rgba(30, 41, 59, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: calc(13px * var(--tbl-scale, 1));
-      padding: calc(5px * var(--tbl-scale, 1)) calc(6px * var(--tbl-scale, 1));
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: calc(10px * var(--tbl-scale, 1));
+      padding: calc(2px * var(--tbl-scale, 1));
       display: inline-flex;
       align-items: center;
-      gap: calc(3.5px * var(--tbl-scale, 1));
+      gap: calc(2.5px * var(--tbl-scale, 1));
       max-width: 100%;
-      flex-wrap: wrap;
-      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      flex-wrap: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .meld-group.prev-turn-meld {
-      border-color: rgba(251, 191, 36, 0.72);
-      background: rgba(51, 41, 24, 0.78);
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.22), 0 4px 12px rgba(2, 6, 23, 0.35);
+      background: rgba(251, 191, 36, 0.10);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.18);
     }
 
     .meld-group.invalid-meld {
       border-color: #f43f5e;
-      background: rgba(136, 19, 55, 0.62);
+      background: rgba(136, 19, 55, 0.55);
+      padding: calc(4px * var(--tbl-scale, 1)) calc(5px * var(--tbl-scale, 1));
       box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.45);
       animation: pulseWarn 1.2s ease-in-out infinite;
     }
 
     .meld-group.new-meld {
-      border-color: #38bdf8;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.11);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
     }
 
     @keyframes pulseWarn {
@@ -665,222 +706,477 @@
       border-radius: 9px;
     }
 
-    html.is-landscape-compact #online-entry-card:not(.hidden) {
-      display: grid;
-      grid-template-columns: 1.08fr 1fr;
-      gap: 8px 16px;
-      padding: 12px 16px;
-      border-radius: 20px;
+    /* =========================================================
+       FRAMELESS FLOATING-ISLAND LOBBY & WAITING ROOM
+    ========================================================= */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes spinOrbit {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    @keyframes pulseRune {
+      0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.22); }
+      50% { box-shadow: 0 0 22px rgba(45, 212, 191, 0.58); }
+    }
+    @keyframes popBubble {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .sky-title-wrap {
+      text-align: center;
+      pointer-events: none;
+    }
+    .sky-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-shadow: 0 4px 18px rgba(45, 212, 191, 0.45);
+      background: linear-gradient(135deg, #ffffff 25%, #5eead4 72%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html.day-mode .sky-title {
+      background: linear-gradient(135deg, #0f172a 20%, #0d9488 75%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+    .sky-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    html.day-mode .sky-sub { color: #334155; }
+
+    .island-center {
+      position: relative;
+      flex: 1;
+      display: flex;
       align-items: center;
+      justify-content: center;
+      min-height: 290px;
     }
 
-    html.is-landscape-compact #online-entry-card > * {
-      margin-top: 0 !important;
+    .rune-orbit {
+      position: absolute;
+      width: 312px;
+      height: 312px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1.5px dashed rgba(45, 212, 191, 0.32);
+      box-shadow: inset 0 0 40px rgba(45, 212, 191, 0.08);
+      animation: spinOrbit 32s linear infinite;
+      pointer-events: none;
     }
-
-    html.is-landscape-compact #entry-hero-block {
-      grid-column: 1;
-      grid-row: 1 / 3;
-      align-self: center;
-    }
-
-    html.is-landscape-compact #entry-hero-block h1 {
-      font-size: 18px;
-    }
-
-    html.is-landscape-compact #entry-safety-bar {
-      grid-column: 1;
-      grid-row: 3;
-      padding: 6px 10px;
+    .rune-orbit::after {
+      content: "✦ ◈ ✧ ◈ ✦ ◈";
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
       font-size: 10px;
-      border-radius: 12px;
+      letter-spacing: 16px;
+      color: rgba(94, 234, 212, 0.6);
     }
 
-    html.is-landscape-compact #btn-create-room {
-      grid-column: 2;
-      grid-row: 1;
-      padding-top: 9px;
-      padding-bottom: 9px;
-      font-size: 13px;
+    .fan-tiles {
+      position: absolute;
+      left: 50%;
+      top: calc(50% - 178px);
+      transform: translateX(-50%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      z-index: 6;
+      pointer-events: auto;
+    }
+    .orbit-tile {
+      width: 52px;
+      height: 70px;
+      margin: 0;
+      border-radius: 11px;
+      background: linear-gradient(165deg, #fffdf5 0%, #f5ebd6 100%);
+      border: 1.5px solid #e2d3b3;
+      box-shadow: 0 5px 0 #c8b691, 0 12px 22px rgba(0, 0, 0, 0.52);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      transform-origin: bottom center;
+    }
+    .orbit-tile:nth-child(1) { transform: rotate(-24deg) translateY(20px); }
+    .orbit-tile:nth-child(2) { transform: rotate(-8deg) translateY(2px); }
+    .orbit-tile:nth-child(3) { transform: rotate(8deg) translateY(2px); }
+    .orbit-tile:nth-child(4) { transform: rotate(24deg) translateY(20px); }
+    .orbit-tile:hover, .orbit-tile.pop {
+      transform: translateY(-10px) scale(1.14) rotate(0deg) !important;
+      box-shadow: 0 6px 0 #c8b691, 0 16px 26px rgba(45, 212, 191, 0.55);
+      z-index: 9;
+    }
+    .orbit-tile.joker {
+      background: linear-gradient(165deg, #fef9c3 0%, #fde68a 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 5px 0 #d97706, 0 12px 22px rgba(251, 191, 36, 0.35);
+    }
+    .orbit-tile-num { font-size: 24px; font-weight: 900; line-height: 1; }
+    .orbit-tile-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; opacity: 0.78; }
+
+    .main-island-wrap {
+      position: relative;
+      width: 272px;
+      height: 232px;
+      animation: floatSlow 4.2s ease-in-out infinite;
+    }
+
+    .island-table-cta {
+      position: absolute;
+      left: 50%;
+      top: 43%;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid rgba(251, 191, 36, 0.85);
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.94), rgba(180, 83, 9, 0.96));
+      color: #fffbeb;
+      font-size: 14px;
+      font-weight: 900;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.55), 0 5px 0 #78350f;
+      white-space: nowrap;
+      transition: transform 0.16s ease;
+      z-index: 4;
+    }
+    .island-table-cta:hover { transform: translate(-50%, -52%) scale(1.05); }
+    .island-table-cta:active { transform: translate(-50%, -48%) scale(0.97); }
+
+    .lore-prop {
+      position: absolute;
+      right: 10px;
+      bottom: 58px;
+      background: rgba(7, 17, 32, 0.62);
+      border: 1px solid rgba(94, 234, 212, 0.4);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #a7f3d0;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      z-index: 4;
+      white-space: nowrap;
+    }
+
+    .stele-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 2px;
+    }
+    .stele-hint {
+      font-size: 11px;
+      font-weight: 800;
+      color: #7dd3fc;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    }
+    html.day-mode .stele-hint {
+      color: #0369a1;
+      text-shadow: none;
+    }
+    .stele-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      max-width: 344px;
+    }
+    .stele-slots {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      position: relative;
+      cursor: text;
+    }
+    .stele {
+      height: 40px;
+      clip-path: polygon(12% 0, 88% 0, 100% 18%, 94% 100%, 6% 100%, 0 18%);
+      background: rgba(15, 35, 60, 0.72);
+      border-bottom: 2px solid rgba(56, 189, 248, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #7dd3fc;
+      backdrop-filter: blur(6px);
+      transition: all 0.16s ease;
+    }
+    .stele.filled {
+      background: rgba(13, 148, 136, 0.55);
+      border-bottom-color: #5eead4;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.45);
+    }
+    .stele-hidden-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: text;
+      z-index: 2;
+    }
+    .orb-join {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(94, 234, 212, 0.75);
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #0284c7);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.5);
+      flex-shrink: 0;
+    }
+
+    /* Waiting room island stage */
+    .wait-island-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+    }
+    .wait-island-stage .main-island-wrap {
+      width: 220px;
+      height: 188px;
+    }
+    .table-center-hud {
+      position: absolute;
+      left: 50%;
+      top: 43%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 4;
+      text-align: center;
+    }
+    .stone-code {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(6, 16, 30, 0.76);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fde68a;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
+    }
+    .coin-stack-pill {
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(6, 16, 30, 0.72);
+      color: #a7f3d0;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .seat-node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      z-index: 6;
+      transition: transform 0.18s ease;
+    }
+    .seat-node.clickable { cursor: pointer; }
+    .seat-node.clickable:hover { transform: scale(1.06); }
+    .seat-orb {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: #fff;
+      background: rgba(7, 17, 32, 0.72);
+      border: 2px solid rgba(52, 211, 153, 0.85);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+      backdrop-filter: blur(6px);
+    }
+    .seat-node.empty .seat-orb {
+      border-style: dashed;
+      border-color: rgba(125, 211, 252, 0.6);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      animation: pulseRune 2.2s ease-in-out infinite;
+    }
+    .seat-node.host .seat-orb {
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.48);
+    }
+    .seat-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(6, 16, 30, 0.72);
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+    .seat-sub-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #fbbf24;
+      background: rgba(6, 16, 30, 0.65);
+      padding: 0 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .sn-top { top: 2%; left: 50%; transform: translateX(-50%); }
+    .sn-top.clickable:hover { transform: translateX(-50%) scale(1.06); }
+    .sn-bottom { bottom: 2%; left: 50%; transform: translateX(-50%); }
+    .sn-bottom.clickable:hover { transform: translateX(-50%) scale(1.06); }
+    .sn-left { left: 2px; top: 45%; transform: translateY(-50%); }
+    .sn-left.clickable:hover { transform: translateY(-50%) scale(1.06); }
+    .sn-right { right: 2px; top: 45%; transform: translateY(-50%); }
+    .sn-right.clickable:hover { transform: translateY(-50%) scale(1.06); }
+
+    .floating-chat-list {
+      max-height: 76px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(94, 234, 212, 0.35) transparent;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+    html.day-mode .floating-chat-list {
+      text-shadow: none;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 12px;
+      padding: 4px 8px;
+    }
+
+    /* Ante Picker Modal */
+    .ante-opt {
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.8);
+      border-radius: 16px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .ante-opt.active {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.24);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.3);
+      transform: translateY(-2px);
+    }
+
+    html.is-landscape-compact #view-lobby:not(.hidden) {
+      max-width: min(1160px, 100%);
+      gap: 4px;
+      padding: max(6px, var(--safe-top)) max(14px, var(--effective-safe-right)) max(6px, var(--safe-bottom)) max(14px, var(--effective-safe-left));
+    }
+
+    html.is-landscape-compact #lobby-top-header {
+      padding: 5px 12px;
       border-radius: 14px;
     }
 
-    html.is-landscape-compact #entry-divider {
-      grid-column: 2;
-      grid-row: 2;
-      padding: 0;
-    }
-
-    html.is-landscape-compact #entry-join-row {
-      grid-column: 2;
-      grid-row: 3;
-    }
-
-    html.is-landscape-compact #join-room-code-input {
-      padding-top: 7px;
-      padding-bottom: 7px;
-      font-size: 14px;
-      border-radius: 12px;
-    }
-
-    html.is-landscape-compact #btn-join-room {
-      padding-top: 7px;
-      padding-bottom: 7px;
-      border-radius: 12px;
+    html.is-landscape-compact #lobby-avatar {
+      width: 28px;
+      height: 28px;
       font-size: 13px;
+      border-radius: 9px;
     }
 
-    html.is-landscape-compact #online-connect-status:not(.hidden) {
-      grid-column: 1 / -1;
-      grid-row: 4;
-      padding: 5px 10px;
+    html.is-landscape-compact #online-entry-card:not(.hidden) {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-rows: auto 1fr;
+      gap: 4px 16px;
+      align-items: center;
+      height: 100%;
+    }
+    html.is-landscape-compact #online-entry-card .sky-title-wrap {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    html.is-landscape-compact #online-entry-card .island-center {
+      grid-column: 1;
+      grid-row: 2;
+      min-height: 0;
+      transform: scale(0.82);
+    }
+    html.is-landscape-compact #online-entry-card .stele-bar {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      justify-self: center;
+      width: 100%;
     }
 
     html.is-landscape-compact #online-waiting-card:not(.hidden) {
       display: grid;
-      grid-template-columns: 0.88fr 1.12fr;
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      gap: 5px 10px;
-      padding: 6px 10px;
-      border-radius: 18px;
+      grid-template-columns: 1.05fr 0.95fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 4px 12px;
       height: 100%;
     }
-
-    html.is-landscape-compact #waiting-bottom-split {
-      display: contents;
-    }
-
     html.is-landscape-compact #waiting-top-bar {
       grid-column: 1 / -1;
       grid-row: 1;
-      flex-direction: row !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      padding: 4px 10px;
-      gap: 8px;
-      border-radius: 12px;
     }
-
-    html.is-landscape-compact #waiting-top-actions {
-      width: auto !important;
-      display: flex !important;
-      gap: 6px;
+    html.is-landscape-compact .wait-island-stage {
+      grid-column: 1;
+      grid-row: 2;
+      min-height: 0;
     }
-
-    html.is-landscape-compact #waiting-top-actions > button {
-      padding: 4px 10px;
+    html.is-landscape-compact .wait-island-stage .main-island-wrap {
+      width: 210px;
+      height: 175px;
     }
-
-    html.is-landscape-compact #waiting-room-code {
-      font-size: 15px;
-    }
-
-    /* 橫式等待房右列上方：4 列玩家自適應高度與字體大小 */
-    html.is-landscape-compact #waiting-seats-grid {
+    html.is-landscape-compact .sn-left { left: 6%; }
+    html.is-landscape-compact .sn-right { right: 6%; }
+    html.is-landscape-compact #waiting-bottom-split {
       grid-column: 2;
       grid-row: 2;
-      display: grid;
-      grid-template-columns: 1fr;
-      grid-template-rows: repeat(4, minmax(0, 1fr));
-      gap: 3px;
-      min-height: 0;
-      height: 100%;
-      overflow: hidden;
-    }
-
-    html.is-landscape-compact #waiting-seats-grid .waiting-seat-row {
-      padding: 2px 8px;
-      border-radius: 10px;
-      gap: 7px;
+      flex-direction: column;
+      justify-content: flex-end;
       min-height: 0;
     }
-
-    html.is-landscape-compact #waiting-seats-grid .waiting-seat-row > div:first-child {
-      width: clamp(22px, 5.6dvh, 28px);
-      height: clamp(22px, 5.6dvh, 28px);
-      border-radius: 8px;
-      font-size: clamp(10px, 2.5dvh, 12px);
-    }
-
-    html.is-landscape-compact #waiting-seats-grid .seat-line-1,
-    html.is-landscape-compact #waiting-seats-grid .seat-line-1 > * {
-      font-size: clamp(10px, 2.7dvh, 12px) !important;
-      line-height: 1.15 !important;
-    }
-
-    html.is-landscape-compact #waiting-seats-grid .seat-line-2,
-    html.is-landscape-compact #waiting-seats-grid .seat-line-2 > * {
-      font-size: clamp(9px, 2.3dvh, 10.5px) !important;
-      line-height: 1.15 !important;
-    }
-
-    html.is-landscape-compact #waiting-seats-grid .space-y-0\.5 > * + * {
-      margin-top: 1px !important;
-    }
-
-    /* 橫式等待房右列下方：思考時間、破冰、底注、開始對戰同一排（或準備鍵） */
-    html.is-landscape-compact #waiting-action-footer {
-      grid-column: 2;
-      grid-row: 3;
-      width: 100%;
-      align-self: end;
-    }
-
-    html.is-landscape-compact #waiting-host-controls:not(.hidden) {
-      padding-top: 3px;
-    }
-
-    html.is-landscape-compact #waiting-host-controls > * {
-      margin-top: 3px !important;
-    }
-
-    html.is-landscape-compact #waiting-host-controls > :first-child {
-      margin-top: 0 !important;
-      padding: 3px 8px;
-    }
-
-    html.is-landscape-compact #waiting-host-options-row {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      align-items: center;
-      gap: 3px;
-    }
-
-    html.is-landscape-compact #btn-host-start-online {
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 4px 6px;
-      font-size: 11px;
-    }
-
-    html.is-landscape-compact #online-turn-seconds,
-    html.is-landscape-compact #online-require-icebreak,
-    html.is-landscape-compact #online-entry-fee {
-      width: auto !important;
-      padding: 4px 4px;
-      font-size: 10.5px !important;
-    }
-
-    html.is-landscape-compact #btn-guest-ready {
-      padding-top: 5px;
-      padding-bottom: 5px;
-      font-size: 12px;
-    }
-
-    html.is-landscape-compact #waiting-guest-banner:not(.hidden) {
-      padding: 4px 8px;
-      font-size: 10.5px;
-    }
-
-    /* 橫式等待房整個左列留給聊天室 */
-    html.is-landscape-compact #waiting-chat-box {
-      grid-column: 1;
-      grid-row: 2 / 4;
-      padding: 6px 9px;
-      border-radius: 14px;
-      min-height: 0;
-      height: 100%;
+    html.is-landscape-compact .floating-chat-list {
+      max-height: 110px;
     }
 
     /* =========================================================
@@ -1558,138 +1854,218 @@
     </header>
 
     <div id="lobby-main-stage" class="flex-1 min-h-0 flex flex-col justify-center">
-      <!-- Entry Card: Create or Join Room -->
-      <div id="online-entry-card" class="bg-slate-900/80 backdrop-blur-xl border border-sky-400/25 rounded-3xl p-5 space-y-4 shadow-2xl">
-        <div id="entry-hero-block" class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-cyan-300 text-[11px] font-semibold mb-1.5">
-              <span>☁️</span>
-              <span>浮空桌遊島 · 空島大廳雲端連動</span>
+      <!-- Entry Card: Frameless Floating Island -->
+      <div id="online-entry-card" class="flex-1 min-h-0 flex flex-col justify-between py-1">
+        <div class="sky-title-wrap">
+          <h1 class="sky-title">符文桌遊島《拉密》</h1>
+          <p class="sky-sub">登島免門票 · 點擊石桌開設牌桌並選擇籌碼</p>
+        </div>
+
+        <div class="island-center">
+          <div class="rune-orbit"></div>
+
+          <!-- 沿著外圍符文圓環上方的扇形立體拉密卡牌（含大笑臉百搭牌） -->
+          <div class="fan-tiles" title="點擊牌面互動">
+            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-red">7</span><span class="orbit-tile-dot bg-red-600"></span></div>
+            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-blue">8</span><span class="orbit-tile-dot bg-sky-600"></span></div>
+            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-black">9</span><span class="orbit-tile-dot bg-slate-800"></span></div>
+            <div class="orbit-tile joker" onclick="this.classList.toggle('pop')">
+              <svg viewBox="0 0 36 36" width="32" height="32" aria-label="百搭大笑臉">
+                <circle cx="18" cy="18" r="15" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
+                <circle cx="12.5" cy="14" r="2.2" fill="#451a03" />
+                <circle cx="23.5" cy="14" r="2.2" fill="#451a03" />
+                <path d="M10.5 20.5 Q18 28 25.5 20.5" fill="none" stroke="#451a03" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+              <span class="orbit-tile-dot bg-amber-600"></span>
             </div>
-            <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">雲端拉密島友對戰</h1>
-            <p class="text-xs text-slate-400 mt-1">6 碼航道房號秒速開島，支援全手勢觸碰移牌、單張收回手牌與自動補同步</p>
           </div>
-          <div class="flex gap-1.5 shrink-0 pt-1">
-            <div class="rummi-tile table-tile tile-red font-black">7</div>
-            <div class="rummi-tile table-tile tile-blue font-black">8</div>
-            <div class="rummi-tile table-tile tile-orange font-black">9</div>
+
+          <!-- 低面數浮空島主體 -->
+          <div class="main-island-wrap" style="margin-top:22px;">
+            <svg viewBox="0 0 280 240" width="100%" height="100%">
+              <polygon points="34,122 95,146 116,204 52,162" fill="#475569" />
+              <polygon points="95,146 185,146 146,222 116,204" fill="#334155" />
+              <polygon points="185,146 246,122 224,164 146,222" fill="#1e293b" />
+              <polygon points="128,208 144,218 136,238" fill="#5eead4" />
+              <polygon points="144,218 156,210 136,238" fill="#0d9488" />
+              <polygon points="24,116 86,84 196,84 256,116 196,144 86,144" fill="#34d399" opacity="0.22" />
+              <polygon points="28,114 88,86 140,80 120,122 64,132" fill="#4ade80" opacity="0.72" />
+              <polygon points="140,80 198,86 252,114 216,132 162,122" fill="#22c55e" opacity="0.72" />
+              <polygon points="64,132 120,122 162,122 216,132 184,146 96,146" fill="#16a34a" opacity="0.82" />
+              <polygon points="52,102 64,68 76,102" fill="#15803d" />
+              <polygon points="208,100 218,74 228,100" fill="#166534" />
+              <ellipse cx="140" cy="108" rx="64" ry="30" fill="#5c3118" />
+              <ellipse cx="140" cy="103" rx="58" ry="26" fill="#0f3d33" stroke="#2dd4bf" stroke-width="1.5" />
+            </svg>
+
+            <button type="button" id="btn-create-room" onclick="openRummiAnteModal('create')" class="island-table-cta">
+              ✨ 開設牌桌
+            </button>
+            <button type="button" onclick="openRulesModal()" class="lore-prop">📖 規則</button>
           </div>
         </div>
 
-        <button type="button" id="btn-create-room" onclick="createOnlineRoom()"
-          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm sm:text-base shadow-lg shadow-sky-500/25 active:scale-[0.99] transition cursor-pointer">
-          🏝️ 開啟浮空牌桌（產生 6 碼登島房號）
-        </button>
-
-        <div id="entry-divider" class="relative flex items-center py-0.5">
-          <div class="flex-grow border-t border-slate-800"></div>
-          <span class="shrink mx-3 text-[11px] text-slate-400 font-semibold">或輸入島友 6 位數字房號乘風登島</span>
-          <div class="flex-grow border-t border-slate-800"></div>
+        <div class="stele-bar">
+          <div class="stele-hint">🔑 輸入 6 碼符文房號傳送進房</div>
+          <div class="stele-row">
+            <div class="stele-slots" onclick="document.getElementById('join-room-code-input').focus()">
+              <div class="stele" id="rummi-stele-0"></div>
+              <div class="stele" id="rummi-stele-1"></div>
+              <div class="stele" id="rummi-stele-2"></div>
+              <div class="stele" id="rummi-stele-3"></div>
+              <div class="stele" id="rummi-stele-4"></div>
+              <div class="stele" id="rummi-stele-5"></div>
+              <input id="join-room-code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+                oninput="this.value = this.value.replace(/[^0-9]/g, ''); syncRummiEntrySteles(this.value)"
+                onkeydown="if(event.key === 'Enter') joinOnlineRoom()"
+                class="stele-hidden-input" aria-label="輸入 6 位登島房號" />
+            </div>
+            <button type="button" id="btn-join-room" onclick="joinOnlineRoom()" class="orb-join">進房</button>
+          </div>
+          <div id="online-connect-status" class="hidden text-xs text-center text-cyan-300 bg-slate-900/80 border border-cyan-500/40 rounded-full py-1.5 px-4 font-bold backdrop-blur"></div>
         </div>
-
-        <div id="entry-join-row" class="flex flex-wrap gap-2">
-          <input id="join-room-code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="輸入 6 位登島房號"
-            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
-            onkeydown="if(event.key === 'Enter') joinOnlineRoom()"
-            class="flex-1 min-w-[140px] font-mono tracking-widest text-center rounded-2xl bg-slate-800/90 border border-slate-700 px-3 py-2.5 text-base font-black text-cyan-300 placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition" />
-          <button type="button" id="btn-join-room" onclick="joinOnlineRoom()"
-            class="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-white text-slate-900 font-black text-sm whitespace-nowrap shrink-0 cursor-pointer shadow transition">
-            🎈 登島進房
-          </button>
-        </div>
-
-        <div id="entry-safety-bar" class="bg-slate-800/60 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-300">
-          <span>🌬️ 逆風斷線自動重連護航</span>
-          <span>☁️ 已同步「空島大廳」雲端金幣與外觀</span>
-        </div>
-
-        <div id="online-connect-status" class="hidden text-xs text-center text-cyan-300 bg-slate-800/90 border border-cyan-500/40 rounded-xl py-2 px-3 font-bold"></div>
       </div>
 
-      <!-- Waiting Room Card -->
-      <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-3 gap-2 shadow-2xl">
-        <div id="waiting-top-bar" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 bg-slate-800/80 border border-slate-700/70 rounded-2xl px-2.5 py-2 shrink-0">
-          <div class="flex items-center justify-between sm:justify-start gap-2 min-w-0">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
-              <span class="text-[11px] font-bold text-slate-400 whitespace-nowrap">房號</span>
-              <span id="waiting-room-code" class="text-base sm:text-lg font-black text-cyan-300 font-mono tracking-wider leading-none">------</span>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span id="waiting-ping-badge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-lg border bg-slate-900/90 border-slate-700 text-emerald-300 whitespace-nowrap">🟢 就緒</span>
-              <span id="waiting-icebreak-badge" class="text-[10.5px] font-bold px-2 py-0.5 rounded-lg border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap">❄️ 需破冰</span>
-            </div>
+      <!-- Waiting Room: Frameless Floating Island -->
+      <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+        <div id="waiting-top-bar" class="flex flex-wrap items-center justify-between gap-1.5 px-1 shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
+            <span id="waiting-ping-badge" class="text-[10.5px] font-mono font-bold px-2.5 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-emerald-300 whitespace-nowrap backdrop-blur">🟢 就緒</span>
+            <span id="waiting-icebreak-badge" class="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur">❄️ 需破冰</span>
           </div>
 
-          <div id="waiting-top-actions" class="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto shrink-0">
-            <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative px-2 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-black text-[11px] text-center whitespace-nowrap cursor-pointer transition">
-              📨 好友
-              <span id="rummi-dm-unread-dot" class="hidden absolute -top-1.5 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center shadow">0</span>
-            </button>
-            <button type="button" onclick="copyRoomCode()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-100 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
+          <div id="waiting-top-actions" class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1 rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-600/60 text-slate-100 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
               📋 複製
             </button>
-            <button type="button" onclick="refreshOnlineConnection()" class="px-2 py-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-cyan-300 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
+            <button type="button" onclick="refreshOnlineConnection()" class="px-2.5 py-1 rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-600/60 text-cyan-300 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
               🔄 重連
             </button>
-            <button type="button" onclick="leaveOnlineRoom()" class="px-2 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
+            <button type="button" onclick="leaveOnlineRoom()" class="px-2.5 py-1 rounded-full bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
               離開
             </button>
           </div>
         </div>
 
-        <div id="waiting-seats-grid" class="grid grid-cols-1 gap-1.5 shrink-0"></div>
+        <!-- 浮空島桌面 + 四方位座位節點 -->
+        <div class="wait-island-stage">
+          <div class="rune-orbit" style="width:276px;height:276px;"></div>
 
-        <div id="waiting-bottom-split" class="flex-1 min-h-0 flex items-stretch gap-2">
-          <div id="waiting-chat-box" class="flex-1 min-w-0 min-h-[112px] flex flex-col justify-between bg-slate-800/50 border border-slate-700/60 rounded-2xl p-2 gap-1.5">
+          <div class="main-island-wrap">
+            <svg viewBox="0 0 280 240" width="100%" height="100%">
+              <polygon points="34,122 95,146 116,204 52,162" fill="#475569" />
+              <polygon points="95,146 185,146 146,222 116,204" fill="#334155" />
+              <polygon points="185,146 246,122 224,164 146,222" fill="#1e293b" />
+              <polygon points="128,208 144,218 136,238" fill="#5eead4" />
+              <polygon points="28,114 88,86 140,80 120,122 64,132" fill="#4ade80" opacity="0.72" />
+              <polygon points="140,80 198,86 252,114 216,132 162,122" fill="#22c55e" opacity="0.72" />
+              <polygon points="64,132 120,122 162,122 216,132 184,146 96,146" fill="#16a34a" opacity="0.82" />
+              <ellipse cx="140" cy="108" rx="68" ry="32" fill="#5c3118" />
+              <ellipse cx="140" cy="103" rx="62" ry="28" fill="#0f3d33" stroke="#2dd4bf" stroke-width="1.5" />
+            </svg>
+            <div class="table-center-hud">
+              <div id="waiting-room-code" onclick="copyRoomCode()" class="stone-code" title="點擊複製房號">------</div>
+              <div id="waiting-pot-pill" class="coin-stack-pill">🪙 彩池 50 · 底注 50</div>
+            </div>
+          </div>
+
+          <div id="waiting-seats-grid" class="contents"></div>
+        </div>
+
+        <div id="waiting-bottom-split" class="flex flex-col gap-1.5 shrink-0">
+          <div id="waiting-chat-box" class="flex flex-col gap-1 px-1">
             <div id="waiting-chat-kb-header" class="hidden items-center justify-between text-[11px] font-black text-cyan-300 pb-1 border-b border-slate-700/60 shrink-0">
               <span>💬 等待室即時聊天</span>
               <button type="button" onmousedown="event.preventDefault()" onclick="dismissActiveKeyboard()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-bold text-[11px] cursor-pointer">⌨️ 收起</button>
             </div>
-            <div id="waiting-chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-1 text-xs leading-relaxed"></div>
-            <div class="flex gap-1 shrink-0">
+            <div id="waiting-chat-messages" class="floating-chat-list space-y-0.5 pr-1 text-xs leading-relaxed"></div>
+            <div class="flex gap-1.5 shrink-0">
               <input id="waiting-chat-input" type="text" maxlength="50" placeholder="聊天..."
                 onkeydown="if(event.key === 'Enter') sendChatMessage('waiting')"
-                class="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-              <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-2.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
+                class="flex-1 min-w-0 rounded-full bg-slate-900/75 border border-slate-600/70 px-3 py-1 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 backdrop-blur" />
+              <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-3 py-1 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
             </div>
           </div>
 
-          <div id="waiting-action-footer" class="w-[122px] sm:w-[144px] shrink-0 flex flex-col justify-between gap-1.5">
-            <div id="waiting-host-controls" class="hidden flex-1 flex flex-col justify-between gap-1.5 shrink-0">
-              <div class="flex items-center justify-between gap-1 bg-slate-800/60 border border-slate-700/60 rounded-xl px-2 py-1.5" title="未滿 4 人加入擬人化島嶼 AI 陪打">
-                <label for="online-include-bots" class="text-[10.5px] font-bold text-slate-200 cursor-pointer truncate">
-                  🤖 補滿 AI
+          <div id="waiting-action-footer" class="flex flex-col gap-1.5 shrink-0">
+            <!-- 房主控制列 -->
+            <div id="waiting-host-controls" class="hidden flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 px-1">
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/70 border border-slate-700/70 text-[11px] font-bold text-slate-200 cursor-pointer backdrop-blur" title="未滿 4 人加入擬人化島嶼 AI 陪打">
+                  <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-3.5 h-3.5 accent-cyan-400 cursor-pointer" />
+                  <span>🤖 補滿 AI</span>
                 </label>
-                <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-3.5 h-3.5 accent-cyan-400 cursor-pointer shrink-0" />
+                <div id="waiting-host-options-row" class="flex items-center gap-1.5">
+                  <select id="online-turn-seconds" class="rounded-full bg-slate-900/75 border border-slate-700/70 px-2.5 py-1 font-bold text-[11px] text-white focus:outline-none backdrop-blur">
+                    <option value="45">⏱ 45s</option>
+                    <option value="60" selected>⏱ 60s</option>
+                  </select>
+                  <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="rounded-full bg-slate-900/75 border border-cyan-500/45 px-2.5 py-1 font-bold text-[11px] text-cyan-300 focus:outline-none backdrop-blur">
+                    <option value="1" selected>❄️ 需破冰</option>
+                    <option value="0">⚡ 免破冰</option>
+                  </select>
+                  <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="hidden">
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="300">300</option>
+                  </select>
+                </div>
               </div>
 
-              <div id="waiting-host-options-row" class="flex flex-col gap-1.5">
-                <select id="online-turn-seconds" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-2 py-1.5 font-bold text-[11px] text-white focus:outline-none shrink-0">
-                  <option value="45">⏱ 45s</option>
-                  <option value="60" selected>⏱ 60s</option>
-                </select>
-                <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="w-full rounded-xl bg-slate-800 border border-cyan-500/45 px-2 py-1.5 font-bold text-[11px] text-cyan-300 focus:outline-none shrink-0">
-                  <option value="1" selected>❄️ 需破冰</option>
-                  <option value="0">⚡ 免破冰</option>
-                </select>
-                <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="w-full rounded-xl bg-slate-800 border border-amber-500/45 px-2 py-1.5 font-bold text-[11px] text-amber-300 focus:outline-none shrink-0">
-                  <option value="50" selected>🪙 底注 50</option>
-                  <option value="100">🪙 底注 100</option>
-                  <option value="300">🪙 底注 300</option>
-                </select>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative flex-1 py-2.5 px-3 rounded-full bg-slate-900/75 hover:bg-slate-800 border border-sky-400/50 text-sky-300 font-black text-xs whitespace-nowrap cursor-pointer transition backdrop-blur">
+                  👥 邀好友
+                  <span id="rummi-dm-unread-dot" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center shadow">0</span>
+                </button>
+                <button type="button" id="btn-adjust-ante" onclick="openRummiAnteModal('adjust')" class="flex-1 py-2.5 px-3 rounded-full bg-amber-950/60 hover:bg-amber-900/70 border border-amber-400/55 text-amber-200 font-black text-xs whitespace-nowrap cursor-pointer transition backdrop-blur">
+                  💎 調籌碼
+                </button>
                 <button type="button" id="btn-host-start-online" onclick="hostStartOnlineGame()"
-                  class="w-full py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-xs shadow-lg shadow-cyan-500/20 whitespace-nowrap cursor-pointer transition">
+                  class="flex-[1.3] py-2.5 px-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 whitespace-nowrap cursor-pointer transition">
                   🚀 開始對戰
                 </button>
               </div>
             </div>
 
-            <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer transition">✋ 準備</button>
-            <div id="waiting-guest-banner" class="hidden flex-1 flex items-center justify-center text-center py-1.5 px-2 rounded-xl bg-slate-800/80 border border-slate-700 text-[10.5px] leading-snug font-bold text-cyan-300">
-              ⏳ 請按「準備」等待開戰
+            <!-- 房客控制列 -->
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden flex-1 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer transition shadow-lg shadow-emerald-500/25">✋ 準備</button>
+              <div id="waiting-guest-banner" class="hidden flex-1 text-center py-2 px-3 rounded-full bg-slate-900/75 border border-slate-700/80 text-[11px] font-bold text-cyan-300 backdrop-blur">
+                ⏳ 請按「準備」等待開戰
+              </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- 籌碼選擇彈窗（開桌 / 調籌碼 共用） -->
+      <div id="rummi-ante-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRummiAnteModal()">
+        <div class="w-full max-w-[330px] rounded-3xl bg-slate-900/95 border border-amber-400/55 p-4 shadow-2xl space-y-3" style="animation: popBubble 0.2s ease-out;">
+          <div class="flex items-center justify-between">
+            <div id="rummi-ante-modal-title" class="text-sm font-black text-amber-300">🪙 選擇牌桌底注籌碼</div>
+            <button type="button" onclick="closeRummiAnteModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-xs cursor-pointer">✕</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="ante-opt" id="rummi-ante-opt-50" onclick="selectRummiAnteOption(50)">
+              <div class="text-base font-black text-amber-300">🪙 50</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">輕鬆小局</div>
+            </div>
+            <div class="ante-opt active" id="rummi-ante-opt-100" onclick="selectRummiAnteOption(100)">
+              <div class="text-base font-black text-amber-300">🪙 100</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">標準對戰</div>
+            </div>
+            <div class="ante-opt" id="rummi-ante-opt-300" onclick="selectRummiAnteOption(300)">
+              <div class="text-base font-black text-amber-300">🪙 300</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">高手豪賭</div>
+            </div>
+          </div>
+          <div id="rummi-ante-pot-info" class="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2 text-[11.5px] font-bold text-emerald-200 text-center">
+            4 人滿桌彩池：🪙 400（勝者獨得）
+          </div>
+          <button type="button" id="rummi-ante-confirm-btn" onclick="confirmRummiAnteModal()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-black text-sm cursor-pointer shadow-lg">
+            確認並開設牌桌
+          </button>
         </div>
       </div>
     </div>
@@ -6025,6 +6401,70 @@
       return roster;
     }
 
+    let rummiAnteModalMode = 'create';
+    let rummiAnteSelectedFee = 100;
+
+    function syncRummiEntrySteles(val) {
+      const clean = String(val || '').replace(/[^0-9]/g, '').slice(0, 6);
+      for (let i = 0; i < 6; i++) {
+        const el = document.getElementById(`rummi-stele-${i}`);
+        if (!el) continue;
+        const ch = clean[i] || '';
+        el.textContent = ch;
+        el.classList.toggle('filled', Boolean(ch));
+      }
+    }
+
+    function openRummiAnteModal(mode = 'create') {
+      rummiAnteModalMode = mode === 'adjust' ? 'adjust' : 'create';
+      const currentFee = ArcadeWallet.normalizeEntryFee(
+        rummiAnteModalMode === 'adjust'
+          ? (onlineState.entryFee || document.getElementById('online-entry-fee')?.value || 100)
+          : (document.getElementById('online-entry-fee')?.value || 100)
+      );
+      rummiAnteSelectedFee = currentFee;
+      const modal = document.getElementById('rummi-ante-modal');
+      const titleEl = document.getElementById('rummi-ante-modal-title');
+      const confirmBtn = document.getElementById('rummi-ante-confirm-btn');
+      if (titleEl) {
+        titleEl.textContent = rummiAnteModalMode === 'adjust' ? '💎 調整牌桌底注籌碼' : '🪙 選擇牌桌底注籌碼';
+      }
+      if (confirmBtn) {
+        confirmBtn.textContent = rummiAnteModalMode === 'adjust' ? '套用新底注' : '確認並開設牌桌';
+      }
+      selectRummiAnteOption(currentFee);
+      modal?.classList.remove('hidden');
+    }
+
+    function closeRummiAnteModal() {
+      document.getElementById('rummi-ante-modal')?.classList.add('hidden');
+    }
+
+    function selectRummiAnteOption(fee) {
+      rummiAnteSelectedFee = ArcadeWallet.normalizeEntryFee(fee);
+      [50, 100, 300].forEach(val => {
+        document.getElementById(`rummi-ante-opt-${val}`)?.classList.toggle('active', val === rummiAnteSelectedFee);
+      });
+      const potEl = document.getElementById('rummi-ante-pot-info');
+      if (potEl) {
+        potEl.textContent = `4 人滿桌彩池：🪙 ${(rummiAnteSelectedFee * 4).toLocaleString()}（勝者獨得）`;
+      }
+    }
+
+    function confirmRummiAnteModal() {
+      const fee = ArcadeWallet.normalizeEntryFee(rummiAnteSelectedFee);
+      const feeSel = document.getElementById('online-entry-fee');
+      if (feeSel) feeSel.value = String(fee);
+      closeRummiAnteModal();
+      if (rummiAnteModalMode === 'adjust') {
+        onHostChangeEntryFee(fee);
+        showToast(`💎 已調整本桌底注為 ${fee} 🪙`, 'success');
+      } else {
+        onlineState.entryFee = fee;
+        createOnlineRoom();
+      }
+    }
+
     function renderWaitingRoom() {
       const grid = document.getElementById('waiting-seats-grid');
       if (!grid) return;
@@ -6034,6 +6474,11 @@
       const reqIce = onlineState.requireIcebreak !== false;
       const feeSel = document.getElementById('online-entry-fee');
       if (feeSel && feeSel.value !== String(fee)) feeSel.value = String(fee);
+      const potPill = document.getElementById('waiting-pot-pill');
+      if (potPill) {
+        const seatCount = Math.max(1, roster.length);
+        potPill.textContent = `🪙 彩池 ${(fee * seatCount).toLocaleString()} · 底注 ${fee.toLocaleString()}`;
+      }
       const iceSel = document.getElementById('online-require-icebreak');
       const expectedIceVal = reqIce ? '1' : '0';
       if (iceSel && iceSel.value !== expectedIceVal) iceSel.value = expectedIceVal;
@@ -6041,8 +6486,8 @@
       if (iceRoomBadge) {
         iceRoomBadge.textContent = reqIce ? '❄️ 需破冰' : '⚡ 免破冰';
         iceRoomBadge.className = reqIce
-          ? 'text-[10.5px] font-bold px-2 py-0.5 rounded-lg border bg-slate-900/90 border-slate-700 text-cyan-300 whitespace-nowrap'
-          : 'text-[10.5px] font-black px-2 py-0.5 rounded-lg border bg-amber-500/15 border-amber-400/45 text-amber-300 whitespace-nowrap';
+          ? 'text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur'
+          : 'text-[10.5px] font-black px-2.5 py-0.5 rounded-full border bg-amber-500/20 border-amber-400/50 text-amber-300 whitespace-nowrap backdrop-blur';
       }
       const startBtn = document.getElementById('btn-host-start-online');
       const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
@@ -6072,9 +6517,11 @@
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
+      const seatPosClasses = ['sn-bottom', 'sn-left', 'sn-top', 'sn-right'];
       const seatsHtml = [];
       for (let i = 0; i < 4; i++) {
         const p = roster[i];
+        const posCls = seatPosClasses[i] || 'sn-top';
         if (p) {
           const displayChips = p.isBot
             ? BOT_FIXED_CHIPS
@@ -6089,46 +6536,33 @@
             : frameKey === 'frame_neon'
               ? 'avatar-frame-neon'
               : '';
-          const readyTag = p.isBot
-            ? ' · ✅已準備'
-            : (p.isHost ? ' · 👑島主' : (p.ready ? ' · ✅已準備' : ' · ⏳未準備'));
-          const statusDot = p.isBot
-            ? `<span class="text-[11px] text-indigo-300 font-bold">🤖 AI 陪打${readyTag}</span>`
-            : p.connected === false
-              ? '<span class="text-[11px] text-amber-300 font-bold">🟡 重連中</span>'
-              : `<span class="text-[11px] text-emerald-300 font-bold">🟢 在島${readyTag}</span>`;
+          const readyMark = p.isHost ? ' 👑' : (p.isBot || p.ready ? ' ✓' : ' ⏳');
           const isMeSeat = p.deviceId === deviceProfile.deviceId;
-          const accTag = p.isBot
-            ? '每局照付底注'
-            : (p.accountId ? `島民 ${escapeHtml(p.accountId)}` : '旅人訪客');
           const seatClickAttr = isMeSeat
             ? ''
             : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="點擊查看島民資訊"`;
-          const seatInteractiveCls = isMeSeat
-            ? 'border-cyan-400/60'
-            : 'border-slate-700/80 hover:border-cyan-400/70 hover:bg-slate-800 cursor-pointer transition';
+          const orbIcon = p.isBot
+            ? '🤖'
+            : escapeHtml((p.name || '島').replace('🤖 ', '').slice(0, 1));
+          const orbBg = p.isBot
+            ? 'background: linear-gradient(135deg, #4f46e5, #6366f1);'
+            : 'background: linear-gradient(135deg, #0284c7, #0d9488);';
+          const tagColor = p.isHost
+            ? '#fde68a'
+            : (p.connected === false ? '#fca5a5' : (p.isBot || p.ready ? '#6ee7b7' : '#cbd5e1'));
+          const poorWarn = !p.isBot && displayChips < fee;
           seatsHtml.push(`
-            <div ${seatClickAttr} data-seat-device-id="${escapeHtml(p.deviceId)}" class="waiting-seat-row bg-slate-800/90 border ${seatInteractiveCls} rounded-xl px-3 py-1.5 flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-xl ${p.isBot ? 'bg-indigo-600' : 'bg-gradient-to-br from-sky-500 to-indigo-600'} ${avatarFrameCls} text-white font-black text-xs flex items-center justify-center shrink-0">
-                ${(p.name || '島').replace('🤖 ', '').slice(0, 1)}
-              </div>
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <div class="seat-line-1 flex items-center justify-between gap-2">
-                  <div class="text-xs sm:text-[13px] font-black text-white truncate">${i + 1}. ${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}${isMeSeat ? ' <span class="text-[10px] text-cyan-300 font-bold">(你)</span>' : ''}</div>
-                  <span class="text-xs ${(!p.isBot && displayChips < fee) ? 'text-rose-300 font-black' : 'text-amber-300 font-bold'} tabular-nums shrink-0">${(!p.isBot && displayChips < fee) ? '⚠️ ' : ''}🪙${displayChips.toLocaleString()}</span>
-                </div>
-                <div class="seat-line-2 flex items-center justify-between gap-2">
-                  ${statusDot}
-                  <span class="text-[10px] text-slate-400 shrink-0">${accTag}${isMeSeat ? '' : ' · 🏝️資訊'}</span>
-                </div>
-              </div>
+            <div ${seatClickAttr} data-seat-device-id="${escapeHtml(p.deviceId)}" class="seat-node ${posCls} ${p.isHost ? 'host' : ''} ${isMeSeat ? '' : 'clickable'}">
+              <div class="seat-orb ${avatarFrameCls}" style="${orbBg}">${orbIcon}</div>
+              <span class="seat-tag" style="color:${tagColor};">${escapeHtml(p.name)}${isMeSeat ? ' (你)' : ''}${readyMark}</span>
+              <span class="seat-sub-tag" style="${poorWarn ? 'color:#fda4af;' : ''}">${poorWarn ? '⚠️ ' : ''}🪙${displayChips.toLocaleString()}</span>
             </div>
           `);
         } else {
           seatsHtml.push(`
-            <div class="waiting-seat-row bg-slate-900/50 border border-dashed border-sky-400/30 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
-              <span>${i + 1}. 雲端空席</span>
-              <span>☁️ 等待島友乘風登島...</span>
+            <div onclick="openInviteFriendsModal()" role="button" title="邀請空島好友入座" class="seat-node empty clickable ${posCls}">
+              <div class="seat-orb">➕</div>
+              <span class="seat-tag" style="color:#7dd3fc;">點此邀好友</span>
             </div>
           `);
         }
@@ -10160,11 +10594,13 @@
       return cachedReadyTileIds;
     }
 
-    function scheduleTableBoardScaleAdjust() {
+    const SMILEY_JOKER_SVG = `<svg viewBox="0 0 36 36" aria-label="百搭笑臉"><circle cx="18" cy="18" r="15" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="12.5" cy="14" r="2.2" fill="#451a03"/><circle cx="23.5" cy="14" r="2.2" fill="#451a03"/><path d="M10.5 20.5 Q18 28 25.5 20.5" fill="none" stroke="#451a03" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+
+    function scheduleTableBoardScaleAdjust(forceFull = false) {
       if (tableScaleRafId) cancelAnimationFrame(tableScaleRafId);
       tableScaleRafId = requestAnimationFrame(() => {
         tableScaleRafId = null;
-        adjustTableBoardScaleToFitOnePage();
+        adjustTableBoardScaleToFitOnePage(forceFull);
       });
     }
 
@@ -10245,7 +10681,7 @@
       }
     }
 
-    function adjustTableBoardScaleToFitOnePage() {
+    function adjustTableBoardScaleToFitOnePage(forceFull = false) {
       const board = document.getElementById('table-board-scroll');
       const container = document.getElementById('table-melds-container');
       const liveDraft = getActiveLiveDraftForView();
@@ -10255,12 +10691,14 @@
       const availH = Math.max(64, board.clientHeight - 8);
       const availW = Math.max(200, board.clientWidth - 12);
 
-      let scale = 1.0;
-      container.style.setProperty('--tbl-scale', '1');
+      const isMidTurnEdit = !forceFull && isMyTurn() && ((gameState.turnOwnedTableTileIds || []).length > 0 || selectedTableTileIds.size > 0);
+      const prevScale = parseFloat(container.style.getPropertyValue('--tbl-scale'));
+      let high = (isMidTurnEdit && Number.isFinite(prevScale) && prevScale > 0.36 && prevScale <= 1.0) ? prevScale : 1.0;
+
+      container.style.setProperty('--tbl-scale', String(high));
 
       if (container.scrollHeight > availH || container.scrollWidth > availW) {
         let low = 0.36;
-        let high = 1.0;
         for (let step = 0; step < 7; step++) {
           const mid = (low + high) / 2;
           container.style.setProperty('--tbl-scale', mid.toFixed(3));
@@ -10270,7 +10708,7 @@
             high = mid;
           }
         }
-        scale = Math.max(0.36, Number(low.toFixed(3)));
+        const scale = Math.max(0.36, Number(low.toFixed(3)));
         container.style.setProperty('--tbl-scale', String(scale));
       }
     }
@@ -10306,7 +10744,7 @@
         const isPrevModified = Boolean(meld.modifiedLastTurn && !meld.isNewThisTurn);
 
         const tilesHtml = (meld.tiles || []).map(tile => {
-          const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
+          const colorClass = tile.isJoker ? 'tile-red joker' : `tile-${tile.color}`;
           const isSelected = !liveDraft && selectedTableTileIds.has(tile.id);
           const isTurnOwned = ownedSet.has(tile.id);
           const isPrevPlayed = !isTurnOwned && prevPlayedSet.has(tile.id);
@@ -10321,7 +10759,7 @@
               ontouchcancel="onTileDragEnd()"
               onclick="event.stopPropagation(); toggleSelectTableTile('${tile.id}')"
               class="rummi-tile table-tile ${colorClass} ${isSelected ? 'selected' : ''} ${isTurnOwned ? 'turn-owned' : ''} ${isPrevPlayed ? 'prev-played-tile' : ''} font-black">
-              ${tile.isJoker ? '😊' : tile.number}
+              ${tile.isJoker ? SMILEY_JOKER_SVG : tile.number}
             </div>
           `;
         }).join('');
@@ -10362,7 +10800,7 @@
         for (let i = startIdx; i < endIdx; i++) {
           const tile = rackSlots[i];
           if (tile) {
-            const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
+            const colorClass = tile.isJoker ? 'tile-red joker' : `tile-${tile.color}`;
             const isSelected = selectedRackTileIds.has(tile.id);
             const isReady = readyIds.has(tile.id);
             html.push(`
@@ -10381,7 +10819,7 @@
                   ontouchcancel="onTileDragEnd()"
                   onclick="event.stopPropagation(); toggleSelectRackTile('${tile.id}')"
                   class="rummi-tile ${colorClass} ${isSelected ? 'selected' : ''} ${tile.isNewlyDrawn ? 'newly-drawn' : ''} ${isReady ? 'meld-ready' : ''} font-black">
-                  ${tile.isJoker ? '😊' : tile.number}
+                  ${tile.isJoker ? SMILEY_JOKER_SVG : tile.number}
                 </div>
               </div>
             `);
