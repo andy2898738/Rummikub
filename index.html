@@ -2367,7 +2367,7 @@
           <div class="text-[11px] text-slate-400">目前浮空島房號</div>
           <div id="invite-modal-room-code" class="text-lg font-black font-mono text-cyan-300 tracking-wider">------</div>
         </div>
-        <button type="button" onclick="copyRoomCode()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white cursor-pointer">📋 複製房號</button>
+        <button type="button" onclick="copyRoomCode()" class="px-3.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs font-bold text-cyan-200 cursor-pointer transition whitespace-nowrap">📋 複製房號</button>
       </div>
 
       <div id="invite-guest-notice" class="hidden bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3 text-xs text-amber-200 space-y-2">
@@ -8078,4 +8078,3328 @@
     function planBestAiBoardReorganization(botRack, tableMelds, persona = 'balanced_pro') {
       const profile = getBotHumanProfile(persona);
       const isEndgameSprint = botRack.length <= 4;
-      const existingTableTil
+      const existingTableTiles = (tableMelds || []).flatMap(m => m.tiles || []);
+      const requiredTableIds = new Set(existingTableTiles.map(t => t.id));
+
+      // 擬人化：人類不會每次都立刻發現桌面可抽換百搭（尾盤衝刺時才會特別留意）
+      const tryJokerSwap = isEndgameSprint || Math.random() < profile.jokerSwapChance;
+      const { melds: jokerSwappedMelds, hand: handAfterJokerSwap, swappedCount } = tryJokerSwap
+        ? extractFreeJokersFromTableMelds(tableMelds, botRack)
+        : { melds: JSON.parse(JSON.stringify(tableMelds || [])), hand: [...botRack], swappedCount: 0 };
+
+      const candidatesPlans = [];
+      const registerCandidatePlan = (melds, remRack, usedJokerSwapFlag = false, isDeepPlan = false) => {
+        if (!Array.isArray(melds) || !Array.isArray(remRack)) return;
+        const playedCount = botRack.length - remRack.length;
+        if (playedCount <= 0) return;
+        if (remRack.some(t => requiredTableIds.has(t.id))) return;
+        if (!melds.every(m => isValidMeld(m.tiles))) return;
+
+        // 確認桌面所有原有牌張皆仍在牌桌上
+        const afterTableIds = new Set(melds.flatMap(m => (m.tiles || []).map(t => t.id)));
+        for (const reqId of requiredTableIds) {
+          if (!afterTableIds.has(reqId)) return;
+        }
+
+        const touchedOldMelds = countTouchedOldMelds(tableMelds, melds);
+        const complexity = (usedJokerSwapFlag || touchedOldMelds >= 3 || (isDeepPlan && touchedOldMelds >= 2))
+          ? 'complex_reorg'
+          : (touchedOldMelds >= 1 ? 'attach_or_split' : 'simple_hand');
+
+        const clearsRack = remRack.length === 0;
+        const keptJokers = remRack.filter(t => t.isJoker).length;
+        const initialJokers = botRack.filter(t => t.isJoker).length;
+        const jokersSpentFromHand = Math.max(0, initialJokers - keptJokers);
+        const realTilesPlayed = playedCount - jokersSpentFromHand;
+        const remPenalty = remRack.reduce((s, t) => s + (t.isJoker ? 30 : t.number), 0);
+        // 評分：清空手牌獲勝最高優先 > 打出更多真牌 > 適度保留百搭 > 偏好不過度翻亂舊牌
+        const rankScore = (clearsRack ? 1000000 : 0)
+          + realTilesPlayed * 10000
+          - jokersSpentFromHand * 14000
+          - touchedOldMelds * 320
+          - remPenalty * 12
+          + melds.length * 5;
+
+        candidatesPlans.push({
+          tableMelds: melds,
+          remainingRack: remRack,
+          playedCount,
+          meldCount: melds.length,
+          usedJokerSwap: usedJokerSwapFlag,
+          touchedOldMelds,
+          complexity,
+          rankScore
+        });
+      };
+
+      // 策略 1（擬人化節制）：僅在尾盤衝刺（≤4張且桌面≤16張）或偶發靈光一閃（桌面≤12張）才做全盤精算
+      const allowGlobalBurst = (isEndgameSprint && existingTableTiles.length <= 16)
+        || (existingTableTiles.length <= 12 && Math.random() < profile.globalBurstChance);
+      if (allowGlobalBurst) {
+        const nonJokerRack = botRack.filter(t => !t.isJoker);
+        const heldJokers = botRack.filter(t => t.isJoker);
+        if (heldJokers.length > 0 && nonJokerRack.length > 0) {
+          const noJokerFull = solveMaxTilePlayCombination([...existingTableTiles, ...nonJokerRack], requiredTableIds, persona, 0);
+          if (noJokerFull && noJokerFull.newTilesPlayed > 0 && existingTableTiles.every(t => noJokerFull.usedIds.has(t.id))) {
+            registerCandidatePlan(
+              noJokerFull.melds.map(mTiles => ({
+                id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: sortMeldTilesForDisplay(mTiles),
+                isNewThisTurn: true
+              })),
+              [...nonJokerRack.filter(t => !noJokerFull.usedIds.has(t.id)), ...heldJokers],
+              false,
+              true
+            );
+          }
+        }
+
+        const fullBoardPlan = solveMaxTilePlayCombination([...existingTableTiles, ...botRack], requiredTableIds, persona, 0);
+        if (fullBoardPlan && fullBoardPlan.newTilesPlayed > 0 && existingTableTiles.every(t => fullBoardPlan.usedIds.has(t.id))) {
+          registerCandidatePlan(
+            fullBoardPlan.melds.map(mTiles => ({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(mTiles),
+              isNewThisTurn: true
+            })),
+            botRack.filter(t => !fullBoardPlan.usedIds.has(t.id)),
+            false,
+            true
+          );
+        }
+      }
+
+      // 策略 2：人類直覺流程（先打手牌成組 → 視手感做單輪小範圍拆牌 → 簡單搭牌/拆頭尾）
+      const allowSubBoardReorg = isEndgameSprint || Math.random() < profile.deepReorgChance;
+      const runLocalizedAndTacticalPipeline = (baseMelds, startHand, allowHandJokers, hadSwap, enableDeepSub) => {
+        let curMelds = JSON.parse(JSON.stringify(baseMelds || []));
+        const withheldJokers = allowHandJokers ? [] : startHand.filter(t => t.isJoker && !requiredTableIds.has(t.id));
+        let curHand = allowHandJokers
+          ? [...startHand]
+          : startHand.filter(t => !t.isJoker || requiredTableIds.has(t.id));
+
+        // 2a. 先把手中能直接成組的牌打出
+        const directHandPlan = solveMaxTilePlayCombination(curHand, new Set(), persona, 0);
+        if (directHandPlan && directHandPlan.melds.length > 0) {
+          curHand = curHand.filter(t => !directHandPlan.usedIds.has(t.id));
+          directHandPlan.melds.forEach(mTiles => {
+            curMelds.push({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(mTiles),
+              isNewThisTurn: true
+            });
+          });
+        }
+
+        // 2b. 單輪小範圍局部拆牌（限制 10~12 張，貼近人類一次看 2~3 組牌的思考上限）
+        let didSubReorg = false;
+        if (enableDeepSub && curHand.length > 0 && curMelds.length > 0) {
+          const subIndices = selectRelevantSubBoardIndices(curMelds, curHand, profile.maxSubBoardTiles);
+          if (subIndices.length > 0) {
+            const idxSet = new Set(subIndices);
+            const subMelds = subIndices.map(i => curMelds[i]);
+            const untouchedMelds = curMelds.filter((_, i) => !idxSet.has(i));
+            const subTiles = subMelds.flatMap(m => m.tiles || []);
+            const subReqIds = new Set(subTiles.map(t => t.id));
+
+            const subSolved = solveMaxTilePlayCombination([...subTiles, ...curHand], subReqIds, persona, 0);
+            if (subSolved && subSolved.newTilesPlayed > 0 && subTiles.every(t => subSolved.usedIds.has(t.id))) {
+              curHand = curHand.filter(t => !subSolved.usedIds.has(t.id));
+              const rebuilt = subSolved.melds.map(mTiles => ({
+                id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: sortMeldTilesForDisplay(mTiles),
+                isNewThisTurn: true
+              }));
+              curMelds = [...untouchedMelds, ...rebuilt];
+              didSubReorg = true;
+            }
+          }
+        }
+
+        // 2c. 執行直覺搭牌、拆頭尾與單組借牌
+        if (curHand.length > 0) {
+          applyTacticalSplitAndBorrowMoves(curMelds, curHand, persona);
+        }
+
+        registerCandidatePlan(curMelds, [...curHand, ...withheldJokers], hadSwap, didSubReorg);
+      };
+
+      // 先跑「保護手牌百搭」版本，再跑「允許動用全部百搭」版本
+      if (botRack.some(t => t.isJoker)) {
+        runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, false, swappedCount > 0, allowSubBoardReorg);
+      }
+      runLocalizedAndTacticalPipeline(jokerSwappedMelds, handAfterJokerSwap, true, swappedCount > 0, allowSubBoardReorg);
+      if (swappedCount > 0) {
+        runLocalizedAndTacticalPipeline(tableMelds, botRack, true, false, allowSubBoardReorg);
+      }
+      // 額外保留一個「純直覺不深拆」候選，若與最優解只差 1 張且非尾盤，偶爾會選較直覺的出法
+      if (!isEndgameSprint && allowSubBoardReorg) {
+        runLocalizedAndTacticalPipeline(tableMelds, botRack, false, false, false);
+      }
+
+      if (candidatesPlans.length === 0) return null;
+      candidatesPlans.sort((a, b) => b.rankScore - a.rankScore);
+
+      // 擬人化：若非尾盤必勝局，偶爾選擇次佳但更直覺的出法（不每回合榨乾到極限）
+      const best = candidatesPlans[0];
+      if (!isEndgameSprint && best.remainingRack.length > 0 && candidatesPlans.length > 1) {
+        const intuitiveAlt = candidatesPlans.find(
+          p => p !== best && p.complexity !== 'complex_reorg' && p.playedCount >= Math.max(1, best.playedCount - 1)
+        );
+        if (intuitiveAlt && Math.random() < profile.keepExtraTileChance) {
+          return intuitiveAlt;
+        }
+      }
+      return best;
+    }
+
+    // =========================================================
+    // 4. MATCH LIFECYCLE, HOST SYNC & TURN MANAGEMENT
+    // =========================================================
+    function getMyPlayer() {
+      if (!gameState) return null;
+      return (gameState.players || []).find(p => p.id === deviceProfile.deviceId) || null;
+    }
+
+    function isMyTurn() {
+      if (!gameState || gameState.winnerId) return false;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      return Boolean(cur && cur.id === deviceProfile.deviceId);
+    }
+
+    function createTurnSnapshot() {
+      if (!gameState) return null;
+      const me = getMyPlayer();
+      return {
+        tableMelds: JSON.parse(JSON.stringify(gameState.tableMelds || [])),
+        myRack: JSON.parse(JSON.stringify(me ? me.rack : [])),
+        rackSlots: JSON.parse(JSON.stringify(rackSlots)),
+        hasIcebroken: Boolean(me && me.hasIcebroken),
+        turnOwnedTableTileIds: [...(gameState.turnOwnedTableTileIds || [])]
+      };
+    }
+
+    let liveDraftBoard = null;
+    let liveDraftSendTimer = null;
+    let lastLiveDraftSentAt = 0;
+    let localLiveDraftSeq = 0;
+
+    function clearLiveDraftBoard() {
+      liveDraftBoard = null;
+      if (liveDraftSendTimer) {
+        clearTimeout(liveDraftSendTimer);
+        liveDraftSendTimer = null;
+      }
+    }
+
+    function getActiveLiveDraftForView() {
+      if (!gameState || gameState.winnerId || isMyTurn() || !liveDraftBoard) return null;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== liveDraftBoard.playerId) return null;
+      if (Number(liveDraftBoard.turnIdx) !== Number(gameState.currentTurnIdx)) return null;
+      return liveDraftBoard;
+    }
+
+    function dispatchLiveBoardDraftNow() {
+      if (!gameState || gameState.winnerId || !isMyTurn()) return;
+      const me = getMyPlayer();
+      if (!me) return;
+      lastLiveDraftSentAt = Date.now();
+      localLiveDraftSeq += 1;
+
+      const payload = {
+        type: 'LIVE_BOARD_DRAFT',
+        deviceId: deviceProfile.deviceId,
+        turnIdx: gameState.currentTurnIdx,
+        seq: localLiveDraftSeq,
+        tableMelds: gameState.tableMelds || [],
+        turnOwnedTableTileIds: gameState.turnOwnedTableTileIds || [],
+        rackCount: (me.rack || []).length
+      };
+
+      if (onlineState.isHost) {
+        broadcastToGuests(payload);
+      } else {
+        sendToHostTransport(payload);
+      }
+    }
+
+    function scheduleBroadcastLiveBoardDraft() {
+      if (!gameState || gameState.winnerId || !isMyTurn() || !onlineState.roomCode) return;
+      const elapsed = Date.now() - lastLiveDraftSentAt;
+      if (elapsed >= 110) {
+        if (liveDraftSendTimer) {
+          clearTimeout(liveDraftSendTimer);
+          liveDraftSendTimer = null;
+        }
+        dispatchLiveBoardDraftNow();
+      } else if (!liveDraftSendTimer) {
+        liveDraftSendTimer = setTimeout(() => {
+          liveDraftSendTimer = null;
+          dispatchLiveBoardDraftNow();
+        }, Math.max(25, 110 - elapsed));
+      }
+    }
+
+    function handleHostReceiveLiveBoardDraft(msg) {
+      if (!onlineState.isHost || !gameState || gameState.winnerId || !msg) return;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== msg.deviceId) return;
+      if (!Array.isArray(msg.tableMelds)) return;
+
+      const seq = Number(msg.seq) || 0;
+      if (liveDraftBoard && liveDraftBoard.playerId === cur.id && seq > 0 && seq <= (liveDraftBoard.seq || 0)) {
+        return;
+      }
+
+      // 房主端僅做無破壞性真實牌張映射（不覆蓋正式 gameState.tableMelds，確保超時/斷線可瞬間安全還原）
+      const allowedIds = new Set();
+      (gameState.tableMelds || []).forEach(m => (m.tiles || []).forEach(t => { if (t?.id) allowedIds.add(t.id); }));
+      (cur.rack || []).forEach(t => { if (t?.id) allowedIds.add(t.id); });
+
+      const seen = new Set();
+      const safeMelds = [];
+      for (const m of msg.tableMelds) {
+        if (!m || !Array.isArray(m.tiles) || m.tiles.length === 0) continue;
+        const cleanTiles = [];
+        for (const t of m.tiles) {
+          if (!t?.id || !allowedIds.has(t.id) || seen.has(t.id)) continue;
+          const canon = masterDeckCatalog.get(t.id);
+          if (canon) {
+            seen.add(canon.id);
+            cleanTiles.push({ ...canon });
+          }
+        }
+        if (cleanTiles.length > 0) {
+          safeMelds.push({
+            id: String(m.id || `M_LIVE_${safeMelds.length}`),
+            tiles: cleanTiles,
+            isNewThisTurn: Boolean(m.isNewThisTurn),
+            modifiedLastTurn: Boolean(m.modifiedLastTurn)
+          });
+        }
+      }
+
+      const safeOwnedIds = Array.isArray(msg.turnOwnedTableTileIds)
+        ? msg.turnOwnedTableTileIds.filter(id => seen.has(id))
+        : [];
+      const liveRackCount = Math.max(0, (cur.rack || []).length - safeOwnedIds.length);
+
+      liveDraftBoard = {
+        playerId: cur.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq,
+        tableMelds: safeMelds,
+        turnOwnedTableTileIds: safeOwnedIds,
+        rackCount: liveRackCount
+      };
+
+      renderPlayersBar();
+      renderBanners();
+      renderTableBoard();
+
+      const relayPayload = {
+        type: 'LIVE_BOARD_DRAFT',
+        deviceId: cur.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq,
+        tableMelds: safeMelds,
+        turnOwnedTableTileIds: safeOwnedIds,
+        rackCount: liveRackCount
+      };
+
+      // 轉發給除了操作者以外的其他賓客
+      onlineState.guestConns.forEach((conn, devId) => {
+        if (devId !== cur.id && conn && conn.open && !conn.__isLocalBridge) {
+          try { conn.send(relayPayload); } catch (e) {}
+        }
+      });
+      if (onlineState.localChannel) {
+        try {
+          onlineState.localChannel.postMessage({
+            __fromHost: true,
+            targetDeviceId: null,
+            payload: relayPayload
+          });
+        } catch (e) {}
+      }
+    }
+
+    function applyIncomingLiveBoardDraft(msg) {
+      if (onlineState.isHost || !gameState || gameState.winnerId || !msg) return;
+      if (msg.deviceId === deviceProfile.deviceId) return;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== msg.deviceId) return;
+      if (Number(msg.turnIdx) !== Number(gameState.currentTurnIdx)) return;
+
+      const seq = Number(msg.seq) || 0;
+      if (liveDraftBoard && liveDraftBoard.playerId === cur.id && seq > 0 && seq <= (liveDraftBoard.seq || 0)) {
+        return;
+      }
+
+      liveDraftBoard = {
+        playerId: cur.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq,
+        tableMelds: Array.isArray(msg.tableMelds) ? msg.tableMelds : [],
+        turnOwnedTableTileIds: Array.isArray(msg.turnOwnedTableTileIds) ? msg.turnOwnedTableTileIds : [],
+        rackCount: Number.isFinite(msg.rackCount) ? Math.max(0, msg.rackCount) : getPlayerRackCount(cur)
+      };
+
+      renderPlayersBar();
+      renderBanners();
+      renderTableBoard();
+    }
+
+    function getPoolCount(state) {
+      if (!state) return 0;
+      if (onlineState.isHost) return (state.pool || []).length;
+      return Number.isFinite(state.poolCount) ? state.poolCount : (state.pool || []).length;
+    }
+
+    function getPlayerRackCount(player) {
+      if (!player) return 0;
+      const liveDraft = getActiveLiveDraftForView();
+      if (liveDraft && liveDraft.playerId === player.id && Number.isFinite(liveDraft.rackCount)) {
+        return liveDraft.rackCount;
+      }
+      if (onlineState.isHost || player.id === deviceProfile.deviceId || gameState?.winnerId) {
+        return (player.rack || []).length;
+      }
+      return Number.isFinite(player.rackCount) ? player.rackCount : (player.rack || []).length;
+    }
+
+    function computeStateChecksum(state) {
+      if (!state) return '';
+      const meldSig = (state.tableMelds || []).map(m => (m.tiles || []).map(t => t.id).join(',')).join('|');
+      const rackSig = (state.players || []).map(p => {
+        const cnt = (Array.isArray(p.rack) && p.rack.length > 0)
+          ? p.rack.length
+          : (Number.isFinite(p.rackCount) ? p.rackCount : 0);
+        return `${p.id}:${cnt}`;
+      }).join(';');
+      const poolCnt = Number.isFinite(state.poolCount) ? state.poolCount : (state.pool || []).length;
+      return `${state.currentTurnIdx}#${poolCnt}#${meldSig}#${rackSig}`;
+    }
+
+    let lastChargedMatchId = '';
+
+    function hasChargedMatchFee(matchId) {
+      if (!matchId) return false;
+      if (lastChargedMatchId === matchId) return true;
+      try {
+        return sessionStorage.getItem('rummi_last_charged_match_id') === matchId;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function markMatchFeeCharged(matchId) {
+      if (!matchId) return;
+      lastChargedMatchId = matchId;
+      try {
+        sessionStorage.setItem('rummi_last_charged_match_id', matchId);
+      } catch (e) {}
+    }
+
+    function markPrevTurnModifiedMelds(oldMelds, newMelds, actorName = '') {
+      const oldSigs = new Map();
+      const oldTileIds = new Set();
+      (oldMelds || []).forEach(m => {
+        const tiles = m?.tiles || [];
+        if (tiles.length === 0) return;
+        tiles.forEach(t => { if (t?.id) oldTileIds.add(t.id); });
+        const sig = getMeldTileIdSignature(m);
+        oldSigs.set(sig, (oldSigs.get(sig) || 0) + 1);
+      });
+
+      const newlyAddedTileIds = [];
+      const seenNewTile = new Set();
+      (newMelds || []).forEach(m => {
+        const tiles = m?.tiles || [];
+        tiles.forEach(t => {
+          if (t?.id && !oldTileIds.has(t.id) && !seenNewTile.has(t.id)) {
+            seenNewTile.add(t.id);
+            newlyAddedTileIds.push(t.id);
+          }
+        });
+        const sig = getMeldTileIdSignature(m);
+        const count = oldSigs.get(sig) || 0;
+        if (count > 0) {
+          oldSigs.set(sig, count - 1);
+          m.modifiedLastTurn = false;
+        } else {
+          m.modifiedLastTurn = true;
+        }
+        m.isNewThisTurn = false;
+      });
+
+      if (gameState) {
+        gameState.lastTurnActorName = actorName || '';
+        gameState.lastTurnPlayedTileIds = newlyAddedTileIds;
+      }
+    }
+
+    function clearPrevTurnModifiedMelds() {
+      if (!gameState) return;
+      (gameState.tableMelds || []).forEach(m => {
+        m.modifiedLastTurn = false;
+        m.isNewThisTurn = false;
+      });
+      gameState.lastTurnActorName = '';
+      gameState.lastTurnPlayedTileIds = [];
+    }
+
+    function sanitizeSyncedGameState(raw) {
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
+      const poolArr = Array.isArray(raw.pool) ? raw.pool : [];
+      return {
+        mode: 'online',
+        matchId: raw.matchId || '',
+        roomCode: raw.roomCode || onlineState.roomCode,
+        stateVersion: Number(raw.stateVersion) || 1,
+        turnSeq: Number(raw.turnSeq) || 1,
+        turnDuration: Number(raw.turnDuration) || 60,
+        entryFee: ArcadeWallet.normalizeEntryFee(raw.entryFee),
+        noIcebreak: Boolean(raw.noIcebreak),
+        turnTimeLeft: Number.isFinite(raw.turnTimeLeft) ? raw.turnTimeLeft : 60,
+        currentTurnIdx: Number(raw.currentTurnIdx) || 0,
+        consecutivePassCount: Math.max(0, Number(raw.consecutivePassCount) || 0),
+        endReason: raw.endReason || '',
+        pool: poolArr,
+        poolCount: Number.isFinite(raw.poolCount) ? raw.poolCount : poolArr.length,
+        tableMelds: Array.isArray(raw.tableMelds) ? raw.tableMelds : [],
+        turnOwnedTableTileIds: Array.isArray(raw.turnOwnedTableTileIds) ? raw.turnOwnedTableTileIds : [],
+        lastTurnActorName: raw.lastTurnActorName || '',
+        lastTurnPlayedTileIds: Array.isArray(raw.lastTurnPlayedTileIds) ? raw.lastTurnPlayedTileIds : [],
+        players: raw.players.map(p => {
+          const rackArr = Array.isArray(p.rack) ? p.rack : [];
+          return {
+            id: p.id,
+            name: p.name,
+            chips: p.isBot ? BOT_FIXED_CHIPS : (Number.isFinite(Number(p.chips)) ? Number(p.chips) : 500),
+            isBot: Boolean(p.isBot),
+            aiTakeover: Boolean(p.aiTakeover),
+            persona: p.persona || 'balanced_pro',
+            connected: p.connected !== false,
+            hasIcebroken: Boolean(raw.noIcebreak || p.hasIcebroken),
+            rack: rackArr,
+            rackCount: Number.isFinite(p.rackCount) ? p.rackCount : rackArr.length,
+            lastActionText: p.lastActionText || ''
+          };
+        }),
+        lastPlaySummary: raw.lastPlaySummary || '',
+        winnerId: raw.winnerId || null,
+        settled: Boolean(raw.settled)
+      };
+    }
+
+    function syncMyRackSlotsFromGameState() {
+      const me = getMyPlayer();
+      if (!me) return;
+      const myTiles = me.rack || [];
+      const myMap = new Map(myTiles.map(t => [t.id, t]));
+      const targetSlotCount = getTargetRackSlotCount(myTiles.length);
+      const nextSlots = new Array(targetSlotCount).fill(null);
+      const placedIds = new Set();
+
+      for (let i = 0; i < rackSlots.length && i < targetSlotCount; i++) {
+        const existing = rackSlots[i];
+        if (existing && myMap.has(existing.id)) {
+          nextSlots[i] = myMap.get(existing.id);
+          placedIds.add(existing.id);
+        }
+      }
+
+      for (const tile of myTiles) {
+        if (!placedIds.has(tile.id)) {
+          const emptyIdx = nextSlots.findIndex(s => s === null);
+          if (emptyIdx !== -1) {
+            nextSlots[emptyIdx] = tile;
+            placedIds.add(tile.id);
+          }
+        }
+      }
+      rackSlots = nextSlots;
+    }
+
+    function syncMeRackFromSlots() {
+      const me = getMyPlayer();
+      if (!me) return;
+      me.rack = rackSlots.filter(t => t !== null);
+      me.rackCount = me.rack.length;
+      ensureRackSlotsCapacity(me.rack.length);
+    }
+
+    function buildRedactedGameStateForGuest(targetDevId) {
+      if (!gameState) return null;
+      const revealAllRacks = Boolean(gameState.winnerId);
+      const poolLen = (gameState.pool || []).length;
+      return {
+        ...gameState,
+        pool: [],
+        poolCount: poolLen,
+        players: (gameState.players || []).map(p => {
+          const realRack = Array.isArray(p.rack) ? p.rack : [];
+          const canSeeRack = revealAllRacks || p.id === targetDevId;
+          return {
+            ...p,
+            rack: canSeeRack ? realRack : [],
+            rackCount: realRack.length
+          };
+        })
+      };
+    }
+
+    function sendToSpecificGuest(targetDevId, payload) {
+      if (!onlineState.isHost || !targetDevId) return;
+      const conn = onlineState.guestConns.get(targetDevId);
+      if (conn && conn.open && !conn.__isLocalBridge) {
+        try { conn.send(payload); } catch (e) {}
+      }
+      if (onlineState.localChannel) {
+        try {
+          onlineState.localChannel.postMessage({
+            __fromHost: true,
+            targetDeviceId: targetDevId,
+            payload
+          });
+        } catch (e) {}
+      }
+    }
+
+    // 單一賓客補同步（不遞增全體 stateVersion、不影響其他正在擺牌的玩家，並附帶當前即時桌面草稿）
+    function sendGameSyncToSingleGuest(targetDevId) {
+      if (!onlineState.isHost || !gameState || !targetDevId) return;
+      verifyAndEnforce106CardConservation();
+      gameState.poolCount = (gameState.pool || []).length;
+      (gameState.players || []).forEach(p => {
+        p.rackCount = (p.rack || []).length;
+      });
+      const redacted = buildRedactedGameStateForGuest(targetDevId);
+      if (!redacted) return;
+      sendToSpecificGuest(targetDevId, {
+        type: 'GAME_SYNC',
+        stateVersion: Number(gameState.stateVersion) || 1,
+        gameState: redacted
+      });
+
+      // 若目前場上正好有其他玩家正在拖牌（liveDraftBoard），一併補發給剛重連的賓客
+      if (
+        liveDraftBoard &&
+        !gameState.winnerId &&
+        Number(liveDraftBoard.turnIdx) === Number(gameState.currentTurnIdx) &&
+        liveDraftBoard.playerId !== targetDevId
+      ) {
+        sendToSpecificGuest(targetDevId, {
+          type: 'LIVE_BOARD_DRAFT',
+          deviceId: liveDraftBoard.playerId,
+          turnIdx: liveDraftBoard.turnIdx,
+          seq: liveDraftBoard.seq || 1,
+          tableMelds: liveDraftBoard.tableMelds || [],
+          turnOwnedTableTileIds: liveDraftBoard.turnOwnedTableTileIds || [],
+          rackCount: liveDraftBoard.rackCount
+        });
+      }
+    }
+
+    function syncOnlineGameState() {
+      if (!onlineState.isHost || !gameState) return;
+      verifyAndEnforce106CardConservation();
+      gameState.poolCount = (gameState.pool || []).length;
+      (gameState.players || []).forEach(p => {
+        p.rackCount = (p.rack || []).length;
+      });
+      gameState.stateVersion = (Number(gameState.stateVersion) || 0) + 1;
+
+      const targetIds = new Set();
+      onlineState.guestConns.forEach((_, devId) => targetIds.add(devId));
+      (gameState.players || []).forEach(p => {
+        if (!p.isBot && p.id !== deviceProfile.deviceId) targetIds.add(p.id);
+      });
+
+      targetIds.forEach((devId) => {
+        const redacted = buildRedactedGameStateForGuest(devId);
+        if (!redacted) return;
+        sendToSpecificGuest(devId, {
+          type: 'GAME_SYNC',
+          stateVersion: gameState.stateVersion,
+          gameState: redacted
+        });
+      });
+      scheduleHostBackup();
+    }
+
+    function hostStartOnlineGame() {
+      if (!onlineState.isHost) return;
+      const roster = buildWaitingRoomRoster();
+      if (roster.length < 2) {
+        showToast('至少需要 2 位玩家（可勾選加入陪打人員）', 'warning');
+        return;
+      }
+
+      const notReady = roster.filter(r => !r.isBot && r.deviceId !== deviceProfile.deviceId && !r.ready);
+      if (notReady.length > 0) {
+        showToast(`還有玩家未準備：${notReady.map(r => r.name).join('、')}`, 'warning');
+        return;
+      }
+
+      const entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || onlineState.entryFee);
+      onlineState.entryFee = entryFee;
+      const iceSelEl = document.getElementById('online-require-icebreak');
+      const requireIcebreak = iceSelEl ? iceSelEl.value !== '0' : (onlineState.requireIcebreak !== false);
+      onlineState.requireIcebreak = requireIcebreak;
+      const noIcebreak = !requireIcebreak;
+      if (!ArcadeWallet.canAfford(entryFee)) {
+        showToast(`你的空島金幣不足底注 ${entryFee.toLocaleString()} 🪙，請調降底注或點「🎈 空島大廳」乘氣球回廣場補給`, 'warning');
+        return;
+      }
+      const underfunded = roster.find(r => !r.isBot && r.deviceId !== deviceProfile.deviceId && (Number.isFinite(Number(r.chips)) ? Number(r.chips) : 0) < entryFee);
+      if (underfunded) {
+        showToast(`⚠️ 「${underfunded.name}」金幣不足 ${entryFee.toLocaleString()} 🪙，請調降底注或等待補充`, 'warning');
+        return;
+      }
+      roster.forEach(r => {
+        if (r.isBot) {
+          r.chips = BOT_FIXED_CHIPS;
+          const spec = persistentBotPool.find(b => b.deviceId === r.deviceId);
+          if (spec) spec.chips = BOT_FIXED_CHIPS;
+        }
+      });
+
+      const turnSeconds = Number(document.getElementById('online-turn-seconds')?.value || 60);
+      const matchId = `MATCH_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const deck = createFullDeck106();
+      masterDeckCatalog.clear();
+      deck.forEach(t => masterDeckCatalog.set(t.id, { ...t }));
+
+      ArcadeWallet.lockEntryFee({ matchId, amount: entryFee });
+
+      const players = roster.map(r => {
+        const hand = deck.splice(0, 14);
+        const rawChips = Number.isFinite(Number(r.chips)) ? Number(r.chips) : 500;
+        // AI 陪打照常支付每場底注投入總彩池，但顯示金幣永遠維持 999
+        const startChips = r.isBot
+          ? BOT_FIXED_CHIPS
+          : (r.deviceId === deviceProfile.deviceId
+            ? deviceProfile.chips
+            : Math.max(0, rawChips - entryFee));
+        const roomPl = onlineState.players.find(pl => pl.deviceId === r.deviceId);
+        if (roomPl) roomPl.chips = startChips;
+        const botSpec = persistentBotPool.find(b => b.deviceId === r.deviceId);
+        if (botSpec) botSpec.chips = BOT_FIXED_CHIPS;
+
+        return {
+          id: r.deviceId,
+          name: r.name,
+          chips: startChips,
+          isBot: Boolean(r.isBot),
+          persona: r.persona || 'balanced_pro',
+          connected: r.connected !== false,
+          hasIcebroken: noIcebreak,
+          rack: hand,
+          lastActionText: noIcebreak ? '14張 · ⚡免破冰' : '14張 · 準備就緒'
+        };
+      });
+
+      gameState = {
+        mode: 'online',
+        matchId,
+        roomCode: onlineState.roomCode,
+        stateVersion: 1,
+        turnSeq: 1,
+        turnDuration: turnSeconds,
+        entryFee,
+        noIcebreak,
+        turnTimeLeft: turnSeconds,
+        currentTurnIdx: 0,
+        consecutivePassCount: 0,
+        endReason: '',
+        pool: deck,
+        tableMelds: [],
+        turnOwnedTableTileIds: [],
+        lastTurnActorName: '',
+        lastTurnPlayedTileIds: [],
+        players,
+        lastPlaySummary: noIcebreak
+          ? '⚡ 加速對局開始！本局免破冰，可直接出牌或拆併牌組'
+          : '對局開始！首輪出牌須滿 30 分破冰',
+        winnerId: null,
+        settled: false
+      };
+
+      onlineState.hasActiveMatch = true;
+      onlineState.unreadChatCount = 0;
+      awaitingRemoteTimeoutPlayerId = null;
+      isSubmittingTimeoutResolve = false;
+      updateUnreadChatBadge();
+      closeWaitingPlayerInfo();
+      closeRummiDmModal();
+      closeInviteFriendsModal();
+      rackSlots = new Array(20).fill(null);
+      selectedRackTileIds.clear();
+      selectedTableTileIds.clear();
+      syncMyRackSlotsFromGameState();
+      turnSnapshot = createTurnSnapshot();
+
+      onlineState.players.forEach(p => { if (!p.isHost) p.ready = false; });
+      saveActiveMatchRecord();
+      enableInGameBackGuard();
+      switchView('game');
+      const badge = document.getElementById('game-room-badge');
+      if (badge) badge.textContent = `房號 ${onlineState.roomCode}`;
+      ArcadeWallet.syncPresence();
+      ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
+
+      if (isMyTurn()) {
+        lastAlertedMyTurnToken = getMyTurnAlertToken(gameState);
+      }
+      playTileSound('icebreak');
+      renderAllGameUI();
+      syncOnlineGameState();
+      startHostMatchLoop();
+    }
+
+    let lastHostLoopTickAt = 0;
+
+    function startHostMatchLoop() {
+      if (gameLoopTimer) clearInterval(gameLoopTimer);
+      clearBotTimers();
+      lastHostLoopTickAt = Date.now();
+
+      gameLoopTimer = setInterval(() => {
+        if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+        // 房主暫時切至手機背景時暫停倒數，避免切回瞬間連續扣秒或強制超時回溯
+        if (document.visibilityState === 'hidden') {
+          lastHostLoopTickAt = Date.now();
+          return;
+        }
+        const now = Date.now();
+        const gapMs = now - lastHostLoopTickAt;
+        lastHostLoopTickAt = now;
+
+        const cur = gameState.players?.[gameState.currentTurnIdx];
+        if (cur && awaitingRemoteTimeoutPlayerId === cur.id) {
+          return;
+        }
+        // 若剛從背景凍結恢復（gapMs > 2500ms），給予緩衝保護不瞬間歸零超時
+        if (gapMs > 2500 && (Number(gameState.turnTimeLeft) || 0) <= 5) {
+          gameState.turnTimeLeft = Math.max(8, Number(gameState.turnTimeLeft) || 8);
+        } else {
+          gameState.turnTimeLeft = Math.max(0, (Number(gameState.turnTimeLeft) || 0) - 1);
+        }
+        updateTimerBadge();
+
+        if (gameState.turnTimeLeft <= 10 && gameState.turnTimeLeft > 0 && isMyTurn()) {
+          playTileSound('tick');
+        }
+
+        const isHostEditingBoard = isMyTurn() && (gameState.turnOwnedTableTileIds || []).length > 0;
+        broadcastToGuests({
+          type: 'TIMER_SYNC',
+          turnTimeLeft: gameState.turnTimeLeft,
+          currentTurnIdx: gameState.currentTurnIdx,
+          turnSeq: Number(gameState.turnSeq) || 1,
+          stateVersion: gameState.stateVersion,
+          checksum: isHostEditingBoard ? '' : computeStateChecksum(gameState)
+        });
+
+        if (gameState.turnTimeLeft <= 0) {
+          handleTurnTimeout();
+        }
+      }, 1000);
+
+      scheduleBotTurnIfNeeded();
+    }
+
+    function computeBotTurnPlan(bot) {
+      const persona = bot.persona || 'balanced_pro';
+      if (!bot.hasIcebroken) {
+        const candidateMelds = findAllValidMeldsInRack(bot.rack, persona, 30);
+        const totalPts = candidateMelds.reduce((s, m) => s + calculateMeldPoints(m), 0);
+        if (totalPts >= 30 && candidateMelds.length > 0) {
+          const playedIds = candidateMelds.flat().map(t => t.id);
+          const usedSet = new Set(playedIds);
+          const builtMelds = [
+            ...JSON.parse(JSON.stringify(gameState.tableMelds || [])),
+            ...candidateMelds.map(m => ({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: sortMeldTilesForDisplay(m),
+              isNewThisTurn: true
+            }))
+          ];
+          return {
+            type: 'icebreak',
+            candidateMelds,
+            totalPts,
+            playedIds,
+            playedCount: playedIds.length,
+            remainingRack: bot.rack.filter(t => !usedSet.has(t.id)),
+            tableMelds: builtMelds,
+            complexity: 'icebreak',
+            touchedOldMelds: 0,
+            usedJokerSwap: false
+          };
+        }
+        return { type: 'draw', playedCount: 0, complexity: 'draw', touchedOldMelds: 0, usedJokerSwap: false };
+      }
+
+      const reorgPlan = planBestAiBoardReorganization(bot.rack, gameState.tableMelds, persona);
+      if (reorgPlan && reorgPlan.playedCount > 0) {
+        const remSet = new Set((reorgPlan.remainingRack || []).map(t => t.id));
+        const playedIds = (bot.rack || []).filter(t => !remSet.has(t.id)).map(t => t.id);
+        return {
+          type: 'play',
+          reorgPlan,
+          playedIds,
+          playedCount: reorgPlan.playedCount,
+          remainingRack: reorgPlan.remainingRack,
+          tableMelds: reorgPlan.tableMelds,
+          complexity: reorgPlan.complexity || (reorgPlan.touchedOldMelds >= 3 ? 'complex_reorg' : (reorgPlan.touchedOldMelds >= 1 ? 'attach_or_split' : 'simple_hand')),
+          touchedOldMelds: reorgPlan.touchedOldMelds || 0,
+          usedJokerSwap: Boolean(reorgPlan.usedJokerSwap)
+        };
+      }
+      return { type: 'draw', playedCount: 0, complexity: 'draw', touchedOldMelds: 0, usedJokerSwap: false };
+    }
+
+    function calculateBotThinkingTimeMs(bot, plan) {
+      const profile = getBotHumanProfile(bot.persona || 'balanced_pro');
+      const randRange = (min, max) => min + Math.random() * (max - min);
+      const played = Math.max(0, Number(plan?.playedCount) || 0);
+      const tableSize = (gameState?.tableMelds || []).length;
+      let baseMs = 3000;
+
+      if (!plan || plan.type === 'draw') {
+        // 抽牌前需要掃過手牌與桌面確認真的沒牌（桌面牌越多看越久）
+        baseMs = randRange(2200, 4000) + Math.min(1800, tableSize * 120);
+      } else if (plan.type === 'icebreak') {
+        // 破冰確認 30 分並排列牌組
+        baseMs = randRange(3000, 5000) + Math.min(1800, played * 170);
+      } else if (plan.complexity === 'complex_reorg') {
+        // 複雜拆牌重組或抽換百搭：給人類明顯的思考與猶豫時間
+        baseMs = randRange(6600, 10800) + Math.min(2400, played * 240);
+      } else if (plan.complexity === 'attach_or_split') {
+        // 搭牌或小範圍拆組
+        baseMs = randRange(4200, 7200) + Math.min(2000, played * 210);
+      } else {
+        // 手牌直接成組打出
+        baseMs = randRange(2600, 4600) + Math.min(1600, played * 160);
+      }
+
+      const scaledMs = Math.round(baseMs * profile.thinkScale);
+      const maxSafeMs = Math.max(1600, ((Number(gameState?.turnTimeLeft) || 45) - 4) * 1000);
+      return Math.min(maxSafeMs, Math.max(1600, scaledMs));
+    }
+
+    function broadcastBotLiveDraft(bot, draftMelds, newlyPlayedIds, remainingRackCount) {
+      if (!gameState || gameState.winnerId || !onlineState.isHost || !bot) return;
+      const cur = gameState.players?.[gameState.currentTurnIdx];
+      if (!cur || cur.id !== bot.id) return;
+
+      const nextSeq = (liveDraftBoard && liveDraftBoard.playerId === bot.id ? (liveDraftBoard.seq || 0) : 0) + 1;
+      liveDraftBoard = {
+        playerId: bot.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq: nextSeq,
+        tableMelds: JSON.parse(JSON.stringify(draftMelds || [])),
+        turnOwnedTableTileIds: [...(newlyPlayedIds || [])],
+        rackCount: Math.max(0, Number(remainingRackCount) || 0)
+      };
+
+      broadcastToGuests({
+        type: 'LIVE_BOARD_DRAFT',
+        deviceId: bot.id,
+        turnIdx: gameState.currentTurnIdx,
+        seq: nextSeq,
+        tableMelds: liveDraftBoard.tableMelds,
+        turnOwnedTableTileIds: liveDraftBoard.turnOwnedTableTileIds,
+        rackCount: liveDraftBoard.rackCount
+      });
+
+      playTileSound('place');
+      renderTableBoard();
+      renderBanners();
+    }
+
+    function buildBotDraftSteps(bot, plan) {
+      const oldMelds = gameState.tableMelds || [];
+      const finalMelds = plan.tableMelds || [];
+      const playedIds = plan.playedIds || [];
+      const rackLen = (bot.rack || []).length;
+      const finalStep = { tableMelds: finalMelds, newlyPlayedIds: playedIds, remainingRackCount: (plan.remainingRack || []).length };
+      const oldTileIds = new Set();
+      oldMelds.forEach(m => (m.tiles || []).forEach(t => oldTileIds.add(t.id)));
+      // 純手牌新組合（不動到桌上舊牌），可安全逐組先放
+      const pure = finalMelds.filter(m => (m.tiles || []).length && (m.tiles || []).every(t => !oldTileIds.has(t.id)));
+      const steps = [];
+      const shown = [];
+      const ids = [];
+      const maxIntermediate = Math.min(pure.length, 3);
+      for (let i = 0; i < pure.length && steps.length < maxIntermediate; i++) {
+        shown.push(pure[i]);
+        pure[i].tiles.forEach(t => ids.push(t.id));
+        if (shown.length === pure.length && pure.length === finalMelds.length - oldMelds.length && finalMelds.length >= oldMelds.length && pure.length === finalMelds.length - oldMelds.length) {
+          // 最後一組與最終結果相同，交給 finalStep
+          if (steps.length >= 0 && shown.length === pure.length) break;
+        }
+        steps.push({
+          tableMelds: [...oldMelds, ...shown],
+          newlyPlayedIds: [...ids],
+          remainingRackCount: Math.max(0, rackLen - ids.length)
+        });
+      }
+      steps.push(finalStep);
+      return steps;
+    }
+
+    function scheduleBotTurnIfNeeded() {
+      clearBotTimers();
+      if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+      const cur = gameState.players[gameState.currentTurnIdx];
+      if (!cur || !isAiControlled(cur)) return;
+
+      const scheduledTurnSeq = Number(gameState.turnSeq) || 1;
+      const plan = computeBotTurnPlan(cur);
+      const thinkMs = calculateBotThinkingTimeMs(cur, plan);
+
+      // 逐組放牌：依序把新組合放上桌面（草稿預覽），最後一步等於最終結果，再送出
+      if (plan && (plan.type === 'icebreak' || plan.type === 'play') && thinkMs >= 2600) {
+        const steps = buildBotDraftSteps(cur, plan);
+        const stepGapMs = 900 + Math.floor(Math.random() * 500);
+        const holdMs = 900 + Math.floor(Math.random() * 400);
+        const lastAt = Math.max(900, thinkMs - holdMs);
+        steps.forEach((st, i) => {
+          const at = Math.max(700, lastAt - (steps.length - 1 - i) * stepGapMs);
+          const timer = setTimeout(() => {
+            if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+            if ((Number(gameState.turnSeq) || 1) !== scheduledTurnSeq) return;
+            const nowCur = gameState.players[gameState.currentTurnIdx];
+            if (!nowCur || nowCur.id !== cur.id || !isAiControlled(nowCur)) return;
+            broadcastBotLiveDraft(nowCur, st.tableMelds, st.newlyPlayedIds, st.remainingRackCount);
+          }, at);
+          botDraftPreviewTimers.push(timer);
+        });
+      }
+
+      botActionTimer = setTimeout(() => {
+        botActionTimer = null;
+        if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+        if ((Number(gameState.turnSeq) || 1) !== scheduledTurnSeq) return;
+        const nowCur = gameState.players[gameState.currentTurnIdx];
+        if (!nowCur || nowCur.id !== cur.id || !isAiControlled(nowCur)) return;
+        executeBotTurn(nowCur, plan);
+      }, thinkMs);
+    }
+
+    function checkAndTriggerStalemateFinish() {
+      if (!gameState || gameState.winnerId || !onlineState.isHost) return false;
+      if ((gameState.pool || []).length > 0) return false;
+      if ((Number(gameState.consecutivePassCount) || 0) < (gameState.players || []).length) return false;
+
+      const ranked = [...gameState.players].map(p => ({
+        id: p.id,
+        penalty: (p.rack || []).reduce((sum, t) => sum + (t.isJoker ? 30 : t.number), 0),
+        tileCount: (p.rack || []).length
+      })).sort((a, b) => (a.penalty - b.penalty) || (a.tileCount - b.tileCount));
+
+      gameState.winnerId = ranked[0]?.id || gameState.players[0]?.id || null;
+      gameState.endReason = 'stalemate';
+      gameState.lastPlaySummary = '牌庫已空且全體連續跳過，依剩餘手牌點數結算勝負！';
+      verifyAndEnforce106CardConservation();
+      renderAllGameUI();
+      syncOnlineGameState();
+      handleGameFinishedSettlement();
+      return true;
+    }
+
+    function executeBotTurn(bot, precomputedPlan = null) {
+      if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+      const cur = gameState.players[gameState.currentTurnIdx];
+      if (!cur || cur.id !== bot.id || !isAiControlled(cur)) return;
+      clearBotTimers();
+
+      const prevCount = bot.rack.length;
+      const oldTableSnapshot = JSON.parse(JSON.stringify(gameState.tableMelds || []));
+      const plan = precomputedPlan || computeBotTurnPlan(bot);
+      let playedAny = false;
+
+      if (plan && plan.type === 'icebreak' && plan.playedCount > 0) {
+        bot.hasIcebroken = true;
+        bot.rack = plan.remainingRack;
+        gameState.tableMelds = plan.tableMelds;
+        playedAny = true;
+        gameState.lastPlaySummary = `🔥 ${bot.name} 以 ${plan.totalPts} 分（${plan.candidateMelds.length} 組）破冰出牌！`;
+        bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 🔥破冰`;
+      } else if (plan && plan.type === 'play' && plan.playedCount > 0) {
+        gameState.tableMelds = plan.tableMelds;
+        bot.rack = plan.remainingRack;
+        playedAny = true;
+        const jokerTag = plan.usedJokerSwap ? '（含百搭抽換）' : '';
+        const actionVerb = plan.complexity === 'simple_hand'
+          ? '打出'
+          : (plan.complexity === 'attach_or_split' ? '搭牌打出' : '重組牌面打出');
+        gameState.lastPlaySummary = `${bot.name} ${actionVerb} ${plan.playedCount} 張牌${jokerTag}`;
+        bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 出${plan.playedCount}張`;
+      }
+
+      if (playedAny) {
+        markPrevTurnModifiedMelds(oldTableSnapshot, gameState.tableMelds, bot.name);
+        gameState.consecutivePassCount = 0;
+      } else {
+        clearPrevTurnModifiedMelds();
+        if (gameState.pool.length > 0) {
+          const drawn = gameState.pool.pop();
+          bot.rack.push(drawn);
+          gameState.consecutivePassCount = 0;
+          gameState.lastPlaySummary = `${bot.name} 抽了 1 張牌`;
+          bot.lastActionText = `${prevCount}→${bot.rack.length}張 · 抽牌`;
+        } else {
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          gameState.lastPlaySummary = `${bot.name} 跳過回合（牌庫已空）`;
+          bot.lastActionText = `${bot.rack.length}張 · 跳過`;
+        }
+      }
+
+      if (bot.rack.length === 0) {
+        gameState.winnerId = bot.id;
+        gameState.endReason = 'empty_rack';
+        verifyAndEnforce106CardConservation();
+        renderAllGameUI();
+        syncOnlineGameState();
+        handleGameFinishedSettlement();
+        return;
+      }
+
+      if (checkAndTriggerStalemateFinish()) return;
+
+      advanceToNextTurn();
+    }
+
+    function advanceToNextTurn() {
+      if (!gameState) return;
+      clearBotTimers();
+      clearLiveDraftBoard();
+      hideTransientTurnOverlays();
+      if (remoteTimeoutGraceTimer) {
+        clearTimeout(remoteTimeoutGraceTimer);
+        remoteTimeoutGraceTimer = null;
+      }
+      awaitingRemoteTimeoutPlayerId = null;
+      isSubmittingTimeoutResolve = false;
+
+      (gameState.tableMelds || []).forEach(m => { m.isNewThisTurn = false; });
+      gameState.turnOwnedTableTileIds = [];
+      gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
+      gameState.turnSeq = (Number(gameState.turnSeq) || 1) + 1;
+      gameState.turnTimeLeft = gameState.turnDuration;
+
+      verifyAndEnforce106CardConservation();
+      if (isMyTurn()) {
+        turnSnapshot = createTurnSnapshot();
+        const alertTok = getMyTurnAlertToken(gameState);
+        if (alertTok !== lastAlertedMyTurnToken) {
+          lastAlertedMyTurnToken = alertTok;
+          playTileSound('place');
+          showToast('輪到你的回合了！', 'info');
+        }
+      }
+      renderAllGameUI();
+      if (onlineState.isHost) {
+        syncOnlineGameState();
+        scheduleBotTurnIfNeeded();
+      }
+    }
+
+    function handleTurnTimeout() {
+      if (!gameState || gameState.winnerId) return;
+      const cur = gameState.players[gameState.currentTurnIdx];
+      if (!cur) return;
+
+      if (cur.id === deviceProfile.deviceId) {
+        if (isSubmittingTimeoutResolve) return;
+        isSubmittingTimeoutResolve = true;
+
+        const ownedCount = (gameState.turnOwnedTableTileIds || []).length;
+        const boardValid = isTableCompletelyValid();
+        const canAutoCommit = ownedCount > 0 && boardValid && (
+          cur.hasIcebroken || getCurrentTurnIcebreakSummary().valid
+        );
+
+        if (canAutoCommit) {
+          showToast('⏰ 時間到！牌組合法，已自動為你結算並送出出牌', 'success');
+          commitCurrentTurnPlay(true);
+          return;
+        }
+
+        if (turnSnapshot) {
+          gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
+          cur.rack = JSON.parse(JSON.stringify(turnSnapshot.myRack));
+          rackSlots = JSON.parse(JSON.stringify(turnSnapshot.rackSlots));
+          cur.hasIcebroken = turnSnapshot.hasIcebroken;
+          gameState.turnOwnedTableTileIds = [];
+          selectedRackTileIds.clear();
+          selectedTableTileIds.clear();
+        }
+        showToast(
+          ownedCount > 0
+            ? (gameState.noIcebreak
+              ? '⏰ 時間到！桌面牌組未合法，已還原並抽 1 張牌'
+              : '⏰ 時間到！牌組未合法（或未達30分破冰），已還原並抽 1 張牌')
+            : '⏰ 回合時間到，已自動抽 1 張牌',
+          'warning'
+        );
+        drawOneTileAndEndTurn(true);
+      } else if (onlineState.isHost) {
+        if (isAiControlled(cur)) {
+          executeBotTurn(cur);
+          return;
+        }
+        if (awaitingRemoteTimeoutPlayerId === cur.id) return;
+        awaitingRemoteTimeoutPlayerId = cur.id;
+        cur.lastActionText = '⏰ 結算中...';
+        renderPlayersBar();
+
+        broadcastToGuests({
+          type: 'FORCE_TIMEOUT_RESOLVE',
+          targetDeviceId: cur.id
+        });
+
+        if (remoteTimeoutGraceTimer) clearTimeout(remoteTimeoutGraceTimer);
+        remoteTimeoutGraceTimer = setTimeout(() => {
+          remoteTimeoutGraceTimer = null;
+          if (!gameState || gameState.winnerId || !onlineState.isHost) return;
+          const activeCur = gameState.players[gameState.currentTurnIdx];
+          if (!activeCur || activeCur.id !== cur.id) return;
+
+          awaitingRemoteTimeoutPlayerId = null;
+          clearLiveDraftBoard();
+          clearPrevTurnModifiedMelds();
+          if (gameState.pool.length > 0) {
+            activeCur.rack.push(gameState.pool.pop());
+            gameState.consecutivePassCount = 0;
+            activeCur.lastActionText = `${activeCur.rack.length}張 · 超時抽牌`;
+            gameState.lastPlaySummary = `${activeCur.name} 回合超時抽牌`;
+          } else {
+            gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+            activeCur.lastActionText = `${activeCur.rack.length}張 · 超時跳過`;
+            gameState.lastPlaySummary = `${activeCur.name} 回合超時跳過（牌庫已空）`;
+            if (checkAndTriggerStalemateFinish()) return;
+          }
+          advanceToNextTurn();
+        }, 1800);
+      }
+    }
+
+    function handleEndTurnOrDraw() {
+      if (!isMyTurn() || !gameState) return;
+      const ownedCount = (gameState.turnOwnedTableTileIds || []).length;
+      if (ownedCount > 0) {
+        commitCurrentTurnPlay(false);
+      } else {
+        drawOneTileAndEndTurn(false);
+      }
+    }
+
+    function commitCurrentTurnPlay(isAutoTimeout = false) {
+      if (!isMyTurn() || !gameState) return;
+      const me = getMyPlayer();
+      if (!me) return;
+
+      const ownedCount = (gameState.turnOwnedTableTileIds || []).length;
+      if (ownedCount === 0) {
+        drawOneTileAndEndTurn(isAutoTimeout);
+        return;
+      }
+
+      if (!isTableCompletelyValid()) {
+        isSubmittingTimeoutResolve = false;
+        showToast('牌桌上仍有未完成或不合法的牌組（紅框提示），請調整後再確認！', 'error');
+        return;
+      }
+
+      if (!me.hasIcebroken) {
+        const iceInfo = getCurrentTurnIcebreakSummary();
+        if (iceInfo.touchedOld) {
+          isSubmittingTimeoutResolve = false;
+          showToast('破冰前只能用自己手牌組成新牌組（滿 30 分），不可更動或合併原本桌面牌組！', 'warning');
+          return;
+        }
+        if (iceInfo.points < 30) {
+          isSubmittingTimeoutResolve = false;
+          showToast(`破冰需要至少 30 分（目前桌面新牌組僅 ${iceInfo.points} 分）`, 'warning');
+          return;
+        }
+        me.hasIcebroken = true;
+        playTileSound('icebreak');
+        if (!isAutoTimeout) {
+          showToast(`🔥 恭喜以 ${iceInfo.points} 分成功破冰！`, 'success');
+        }
+      } else {
+        playTileSound('place');
+      }
+
+      clearLiveDraftBoard();
+      hideTransientTurnOverlays();
+      syncMeRackFromSlots();
+      (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
+      const prevCount = turnSnapshot ? turnSnapshot.myRack.length : (me.rack.length + ownedCount);
+      me.lastActionText = `${prevCount}→${me.rack.length}張 · 出${ownedCount}張`;
+      gameState.lastPlaySummary = `${me.name}${isAutoTimeout ? '（倒數自動結算）' : ''} 打出 ${ownedCount} 張牌`;
+      gameState.consecutivePassCount = 0;
+      markPrevTurnModifiedMelds(turnSnapshot ? turnSnapshot.tableMelds : [], gameState.tableMelds, me.name);
+      selectedRackTileIds.clear();
+      selectedTableTileIds.clear();
+
+      if (me.rack.length === 0) {
+        gameState.winnerId = me.id;
+        gameState.endReason = 'empty_rack';
+        verifyAndEnforce106CardConservation();
+        if (onlineState.isHost) {
+          renderAllGameUI();
+          syncOnlineGameState();
+          handleGameFinishedSettlement();
+        } else {
+          const winPayload = {
+            type: 'PLAYER_ACTION',
+            deviceId: deviceProfile.deviceId,
+            action: 'SUBMIT_TURN',
+            tableMelds: gameState.tableMelds,
+            myRack: me.rack,
+            hasIcebroken: me.hasIcebroken,
+            lastActionText: me.lastActionText,
+            lastPlaySummary: gameState.lastPlaySummary,
+            isWinner: true
+          };
+          const delivered = sendToHostTransport(winPayload);
+          onlineState.pendingPlayerAction = {
+            matchId: gameState.matchId,
+            turnIdx: gameState.currentTurnIdx,
+            turnSeq: Number(gameState.turnSeq) || 1,
+            payload: winPayload,
+            sentAt: Date.now(),
+            delivered
+          };
+          if (!delivered && onlineState.roomCode && !onlineState.isConnecting) {
+            showToast('🔄 網路瞬斷重連中，連上後自動結算勝局...', 'warning');
+            joinOnlineRoom(onlineState.roomCode, true);
+          }
+        }
+        return;
+      }
+
+      if (onlineState.isHost) {
+        advanceToNextTurn();
+      } else {
+        const submitPayload = {
+          type: 'PLAYER_ACTION',
+          deviceId: deviceProfile.deviceId,
+          action: 'SUBMIT_TURN',
+          tableMelds: gameState.tableMelds,
+          myRack: me.rack,
+          hasIcebroken: me.hasIcebroken,
+          lastActionText: me.lastActionText,
+          lastPlaySummary: gameState.lastPlaySummary,
+          isWinner: false
+        };
+        const delivered = sendToHostTransport(submitPayload);
+        onlineState.pendingPlayerAction = {
+          matchId: gameState.matchId,
+          turnIdx: gameState.currentTurnIdx,
+          turnSeq: Number(gameState.turnSeq) || 1,
+          payload: submitPayload,
+          sentAt: Date.now(),
+          delivered
+        };
+        if (!delivered) {
+          isSubmittingTimeoutResolve = false;
+          showToast('🔄 網路瞬斷重連中，連上後將自動送出出牌（牌面已保留）', 'warning');
+          if (onlineState.roomCode && !onlineState.isConnecting) {
+            joinOnlineRoom(onlineState.roomCode, true);
+          }
+          renderAllGameUI();
+          return;
+        }
+        gameState.turnOwnedTableTileIds = [];
+        gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
+        renderAllGameUI();
+      }
+    }
+
+    function drawOneTileAndEndTurn(isTimeout = false) {
+      if (!isMyTurn() || !gameState) return;
+      const me = getMyPlayer();
+      if (!me) return;
+
+      // 若玩家未出任何手牌但曾調整桌面牌組，抽牌結束前還原桌面原狀
+      if (turnSnapshot && (gameState.turnOwnedTableTileIds || []).length === 0) {
+        gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
+      }
+      clearLiveDraftBoard();
+      hideTransientTurnOverlays();
+      clearPrevTurnModifiedMelds();
+
+      syncMeRackFromSlots();
+      (me.rack || []).forEach(t => { delete t.isNewlyDrawn; });
+      const prevCount = me.rack.length;
+      selectedRackTileIds.clear();
+      selectedTableTileIds.clear();
+
+      if (onlineState.isHost) {
+        let passedWithEmptyPool = false;
+        if (gameState.pool.length > 0) {
+          const drawn = gameState.pool.pop();
+          drawn.isNewlyDrawn = true;
+          me.rack.push(drawn);
+          syncMyRackSlotsFromGameState();
+          gameState.consecutivePassCount = 0;
+          me.lastActionText = `${prevCount}→${me.rack.length}張 · 抽牌`;
+          gameState.lastPlaySummary = `${me.name} ${isTimeout ? '超時' : ''}抽了 1 張牌`;
+          playTileSound('tap');
+        } else {
+          passedWithEmptyPool = true;
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          me.lastActionText = `${me.rack.length}張 · 跳過`;
+          gameState.lastPlaySummary = `${me.name} 跳過回合（牌庫已空）`;
+        }
+        if (passedWithEmptyPool && checkAndTriggerStalemateFinish()) return;
+        advanceToNextTurn();
+      } else {
+        // 賓客端改由房主權威發牌，不自行從牌庫抽牌
+        const drawPayload = {
+          type: 'PLAYER_ACTION',
+          deviceId: deviceProfile.deviceId,
+          action: 'DRAW_TURN',
+          isTimeout: Boolean(isTimeout)
+        };
+        const delivered = sendToHostTransport(drawPayload);
+        onlineState.pendingPlayerAction = {
+          matchId: gameState.matchId,
+          turnIdx: gameState.currentTurnIdx,
+          turnSeq: Number(gameState.turnSeq) || 1,
+          payload: drawPayload,
+          sentAt: Date.now(),
+          delivered
+        };
+        playTileSound('tap');
+        if (!delivered) {
+          isSubmittingTimeoutResolve = false;
+          showToast('🔄 網路瞬斷重連中，連上後將自動完成抽牌...', 'warning');
+          if (onlineState.roomCode && !onlineState.isConnecting) {
+            joinOnlineRoom(onlineState.roomCode, true);
+          }
+          renderAllGameUI();
+          return;
+        }
+        gameState.turnOwnedTableTileIds = [];
+        gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.players.length;
+        renderAllGameUI();
+      }
+    }
+
+    function validateGuestTurnSubmission(cur, rawTableMelds, rawMyRack) {
+      if (!Array.isArray(rawTableMelds) || !Array.isArray(rawMyRack)) {
+        return { ok: false, reason: '出牌封包格式無效' };
+      }
+
+      const oldTableIds = new Set();
+      (gameState.tableMelds || []).forEach(m => (m.tiles || []).forEach(t => { if (t?.id) oldTableIds.add(t.id); }));
+      const oldRackIds = new Set((cur.rack || []).map(t => t.id));
+      const allowedIds = new Set([...oldTableIds, ...oldRackIds]);
+
+      const canonicalizeTile = (t) => {
+        if (!t || !t.id) return null;
+        const master = masterDeckCatalog.get(t.id);
+        return master ? { ...master } : null;
+      };
+
+      const seenAfterIds = new Set();
+      const canonicalMelds = [];
+      for (const m of rawTableMelds) {
+        if (!m || !Array.isArray(m.tiles) || m.tiles.length === 0) {
+          return { ok: false, reason: '桌面包含空白或無效牌組' };
+        }
+        const cleanTiles = [];
+        for (const t of m.tiles) {
+          const canon = canonicalizeTile(t);
+          if (!canon || !allowedIds.has(canon.id) || seenAfterIds.has(canon.id)) {
+            return { ok: false, reason: '偵測到無效或重複的牌張 ID' };
+          }
+          seenAfterIds.add(canon.id);
+          cleanTiles.push(canon);
+        }
+        if (!isValidMeld(cleanTiles)) {
+          return { ok: false, reason: '牌桌上仍有不合法的牌組' };
+        }
+        canonicalMelds.push({
+          id: m.id || `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          tiles: cleanTiles,
+          isNewThisTurn: Boolean(m.isNewThisTurn)
+        });
+      }
+
+      const canonicalRack = [];
+      for (const t of rawMyRack) {
+        const canon = canonicalizeTile(t);
+        if (!canon || !oldRackIds.has(canon.id) || seenAfterIds.has(canon.id)) {
+          return { ok: false, reason: '手牌包含非本人持有或重複的牌張' };
+        }
+        seenAfterIds.add(canon.id);
+        canonicalRack.push(canon);
+      }
+
+      if (seenAfterIds.size !== allowedIds.size) {
+        return { ok: false, reason: '牌張守恆檢核未通過（牌數不一致）' };
+      }
+
+      const playedIds = new Set();
+      oldRackIds.forEach(id => {
+        if (!canonicalRack.some(t => t.id === id)) playedIds.add(id);
+      });
+      if (playedIds.size === 0) {
+        return { ok: false, reason: '本回合尚未打出任何手牌' };
+      }
+
+      let nextHasIcebroken = Boolean(cur.hasIcebroken);
+      if (!cur.hasIcebroken) {
+        let icePoints = 0;
+        const curPreExistingSigs = [];
+        for (const m of canonicalMelds) {
+          const hasOwned = m.tiles.some(t => playedIds.has(t.id));
+          const hasPreExisting = m.tiles.some(t => !playedIds.has(t.id));
+          if (hasOwned && hasPreExisting) {
+            return { ok: false, reason: '破冰前不可合併桌面原有牌組' };
+          }
+          if (hasOwned && !hasPreExisting) {
+            icePoints += calculateMeldPoints(m.tiles);
+          } else if (!hasOwned && hasPreExisting) {
+            curPreExistingSigs.push(getMeldTileIdSignature(m));
+          }
+        }
+        const origSigs = (gameState.tableMelds || [])
+          .filter(m => (m.tiles || []).length > 0)
+          .map(getMeldTileIdSignature)
+          .sort();
+        curPreExistingSigs.sort();
+        if (origSigs.length !== curPreExistingSigs.length || origSigs.some((sig, idx) => sig !== curPreExistingSigs[idx])) {
+          return { ok: false, reason: '破冰前不可更動桌面原有牌組' };
+        }
+        if (icePoints < 30) {
+          return { ok: false, reason: `破冰需達 30 分（房主核算為 ${icePoints} 分）` };
+        }
+        nextHasIcebroken = true;
+      }
+
+      return {
+        ok: true,
+        tableMelds: canonicalMelds,
+        rack: canonicalRack,
+        hasIcebroken: nextHasIcebroken,
+        playedCount: playedIds.size
+      };
+    }
+
+    function handleHostReceivePlayerAction(msg) {
+      if (!onlineState.isHost || !gameState || gameState.winnerId) return;
+      const cur = gameState.players[gameState.currentTurnIdx];
+      if (!cur || cur.id !== msg.deviceId) return;
+
+      clearLiveDraftBoard();
+      if (remoteTimeoutGraceTimer) {
+        clearTimeout(remoteTimeoutGraceTimer);
+        remoteTimeoutGraceTimer = null;
+      }
+      awaitingRemoteTimeoutPlayerId = null;
+
+      if (msg.action === 'SUBMIT_TURN') {
+        const validation = validateGuestTurnSubmission(cur, msg.tableMelds, msg.myRack);
+        if (!validation.ok) {
+          sendToSpecificGuest(cur.id, {
+            type: 'ACTION_REJECTED',
+            reason: `⚠️ ${validation.reason}，已還原至最新牌局`
+          });
+          syncOnlineGameState();
+          return;
+        }
+
+        const oldTableSnapshot = JSON.parse(JSON.stringify(gameState.tableMelds || []));
+        const prevCount = (cur.rack || []).length;
+        gameState.tableMelds = validation.tableMelds;
+        markPrevTurnModifiedMelds(oldTableSnapshot, gameState.tableMelds, cur.name);
+        cur.rack = validation.rack;
+        cur.rackCount = cur.rack.length;
+        cur.hasIcebroken = validation.hasIcebroken;
+        cur.lastActionText = `${prevCount}→${cur.rack.length}張 · 出${validation.playedCount}張`;
+        gameState.lastPlaySummary = `${cur.name} 打出 ${validation.playedCount} 張牌`;
+        gameState.consecutivePassCount = 0;
+
+        if (cur.rack.length === 0) {
+          gameState.winnerId = cur.id;
+          gameState.endReason = 'empty_rack';
+          verifyAndEnforce106CardConservation();
+          renderAllGameUI();
+          syncOnlineGameState();
+          handleGameFinishedSettlement();
+          return;
+        }
+        advanceToNextTurn();
+      } else if (msg.action === 'DRAW_TURN') {
+        clearPrevTurnModifiedMelds();
+        (cur.rack || []).forEach(t => { delete t.isNewlyDrawn; });
+        const prevCount = (cur.rack || []).length;
+        if ((gameState.pool || []).length > 0) {
+          const drawn = gameState.pool.pop();
+          drawn.isNewlyDrawn = true;
+          cur.rack.push(drawn);
+          cur.rackCount = cur.rack.length;
+          gameState.consecutivePassCount = 0;
+          cur.lastActionText = `${prevCount}→${cur.rack.length}張 · 抽牌`;
+          gameState.lastPlaySummary = `${cur.name} ${msg.isTimeout ? '超時' : ''}抽了 1 張牌`;
+          advanceToNextTurn();
+        } else {
+          gameState.consecutivePassCount = (Number(gameState.consecutivePassCount) || 0) + 1;
+          cur.lastActionText = `${cur.rack.length}張 · 跳過`;
+          gameState.lastPlaySummary = `${cur.name} 跳過回合（牌庫已空）`;
+          if (checkAndTriggerStalemateFinish()) return;
+          advanceToNextTurn();
+        }
+      }
+    }
+
+    function handleGameFinishedSettlement() {
+      if (!gameState || !gameState.winnerId) return;
+      clearLiveDraftBoard();
+      if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
+      clearBotTimers();
+      if (remoteTimeoutGraceTimer) { clearTimeout(remoteTimeoutGraceTimer); remoteTimeoutGraceTimer = null; }
+      awaitingRemoteTimeoutPlayerId = null;
+      isSubmittingTimeoutResolve = false;
+      onlineState.hasActiveMatch = false;
+      clearActiveMatchRecord();
+      if (onlineState.isHost) {
+        onlineState.players.forEach(p => { if (!p.isHost) p.ready = false; });
+        (gameState.players || []).forEach(p => { p.aiTakeover = false; });
+      }
+      disableInGameBackGuard();
+
+      const isStalemate = gameState.endReason === 'stalemate';
+      const scored = gameState.players.map(p => {
+        const penalty = (!isStalemate && p.id === gameState.winnerId)
+          ? 0
+          : (p.rack || []).reduce((sum, t) => sum + (t.isJoker ? 30 : t.number), 0);
+        return { ...p, penalty };
+      }).sort((a, b) => (a.penalty - b.penalty) || ((a.rack || []).length - (b.rack || []).length));
+
+      const fee = ArcadeWallet.normalizeEntryFee(gameState.entryFee);
+      const pCount = scored.length;
+      const rewards = pCount === 2
+        ? [fee * 2, 0]
+        : pCount === 3
+          ? [Math.round(fee * 1.8), fee, Math.round(fee * 0.2)]
+          : [fee * 2, fee, Math.round(fee * 0.6), Math.round(fee * 0.4)];
+
+      if (!gameState.settled) {
+        gameState.settled = true;
+        const myRankIdx = scored.findIndex(p => p.id === deviceProfile.deviceId);
+        if (myRankIdx !== -1) {
+          const prize = rewards[myRankIdx] ?? rewards[rewards.length - 1];
+          ArcadeWallet.settleMatch({ matchId: gameState.matchId, entryFee: fee, grossReward: prize, rank: myRankIdx + 1 });
+        }
+
+        if (onlineState.isHost) {
+          scored.forEach((sp, idx) => {
+            const prize = rewards[idx] ?? rewards[rewards.length - 1];
+            const updatedChips = sp.isBot
+              ? BOT_FIXED_CHIPS
+              : (sp.id === deviceProfile.deviceId
+                ? deviceProfile.chips
+                : (Number(sp.chips) || 0) + prize);
+            const gp = gameState.players.find(pl => pl.id === sp.id);
+            if (gp) gp.chips = updatedChips;
+            const roomPl = onlineState.players.find(pl => pl.deviceId === sp.id);
+            if (roomPl) roomPl.chips = updatedChips;
+            const botSpec = persistentBotPool.find(b => b.deviceId === sp.id);
+            if (botSpec) botSpec.chips = BOT_FIXED_CHIPS;
+          });
+          broadcastRoomState();
+        } else {
+          sendToHostTransport({
+            type: 'HELLO',
+            deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
+            name: deviceProfile.nickname,
+            chips: deviceProfile.chips,
+            equippedFrame: deviceProfile.equippedFrame || 'frame_default'
+          });
+        }
+      }
+
+      playTileSound('win');
+      const winner = scored[0];
+      const titleEl = document.getElementById('gameover-title');
+      if (titleEl) {
+        if (isStalemate) {
+          titleEl.textContent = winner?.id === deviceProfile.deviceId
+            ? '🎉 牌庫耗盡流局，你以最低點數獲勝！'
+            : `🏁 牌庫耗盡流局，${winner?.name || '玩家'} 以最低點數獲勝！`;
+        } else {
+          titleEl.textContent = winner?.id === deviceProfile.deviceId
+            ? '🎉 恭喜你獲得本局冠軍！'
+            : `🏆 ${winner?.name || '玩家'} 率先清空手牌獲勝！`;
+        }
+      }
+
+      const rankContainer = document.getElementById('gameover-rankings');
+      if (rankContainer) {
+        rankContainer.innerHTML = scored.map((p, idx) => {
+          const prize = rewards[idx] ?? rewards[rewards.length - 1];
+          const net = prize - fee;
+          const netCls = net > 0 ? 'text-emerald-300' : net < 0 ? 'text-rose-300' : 'text-cyan-300';
+          const netTxt = net > 0 ? `+${net.toLocaleString()}` : net < 0 ? `-${Math.abs(net).toLocaleString()}` : '±0';
+          return `
+            <div class="flex items-center justify-between bg-slate-800/90 border ${p.id === deviceProfile.deviceId ? 'border-cyan-400/60' : 'border-slate-700'} rounded-2xl px-3.5 py-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-cyan-300 font-black text-xs flex items-center justify-center">#${idx + 1}</span>
+                <div>
+                  <div class="text-xs font-black text-white">${escapeHtml(p.name)}</div>
+                  <div class="text-[10px] text-slate-400">剩餘 ${(p.rack || []).length} 張（扣 ${p.penalty} 分）</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-black ${netCls} tabular-nums">${netTxt} 🪙</div>
+                <div class="text-[10px] text-slate-400 tabular-nums">彩池獎金 +${prize.toLocaleString()}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const subEl = document.getElementById('gameover-subtitle');
+      if (subEl) subEl.textContent = `本局底注 ${fee.toLocaleString()} 🪙`;
+      document.getElementById('btn-gameover-goto-hub')?.classList.toggle('hidden', deviceProfile.chips >= MIN_ENTRY_FEE);
+      document.getElementById('gameover-modal')?.classList.remove('hidden');
+    }
+
+    function returnToLobbyAfterGame() {
+      clearActiveMatchRecord();
+      document.getElementById('gameover-modal')?.classList.add('hidden');
+      gameState = null;
+      onlineState.hasActiveMatch = false;
+      disableInGameBackGuard();
+      selectedRackTileIds.clear();
+      selectedTableTileIds.clear();
+      onlineState.unreadChatCount = 0;
+      updateUnreadChatBadge();
+      switchView('lobby');
+      if (onlineState.roomCode) {
+        document.getElementById('online-entry-card')?.classList.add('hidden');
+        document.getElementById('online-waiting-card')?.classList.remove('hidden');
+        if (onlineState.isHost) {
+          const me = onlineState.players.find(p => p.deviceId === deviceProfile.deviceId);
+          if (me) {
+            me.name = deviceProfile.nickname;
+            me.chips = deviceProfile.chips;
+          }
+          renderWaitingRoom();
+          broadcastRoomState();
+        } else {
+          renderWaitingRoom();
+          sendToHostTransport({
+            type: 'HELLO',
+            deviceId: deviceProfile.deviceId,
+            accountId: getMyTowerAccountId(),
+            name: deviceProfile.nickname,
+            chips: deviceProfile.chips,
+            equippedFrame: deviceProfile.equippedFrame || 'frame_default'
+          });
+        }
+      }
+      ArcadeWallet.syncPresence();
+      ArcadeWallet.renderInviteBanner();
+      ArcadeWallet.renderDmBannerAndBadge();
+    }
+
+    function confirmExitGame() {
+      if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
+      clearBotTimers();
+      if (remoteTimeoutGraceTimer) { clearTimeout(remoteTimeoutGraceTimer); remoteTimeoutGraceTimer = null; }
+      awaitingRemoteTimeoutPlayerId = null;
+      isSubmittingTimeoutResolve = false;
+      gameState = null;
+      disableInGameBackGuard();
+      leaveOnlineRoom();
+    }
+
+    // =========================================================
+    // 5. FREE BOARD MANIPULATION, MERGE & SMART-SPLIT ENGINE
+    // =========================================================
+    function placeRackTilesOntoTable(tileIds, targetMeldId = null) {
+      if (!isMyTurn() || !gameState) {
+        showToast('目前不是你的回合', 'warning');
+        return;
+      }
+      const idSet = new Set(tileIds);
+      const tilesToMove = [];
+      for (let i = 0; i < rackSlots.length; i++) {
+        if (rackSlots[i] && idSet.has(rackSlots[i].id)) {
+          tilesToMove.push(rackSlots[i]);
+          rackSlots[i] = null;
+        }
+      }
+      if (tilesToMove.length === 0) return;
+
+      syncMeRackFromSlots();
+      const ownedSet = new Set(gameState.turnOwnedTableTileIds || []);
+      tilesToMove.forEach(t => ownedSet.add(t.id));
+      gameState.turnOwnedTableTileIds = Array.from(ownedSet);
+
+      if (targetMeldId) {
+        mergeOrSplitTilesIntoTargetMeld(targetMeldId, tilesToMove);
+      } else {
+        const partitioned = partitionTilesIntoValidMelds(tilesToMove);
+        if (partitioned && partitioned.length > 0) {
+          partitioned.forEach(meldTiles => {
+            gameState.tableMelds.push({
+              id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: meldTiles,
+              isNewThisTurn: true
+            });
+          });
+        } else {
+          gameState.tableMelds.push({
+            id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            tiles: tilesToMove,
+            isNewThisTurn: true
+          });
+        }
+      }
+
+      selectedRackTileIds.clear();
+      verifyAndEnforce106CardConservation();
+      playTileSound('place');
+      renderAllGameUI();
+      scheduleBroadcastLiveBoardDraft();
+    }
+
+    function mergeOrSplitTilesIntoTargetMeld(targetMeldId, incomingTiles) {
+      if (!gameState || !Array.isArray(incomingTiles) || incomingTiles.length === 0) return;
+      const targetIdx = gameState.tableMelds.findIndex(m => m.id === targetMeldId);
+      if (targetIdx === -1) {
+        gameState.tableMelds.push({
+          id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          tiles: incomingTiles,
+          isNewThisTurn: true
+        });
+        verifyAndEnforce106CardConservation();
+        return;
+      }
+
+      const existingMeld = gameState.tableMelds[targetIdx];
+      const combined = [...(existingMeld.tiles || [])];
+      const seen = new Set(combined.map(t => t.id));
+      incomingTiles.forEach(t => {
+        if (!seen.has(t.id)) {
+          seen.add(t.id);
+          combined.push(t);
+        }
+      });
+
+      const partitioned = partitionTilesIntoValidMelds(combined);
+      if (partitioned && partitioned.length >= 2) {
+        const newMelds = partitioned.map(meldTiles => ({
+          id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          tiles: meldTiles,
+          isNewThisTurn: true
+        }));
+        gameState.tableMelds.splice(targetIdx, 1, ...newMelds);
+        showToast(`✨ 已自動拆分為 ${partitioned.length} 組合法牌組！`, 'success');
+      } else {
+        existingMeld.tiles = isValidMeld(combined) ? sortMeldTilesForDisplay(combined) : combined;
+        existingMeld.isNewThisTurn = true;
+      }
+      verifyAndEnforce106CardConservation();
+    }
+
+    function splitRemainingMeldAfterRemoval(tiles, removedIdSet) {
+      if (!Array.isArray(tiles) || tiles.length === 0) return [];
+      const remaining = tiles.filter(t => !removedIdSet.has(t.id));
+      if (remaining.length === 0) return [];
+
+      // 若剩餘牌張可完整組合成一組或多組合法牌組，由系統智能拆分並整理
+      const partitioned = partitionTilesIntoValidMelds(remaining);
+      if (partitioned && partitioned.length > 0) {
+        return partitioned;
+      }
+
+      // 若暫時無法組成合法牌組，則維持在同一組內供玩家繼續自由調整
+      return [remaining];
+    }
+
+    function removeTableTilesAndAutoSplit(removedIdSet) {
+      if (!gameState) return;
+      const nextMelds = [];
+      let smartSplitCount = 0;
+
+      for (const meld of (gameState.tableMelds || [])) {
+        const hasRemoved = (meld.tiles || []).some(t => removedIdSet.has(t.id));
+        if (!hasRemoved) {
+          nextMelds.push(meld);
+          continue;
+        }
+        const remainingPieces = splitRemainingMeldAfterRemoval(meld.tiles, removedIdSet);
+        if (remainingPieces.length >= 2) {
+          smartSplitCount = remainingPieces.length;
+        }
+        remainingPieces.forEach((pieceTiles, idx) => {
+          if (pieceTiles.length > 0) {
+            nextMelds.push({
+              id: idx === 0 && meld.id ? meld.id : `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              tiles: pieceTiles,
+              isNewThisTurn: true
+            });
+          }
+        });
+      }
+      gameState.tableMelds = nextMelds;
+      if (smartSplitCount >= 2) {
+        showToast(`✨ 剩餘牌張已智能拆分為 ${smartSplitCount} 組合法牌組！`, 'success');
+      }
+    }
+
+    function reclaimTurnTableTilesToRack(tileIds, preferredSlotIdx = -1) {
+      if (!isMyTurn() || !gameState) return;
+      const ownedSet = new Set(gameState.turnOwnedTableTileIds || []);
+      const reclaimableIds = tileIds.filter(id => ownedSet.has(id));
+
+      if (reclaimableIds.length === 0) {
+        showToast('只能將本回合剛從手牌放上桌的牌收回手牌庫', 'warning');
+        return;
+      }
+
+      const idSet = new Set(reclaimableIds);
+      const reclaimedTiles = [];
+      (gameState.tableMelds || []).forEach(m => {
+        (m.tiles || []).forEach(t => {
+          if (idSet.has(t.id)) reclaimedTiles.push(t);
+        });
+      });
+
+      removeTableTilesAndAutoSplit(idSet);
+      reclaimableIds.forEach(id => ownedSet.delete(id));
+      gameState.turnOwnedTableTileIds = Array.from(ownedSet);
+
+      const currentCount = rackSlots.filter(t => t !== null).length;
+      ensureRackSlotsCapacity(currentCount + reclaimedTiles.length);
+
+      reclaimedTiles.forEach((tile, idx) => {
+        if (idx === 0 && preferredSlotIdx >= 0 && preferredSlotIdx < rackSlots.length && rackSlots[preferredSlotIdx] === null) {
+          rackSlots[preferredSlotIdx] = tile;
+        } else {
+          const emptyIdx = rackSlots.findIndex(s => s === null);
+          if (emptyIdx !== -1) rackSlots[emptyIdx] = tile;
+        }
+      });
+
+      syncMeRackFromSlots();
+      selectedTableTileIds.clear();
+      verifyAndEnforce106CardConservation();
+      playTileSound('tap');
+      renderAllGameUI();
+      scheduleBroadcastLiveBoardDraft();
+    }
+
+    // =========================================================
+    // 6. RACK SORTING, JOKER-AWARE SMART SELECT & TURN UNDO
+    // =========================================================
+    function sortRackBy(mode) {
+      const tiles = rackSlots.filter(t => t !== null);
+      if (mode === 'run') {
+        tiles.sort((a, b) => {
+          if (a.color !== b.color) return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+          return a.number - b.number;
+        });
+      } else {
+        tiles.sort((a, b) => {
+          if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
+          if (a.number !== b.number) return a.number - b.number;
+          return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+        });
+      }
+      const targetLen = getTargetRackSlotCount(tiles.length);
+      rackSlots = new Array(targetLen).fill(null);
+      tiles.forEach((t, i) => { if (i < targetLen) rackSlots[i] = t; });
+      syncMeRackFromSlots();
+      playTileSound('tap');
+      renderRack();
+    }
+
+    function autoSelectSuggestedMeld() {
+      const me = getMyPlayer();
+      if (!me) return;
+      const melds = findAllValidMeldsInRack(me.rack, 'balanced_pro', 0);
+      if (melds.length === 0) {
+        showToast('目前手牌尚未發現可直接組成的 3 張牌組（含百搭牌）', 'info');
+        return;
+      }
+      selectedRackTileIds.clear();
+      melds.flat().forEach(t => selectedRackTileIds.add(t.id));
+      const totalPts = melds.reduce((s, m) => s + calculateMeldPoints(m), 0);
+      const hasJoker = melds.flat().some(t => t.isJoker);
+      playTileSound('tap');
+      renderRack();
+      updateSelectedPointsBadge();
+      showToast(`已為你選取 ${melds.length} 組牌${hasJoker ? '（含百搭萬用牌）' : ''}（共 ${totalPts} 分），點擊或拖移至牌桌即可上桌！`, 'success');
+    }
+
+    function undoCurrentTurnMoves() {
+      if (!isMyTurn()) {
+        showToast('只有在輪到你的出牌階段才能使用還原功能', 'warning');
+        return;
+      }
+      if (!gameState || !turnSnapshot) return;
+      const me = getMyPlayer();
+      if (!me) return;
+
+      gameState.tableMelds = JSON.parse(JSON.stringify(turnSnapshot.tableMelds));
+      me.rack = JSON.parse(JSON.stringify(turnSnapshot.myRack));
+      me.rackCount = me.rack.length;
+      rackSlots = JSON.parse(JSON.stringify(turnSnapshot.rackSlots));
+      me.hasIcebroken = turnSnapshot.hasIcebroken;
+      gameState.turnOwnedTableTileIds = [...(turnSnapshot.turnOwnedTableTileIds || [])];
+
+      selectedRackTileIds.clear();
+      selectedTableTileIds.clear();
+      verifyAndEnforce106CardConservation();
+      playTileSound('tap');
+      renderAllGameUI();
+      scheduleBroadcastLiveBoardDraft();
+      showToast('已還原至本回合開始狀態', 'info');
+    }
+
+    // =========================================================
+    // 7. MOUSE DRAG & TOUCH GESTURE HANDLERS
+    // =========================================================
+    let dragPayload = null;
+    let touchDragState = null;
+    const transparentDragImg = (() => {
+      const c = document.createElement('canvas');
+      c.width = 1;
+      c.height = 1;
+      return c;
+    })();
+
+    function clearAllDragVisuals() {
+      document.querySelectorAll('.touch-drag-ghost').forEach(el => el.remove());
+      document.querySelectorAll('.rummi-tile.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+      document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+      document.getElementById('player-rack-dock')?.classList.remove('reclaim-target');
+    }
+
+    function onTileDragStart(e, slotIdx, tileId) {
+      clearAllDragVisuals();
+      dragPayload = { source: 'rack', slotIdx, tileId };
+      e.currentTarget?.classList.add('is-dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', tileId);
+        try { e.dataTransfer.setDragImage(transparentDragImg, 0, 0); } catch (err) {}
+      }
+    }
+
+    function onTableTileDragStart(e, meldId, tileId) {
+      e.stopPropagation();
+      clearAllDragVisuals();
+      dragPayload = { source: 'table', meldId, tileId };
+      e.currentTarget?.classList.add('is-dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', tileId);
+        try { e.dataTransfer.setDragImage(transparentDragImg, 0, 0); } catch (err) {}
+      }
+    }
+
+    function onTileDragEnd() {
+      dragPayload = null;
+      clearAllDragVisuals();
+    }
+
+    function onSlotDragOver(e, slotIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+
+    function onSlotDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function onSlotDrop(e, targetSlotIdx) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.classList.remove('drag-over');
+      if (!dragPayload) return;
+
+      if (dragPayload.source === 'rack') {
+        const fromIdx = dragPayload.slotIdx;
+        if (fromIdx !== targetSlotIdx && targetSlotIdx >= 0 && targetSlotIdx < rackSlots.length) {
+          const temp = rackSlots[targetSlotIdx];
+          rackSlots[targetSlotIdx] = rackSlots[fromIdx];
+          rackSlots[fromIdx] = temp;
+          syncMeRackFromSlots();
+          playTileSound('tap');
+          renderRack();
+        }
+      } else if (dragPayload.source === 'table') {
+        const ids = selectedTableTileIds.has(dragPayload.tileId)
+          ? Array.from(selectedTableTileIds)
+          : [dragPayload.tileId];
+        reclaimTurnTableTilesToRack(ids, targetSlotIdx);
+      }
+      dragPayload = null;
+    }
+
+    function onDockDragOver(e) {
+      if (dragPayload && dragPayload.source === 'table') {
+        e.preventDefault();
+        document.getElementById('player-rack-dock')?.classList.add('reclaim-target');
+      }
+    }
+
+    function onDockDragLeave(e) {
+      document.getElementById('player-rack-dock')?.classList.remove('reclaim-target');
+    }
+
+    function onDockDrop(e) {
+      document.getElementById('player-rack-dock')?.classList.remove('reclaim-target');
+      if (!dragPayload || dragPayload.source !== 'table') return;
+      e.preventDefault();
+      const ids = selectedTableTileIds.has(dragPayload.tileId)
+        ? Array.from(selectedTableTileIds)
+        : [dragPayload.tileId];
+      reclaimTurnTableTilesToRack(ids, -1);
+      dragPayload = null;
+    }
+
+    function onTableBoardDragOver(e) {
+      if (dragPayload) e.preventDefault();
+    }
+
+    function onTableBoardDrop(e) {
+      e.preventDefault();
+      if (!dragPayload || !isMyTurn()) return;
+
+      if (dragPayload.source === 'rack') {
+        const ids = selectedRackTileIds.has(dragPayload.tileId)
+          ? Array.from(selectedRackTileIds)
+          : [dragPayload.tileId];
+        placeRackTilesOntoTable(ids, null);
+      } else if (dragPayload.source === 'table') {
+        const ids = selectedTableTileIds.has(dragPayload.tileId)
+          ? Array.from(selectedTableTileIds)
+          : [dragPayload.tileId];
+        const idSet = new Set(ids);
+        const movedTiles = [];
+        gameState.tableMelds.forEach(m => {
+          m.tiles.forEach(t => { if (idSet.has(t.id)) movedTiles.push(t); });
+        });
+        if (movedTiles.length > 0) {
+          removeTableTilesAndAutoSplit(idSet);
+          gameState.tableMelds.push({
+            id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            tiles: isValidMeld(movedTiles) ? sortMeldTilesForDisplay(movedTiles) : movedTiles,
+            isNewThisTurn: true
+          });
+          selectedTableTileIds.clear();
+          verifyAndEnforce106CardConservation();
+          playTileSound('place');
+          renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
+        }
+      }
+      dragPayload = null;
+    }
+
+    function onTableMeldDragOver(e) {
+      if (dragPayload) e.preventDefault();
+    }
+
+    function onTableMeldDrop(e, targetMeldId) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!dragPayload || !isMyTurn()) return;
+
+      if (dragPayload.source === 'rack') {
+        const ids = selectedRackTileIds.has(dragPayload.tileId)
+          ? Array.from(selectedRackTileIds)
+          : [dragPayload.tileId];
+        placeRackTilesOntoTable(ids, targetMeldId);
+      } else if (dragPayload.source === 'table' && dragPayload.meldId !== targetMeldId) {
+        const ids = selectedTableTileIds.has(dragPayload.tileId)
+          ? Array.from(selectedTableTileIds)
+          : [dragPayload.tileId];
+        const idSet = new Set(ids);
+        const movedTiles = [];
+        gameState.tableMelds.forEach(m => {
+          m.tiles.forEach(t => { if (idSet.has(t.id)) movedTiles.push(t); });
+        });
+        if (movedTiles.length > 0) {
+          removeTableTilesAndAutoSplit(idSet);
+          mergeOrSplitTilesIntoTargetMeld(targetMeldId, movedTiles);
+          selectedTableTileIds.clear();
+          playTileSound('place');
+          renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
+        }
+      }
+      dragPayload = null;
+    }
+
+    // Touch Drag Helpers
+    function createTouchGhost(tile) {
+      removeTouchGhost();
+      const ghost = document.createElement('div');
+      const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
+      ghost.className = `touch-drag-ghost rummi-tile ${colorClass} font-black fixed pointer-events-none z-50 opacity-95 scale-110 shadow-2xl`;
+      ghost.style.transition = 'none';
+      ghost.textContent = tile.isJoker ? '😊' : tile.number;
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    function removeTouchGhost() {
+      document.querySelectorAll('.touch-drag-ghost').forEach(el => el.remove());
+      if (touchDragState) {
+        touchDragState.ghost = null;
+      }
+    }
+
+    function onSlotTouchStart(e, slotIdx, tileId) {
+      removeTouchGhost();
+      if (!e.touches || e.touches.length === 0) return;
+      const t = e.touches[0];
+      const tile = rackSlots[slotIdx];
+      if (!tile) return;
+      touchDragState = {
+        source: 'rack',
+        slotIdx,
+        tileId,
+        tile,
+        startX: t.clientX,
+        startY: t.clientY,
+        moved: false,
+        ghost: null
+      };
+    }
+
+    function onSlotTouchMove(e) {
+      if (!touchDragState || !e.touches || e.touches.length === 0) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchDragState.startX;
+      const dy = t.clientY - touchDragState.startY;
+      if (!touchDragState.moved && Math.hypot(dx, dy) > 10) {
+        touchDragState.moved = true;
+        touchDragState.ghost = createTouchGhost(touchDragState.tile);
+      }
+      if (touchDragState.moved && touchDragState.ghost) {
+        e.preventDefault();
+        touchDragState.ghost.style.left = `${t.clientX - 18}px`;
+        touchDragState.ghost.style.top = `${t.clientY - 24}px`;
+      }
+    }
+
+    function onSlotTouchEnd(e, slotIdx, tileId) {
+      removeTouchGhost();
+      if (!touchDragState) return;
+      const state = touchDragState;
+      touchDragState = null;
+
+      if (!state.moved) {
+        if (e.cancelable) e.preventDefault();
+        toggleSelectRackTile(tileId);
+        return;
+      }
+
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (!targetEl) return;
+
+      const targetSlot = targetEl.closest('[data-rack-slot]');
+      if (targetSlot) {
+        const targetIdx = Number(targetSlot.getAttribute('data-rack-slot'));
+        if (Number.isFinite(targetIdx) && targetIdx !== state.slotIdx && targetIdx >= 0 && targetIdx < rackSlots.length) {
+          const temp = rackSlots[targetIdx];
+          rackSlots[targetIdx] = rackSlots[state.slotIdx];
+          rackSlots[state.slotIdx] = temp;
+          syncMeRackFromSlots();
+          playTileSound('tap');
+          renderRack();
+        }
+        return;
+      }
+
+      const targetMeld = targetEl.closest('[data-meld-id]');
+      if (targetMeld) {
+        const meldId = targetMeld.getAttribute('data-meld-id');
+        const idsToPlay = selectedRackTileIds.has(state.tileId)
+          ? Array.from(selectedRackTileIds)
+          : [state.tileId];
+        placeRackTilesOntoTable(idsToPlay, meldId);
+        return;
+      }
+
+      const targetBoard = targetEl.closest('#table-board-scroll');
+      if (targetBoard) {
+        const idsToPlay = selectedRackTileIds.has(state.tileId)
+          ? Array.from(selectedRackTileIds)
+          : [state.tileId];
+        placeRackTilesOntoTable(idsToPlay, null);
+      }
+    }
+
+    function onTableTileTouchStart(e, meldId, tileId) {
+      removeTouchGhost();
+      if (!e.touches || e.touches.length === 0) return;
+      const t = e.touches[0];
+      const meld = gameState?.tableMelds?.find(m => m.id === meldId);
+      const tile = meld?.tiles?.find(x => x.id === tileId);
+      if (!tile) return;
+      touchDragState = {
+        source: 'table',
+        meldId,
+        tileId,
+        tile,
+        startX: t.clientX,
+        startY: t.clientY,
+        moved: false,
+        ghost: null
+      };
+    }
+
+    function onTableTileTouchMove(e) {
+      if (!touchDragState || !e.touches || e.touches.length === 0) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchDragState.startX;
+      const dy = t.clientY - touchDragState.startY;
+      if (!touchDragState.moved && Math.hypot(dx, dy) > 10) {
+        touchDragState.moved = true;
+        touchDragState.ghost = createTouchGhost(touchDragState.tile);
+      }
+      if (touchDragState.moved && touchDragState.ghost) {
+        e.preventDefault();
+        touchDragState.ghost.style.left = `${t.clientX - 18}px`;
+        touchDragState.ghost.style.top = `${t.clientY - 24}px`;
+      }
+    }
+
+    function onTableTileTouchEnd(e, meldId, tileId) {
+      removeTouchGhost();
+      if (!touchDragState) return;
+      const state = touchDragState;
+      touchDragState = null;
+
+      if (!state.moved) {
+        if (e.cancelable) e.preventDefault();
+        toggleSelectTableTile(tileId);
+        return;
+      }
+
+      if (!isMyTurn()) return;
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (!targetEl) return;
+
+      const targetDock = targetEl.closest('#player-rack-dock');
+      if (targetDock) {
+        const targetSlot = targetEl.closest('[data-rack-slot]');
+        const slotIdx = targetSlot ? Number(targetSlot.getAttribute('data-rack-slot')) : -1;
+        const idsToReclaim = selectedTableTileIds.has(state.tileId)
+          ? Array.from(selectedTableTileIds)
+          : [state.tileId];
+        reclaimTurnTableTilesToRack(idsToReclaim, slotIdx);
+        return;
+      }
+
+      const targetMeld = targetEl.closest('[data-meld-id]');
+      if (targetMeld) {
+        const destMeldId = targetMeld.getAttribute('data-meld-id');
+        if (destMeldId && destMeldId !== state.meldId) {
+          const idsToMove = selectedTableTileIds.has(state.tileId)
+            ? Array.from(selectedTableTileIds)
+            : [state.tileId];
+          const idSet = new Set(idsToMove);
+          const movedTiles = [];
+          gameState.tableMelds.forEach(m => {
+            m.tiles.forEach(t => { if (idSet.has(t.id)) movedTiles.push(t); });
+          });
+          if (movedTiles.length > 0) {
+            removeTableTilesAndAutoSplit(idSet);
+            mergeOrSplitTilesIntoTargetMeld(destMeldId, movedTiles);
+            selectedTableTileIds.clear();
+            playTileSound('place');
+            renderAllGameUI();
+            scheduleBroadcastLiveBoardDraft();
+          }
+        }
+        return;
+      }
+
+      const targetBoard = targetEl.closest('#table-board-scroll');
+      if (targetBoard) {
+        const idsToMove = selectedTableTileIds.has(state.tileId)
+          ? Array.from(selectedTableTileIds)
+          : [state.tileId];
+        const idSet = new Set(idsToMove);
+        const movedTiles = [];
+        gameState.tableMelds.forEach(m => {
+          m.tiles.forEach(t => { if (idSet.has(t.id)) movedTiles.push(t); });
+        });
+        if (movedTiles.length > 0) {
+          removeTableTilesAndAutoSplit(idSet);
+          gameState.tableMelds.push({
+            id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            tiles: isValidMeld(movedTiles) ? sortMeldTilesForDisplay(movedTiles) : movedTiles,
+            isNewThisTurn: true
+          });
+          selectedTableTileIds.clear();
+          verifyAndEnforce106CardConservation();
+          playTileSound('place');
+          renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
+        }
+      }
+    }
+
+    // Tap interactions
+    function toggleSelectRackTile(tileId) {
+      const willSelect = !selectedRackTileIds.has(tileId);
+      if (willSelect) selectedRackTileIds.add(tileId);
+      else selectedRackTileIds.delete(tileId);
+      playTileSound('tap');
+
+      const tileEl = document.querySelector(`#player-rack-dock [data-tile-id="${tileId}"]`);
+      if (tileEl) {
+        tileEl.classList.toggle('selected', willSelect);
+      } else {
+        renderRack();
+      }
+      updateSelectedPointsBadge();
+    }
+
+    function toggleSelectTableTile(tileId) {
+      if (!isMyTurn()) return;
+      const willSelect = !selectedTableTileIds.has(tileId);
+      if (willSelect) selectedTableTileIds.add(tileId);
+      else selectedTableTileIds.delete(tileId);
+      playTileSound('tap');
+
+      const tileEl = document.querySelector(`#table-melds-container [data-tile-id="${tileId}"]`);
+      if (tileEl) {
+        tileEl.classList.toggle('selected', willSelect);
+      } else {
+        renderTableBoard();
+      }
+    }
+
+    function onClickEmptyRackSlot(slotIdx) {
+      if (selectedTableTileIds.size > 0 && isMyTurn()) {
+        reclaimTurnTableTilesToRack(Array.from(selectedTableTileIds), slotIdx);
+        return;
+      }
+      if (selectedRackTileIds.size === 1) {
+        const [onlyId] = Array.from(selectedRackTileIds);
+        const fromIdx = rackSlots.findIndex(t => t && t.id === onlyId);
+        if (fromIdx !== -1 && fromIdx !== slotIdx && slotIdx >= 0 && slotIdx < rackSlots.length) {
+          rackSlots[slotIdx] = rackSlots[fromIdx];
+          rackSlots[fromIdx] = null;
+          selectedRackTileIds.clear();
+          syncMeRackFromSlots();
+          playTileSound('tap');
+          renderRack();
+          updateSelectedPointsBadge();
+        }
+      }
+    }
+
+    function onTableBoardTap(e) {
+      if (e.target.closest('[data-meld-id]')) return;
+      if (!isMyTurn()) return;
+
+      if (selectedRackTileIds.size > 0) {
+        placeRackTilesOntoTable(Array.from(selectedRackTileIds), null);
+      } else if (selectedTableTileIds.size > 0) {
+        const idSet = new Set(selectedTableTileIds);
+        const movedTiles = [];
+        gameState.tableMelds.forEach(m => {
+          m.tiles.forEach(t => { if (idSet.has(t.id)) movedTiles.push(t); });
+        });
+        if (movedTiles.length > 0) {
+          removeTableTilesAndAutoSplit(idSet);
+          gameState.tableMelds.push({
+            id: `M_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            tiles: isValidMeld(movedTiles) ? sortMeldTilesForDisplay(movedTiles) : movedTiles,
+            isNewThisTurn: true
+          });
+          selectedTableTileIds.clear();
+          verifyAndEnforce106CardConservation();
+          playTileSound('place');
+          renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
+        }
+      }
+    }
+
+    function onTableMeldTap(e, targetMeldId) {
+      e.stopPropagation();
+      if (!isMyTurn()) return;
+
+      if (selectedRackTileIds.size > 0) {
+        placeRackTilesOntoTable(Array.from(selectedRackTileIds), targetMeldId);
+      } else if (selectedTableTileIds.size > 0) {
+        const idSet = new Set(selectedTableTileIds);
+        const movedTiles = [];
+        gameState.tableMelds.forEach(m => {
+          m.tiles.forEach(t => { if (idSet.has(t.id)) movedTiles.push(t); });
+        });
+        if (movedTiles.length > 0) {
+          removeTableTilesAndAutoSplit(idSet);
+          mergeOrSplitTilesIntoTargetMeld(targetMeldId, movedTiles);
+          selectedTableTileIds.clear();
+          playTileSound('place');
+          renderAllGameUI();
+          scheduleBroadcastLiveBoardDraft();
+        }
+      }
+    }
+
+    // =========================================================
+    // 8. FULL UI RENDERERS
+    // =========================================================
+    let cachedReadyRackSig = '';
+    let cachedReadyTileIds = new Set();
+    let tableScaleRafId = null;
+
+    function getCachedReadyTileIds(rack) {
+      if (!Array.isArray(rack) || rack.length < 3) {
+        cachedReadyRackSig = '';
+        cachedReadyTileIds = new Set();
+        return cachedReadyTileIds;
+      }
+      const sig = rack.map(t => t.id).sort().join(',');
+      if (sig !== cachedReadyRackSig) {
+        cachedReadyRackSig = sig;
+        const readyMelds = findAllValidMeldsInRack(rack, 'balanced_pro', 0);
+        cachedReadyTileIds = new Set(readyMelds.flat().map(t => t.id));
+      }
+      return cachedReadyTileIds;
+    }
+
+    const SMILEY_JOKER_SVG = `<svg viewBox="0 0 36 36" aria-label="浮空島百搭"><polygon points="18,3 22.5,9.5 18,16 13.5,9.5" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.1"/><polygon points="18,4.2 21,9.5 18,14.2" fill="#38bdf8"/><polygon points="5,19 18,14.5 31,19 18,23" fill="#10b981"/><polygon points="5,19 18,14.5 18,23" fill="#34d399"/><polygon points="7,19.5 18,23 16,32" fill="#475569"/><polygon points="18,23 29,19.5 16,32" fill="#1e293b"/><polygon points="14.5,29 18,30.5 16,34.5" fill="#14b8a6"/></svg>`;
+
+    function scheduleTableBoardScaleAdjust(forceFull = false) {
+      if (tableScaleRafId) cancelAnimationFrame(tableScaleRafId);
+      tableScaleRafId = requestAnimationFrame(() => {
+        tableScaleRafId = null;
+        adjustTableBoardScaleToFitOnePage(forceFull);
+      });
+    }
+
+    function renderAllGameUI() {
+      if (!gameState) return;
+      verifyAndEnforce106CardConservation();
+
+      const poolEl = document.getElementById('pool-count-display');
+      if (poolEl) poolEl.textContent = getPoolCount(gameState);
+
+      renderPlayersBar();
+      renderBanners();
+      renderTableBoard();
+      renderRack();
+      updateTimerBadge();
+      updateSelectedPointsBadge();
+      updateEndTurnButtonLabel();
+    }
+
+    function renderPlayersBar() {
+      const bar = document.getElementById('game-players-bar');
+      if (!bar || !gameState) return;
+      const isNoIce = Boolean(gameState.noIcebreak);
+
+      bar.innerHTML = gameState.players.map((p, idx) => {
+        const isTurn = idx === gameState.currentTurnIdx;
+        const isMe = p.id === deviceProfile.deviceId;
+        const statusIcon = isNoIce ? '⚡' : (p.hasIcebroken ? '🔥' : '❄️');
+        return `
+          <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1.5">
+            <div class="min-w-0 flex-1 flex items-center gap-1">
+              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight truncate">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
+              <span class="text-[10px] leading-none shrink-0">${statusIcon}</span>
+            </div>
+            <div class="px-1.5 py-0.5 rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[10px] leading-tight tabular-nums shrink-0">
+              ${getPlayerRackCount(p)}張
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBanners() {
+      if (!gameState) return;
+      const cur = gameState.players[gameState.currentTurnIdx];
+      const turnBanner = document.getElementById('turn-status-banner');
+      const lastBanner = document.getElementById('last-play-banner');
+      const iceBadge = document.getElementById('my-icebreak-badge');
+      const me = getMyPlayer();
+      const liveDraft = getActiveLiveDraftForView();
+
+      if (turnBanner) {
+        if (isMyTurn()) {
+          turnBanner.textContent = '⚡ 輪到你的回合（拖移或點選自由組牌）';
+          turnBanner.className = 'font-black text-cyan-300';
+        } else if (liveDraft) {
+          turnBanner.textContent = `👀 ${cur ? cur.name : '對手'} 正在桌面組牌中...`;
+          turnBanner.className = 'font-bold text-amber-300';
+        } else {
+          turnBanner.textContent = `⏳ 等待 ${cur ? cur.name : '對手'} 思考出牌...`;
+          turnBanner.className = 'font-bold text-slate-300';
+        }
+      }
+      if (lastBanner) {
+        lastBanner.textContent = gameState.lastPlaySummary || '';
+      }
+      if (iceBadge && me) {
+        if (gameState.noIcebreak) {
+          iceBadge.textContent = '⚡ 免破冰局（自由拆併牌）';
+          iceBadge.className = 'flex-1 text-center px-2 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 font-bold text-[11px] whitespace-nowrap';
+        } else if (me.hasIcebroken) {
+          iceBadge.textContent = '🔥 已破冰（可自由拆併牌）';
+          iceBadge.className = 'flex-1 text-center px-2 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold text-[11px] whitespace-nowrap';
+        } else {
+          iceBadge.textContent = '❄️ 未破冰 (須滿30分)';
+          iceBadge.className = 'flex-1 text-center px-2 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold text-[11px] whitespace-nowrap';
+        }
+      }
+    }
+
+    function adjustTableBoardScaleToFitOnePage(forceFull = false) {
+      const board = document.getElementById('table-board-scroll');
+      const container = document.getElementById('table-melds-container');
+      const liveDraft = getActiveLiveDraftForView();
+      const activeMelds = liveDraft ? (liveDraft.tableMelds || []) : (gameState?.tableMelds || []);
+      if (!board || !container || !gameState || !activeMelds.length) return;
+
+      const availH = Math.max(64, board.clientHeight - 8);
+      const availW = Math.max(200, board.clientWidth - 12);
+
+      const isMidTurnEdit = !forceFull && isMyTurn() && ((gameState.turnOwnedTableTileIds || []).length > 0 || selectedTableTileIds.size > 0);
+      const prevScale = parseFloat(container.style.getPropertyValue('--tbl-scale'));
+      let high = (isMidTurnEdit && Number.isFinite(prevScale) && prevScale > 0.36 && prevScale <= 1.0) ? prevScale : 1.0;
+
+      container.style.setProperty('--tbl-scale', String(high));
+
+      if (container.scrollHeight > availH || container.scrollWidth > availW) {
+        let low = 0.36;
+        for (let step = 0; step < 7; step++) {
+          const mid = (low + high) / 2;
+          container.style.setProperty('--tbl-scale', mid.toFixed(3));
+          if (container.scrollHeight <= availH && container.scrollWidth <= availW) {
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+        const scale = Math.max(0.36, Number(low.toFixed(3)));
+        container.style.setProperty('--tbl-scale', String(scale));
+      }
+    }
+
+    function renderTableBoard() {
+      const container = document.getElementById('table-melds-container');
+      const emptyHint = document.getElementById('table-empty-hint');
+      if (!container || !gameState) return;
+
+      const liveDraft = getActiveLiveDraftForView();
+      const melds = liveDraft ? (liveDraft.tableMelds || []) : (gameState.tableMelds || []);
+      if (melds.length === 0) {
+        container.innerHTML = '';
+        container.style.setProperty('--tbl-scale', '1');
+        const emptyIcon = document.getElementById('table-empty-hint-icon');
+        const emptySub = document.getElementById('table-empty-hint-sub');
+        if (emptyIcon) emptyIcon.textContent = gameState.noIcebreak ? '⚡' : '30+';
+        if (emptySub) {
+          emptySub.textContent = gameState.noIcebreak
+            ? '本局免破冰！放上任意合法牌組即可出牌（倒數結束將自動結算）'
+            : '破冰後放上合法牌組，倒數結束時系統將自動結算出牌';
+        }
+        emptyHint?.classList.remove('hidden');
+        return;
+      }
+      emptyHint?.classList.add('hidden');
+
+      const ownedSet = new Set(liveDraft ? (liveDraft.turnOwnedTableTileIds || []) : (gameState.turnOwnedTableTileIds || []));
+      const prevPlayedSet = new Set(gameState.lastTurnPlayedTileIds || []);
+
+      container.innerHTML = melds.map(meld => {
+        const valid = isValidMeld(meld.tiles);
+        const isPrevModified = Boolean(meld.modifiedLastTurn && !meld.isNewThisTurn);
+
+        const tilesHtml = (meld.tiles || []).map(tile => {
+          const colorClass = tile.isJoker ? 'tile-red joker' : `tile-${tile.color}`;
+          const isSelected = !liveDraft && selectedTableTileIds.has(tile.id);
+          const isTurnOwned = ownedSet.has(tile.id);
+          const isPrevPlayed = !isTurnOwned && prevPlayedSet.has(tile.id);
+          return `
+            <div draggable="true"
+              data-tile-id="${tile.id}"
+              ondragstart="onTableTileDragStart(event, '${meld.id}', '${tile.id}')"
+              ondragend="onTileDragEnd()"
+              ontouchstart="onTableTileTouchStart(event, '${meld.id}', '${tile.id}')"
+              ontouchmove="onTableTileTouchMove(event)"
+              ontouchend="onTableTileTouchEnd(event, '${meld.id}', '${tile.id}')"
+              ontouchcancel="onTileDragEnd()"
+              onclick="event.stopPropagation(); toggleSelectTableTile('${tile.id}')"
+              class="rummi-tile table-tile ${colorClass} ${isSelected ? 'selected' : ''} ${isTurnOwned ? 'turn-owned' : ''} ${isPrevPlayed ? 'prev-played-tile' : ''} font-black">
+              ${tile.isJoker ? SMILEY_JOKER_SVG : tile.number}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div data-meld-id="${meld.id}"
+            onclick="onTableMeldTap(event, '${meld.id}')"
+            ondragover="onTableMeldDragOver(event)"
+            ondrop="onTableMeldDrop(event, '${meld.id}')"
+            class="meld-group ${valid ? '' : 'invalid-meld'} ${meld.isNewThisTurn ? 'new-meld' : ''} ${isPrevModified ? 'prev-turn-meld' : ''}">
+            ${tilesHtml}
+          </div>
+        `;
+      }).join('');
+
+      adjustTableBoardScaleToFitOnePage();
+    }
+
+    function renderRack() {
+      const row0 = document.getElementById('rack-row-0');
+      const row1 = document.getElementById('rack-row-1');
+      if (!row0 || !row1) return;
+
+      const me = getMyPlayer();
+      const tileCount = me ? (me.rack || []).length : rackSlots.filter(t => t !== null).length;
+      ensureRackSlotsCapacity(tileCount);
+
+      const totalSlots = rackSlots.length;
+      const minCols = Math.floor(getMinRackSlotCount() / 2);
+      const colsPerRow = Math.max(minCols, Math.ceil(totalSlots / 2));
+      row0.style.setProperty('--cols', String(colsPerRow));
+      row1.style.setProperty('--cols', String(colsPerRow));
+
+      const readyIds = me ? getCachedReadyTileIds(me.rack) : new Set();
+
+      const buildRowHtml = (startIdx, endIdx) => {
+        const html = [];
+        for (let i = startIdx; i < endIdx; i++) {
+          const tile = rackSlots[i];
+          if (tile) {
+            const colorClass = tile.isJoker ? 'tile-red joker' : `tile-${tile.color}`;
+            const isSelected = selectedRackTileIds.has(tile.id);
+            const isReady = readyIds.has(tile.id);
+            html.push(`
+              <div data-rack-slot="${i}"
+                ondragover="onSlotDragOver(event, ${i})"
+                ondragleave="onSlotDragLeave(event)"
+                ondrop="onSlotDrop(event, ${i})"
+                class="rack-slot has-tile">
+                <div draggable="true"
+                  data-tile-id="${tile.id}"
+                  ondragstart="onTileDragStart(event, ${i}, '${tile.id}')"
+                  ondragend="onTileDragEnd()"
+                  ontouchstart="onSlotTouchStart(event, ${i}, '${tile.id}')"
+                  ontouchmove="onSlotTouchMove(event)"
+                  ontouchend="onSlotTouchEnd(event, ${i}, '${tile.id}')"
+                  ontouchcancel="onTileDragEnd()"
+                  onclick="event.stopPropagation(); toggleSelectRackTile('${tile.id}')"
+                  class="rummi-tile ${colorClass} ${isSelected ? 'selected' : ''} ${tile.isNewlyDrawn ? 'newly-drawn' : ''} ${isReady ? 'meld-ready' : ''} font-black">
+                  ${tile.isJoker ? SMILEY_JOKER_SVG : tile.number}
+                </div>
+              </div>
+            `);
+          } else {
+            html.push(`
+              <div data-rack-slot="${i}"
+                onclick="onClickEmptyRackSlot(${i})"
+                ondragover="onSlotDragOver(event, ${i})"
+                ondragleave="onSlotDragLeave(event)"
+                ondrop="onSlotDrop(event, ${i})"
+                class="rack-slot">
+              </div>
+            `);
+          }
+        }
+        return html.join('');
+      };
+
+      row0.innerHTML = buildRowHtml(0, colsPerRow);
+      row1.innerHTML = buildRowHtml(colsPerRow, colsPerRow * 2);
+    }
+
+    let lastVisualTurnKey = '';
+    let lastAlertedMyTurnToken = '';
+    let lastUrgentSecondShown = -1;
+    let turnFlashResetTimer = null;
+    let urgentDigitResetTimer = null;
+
+    function getMyTurnAlertToken(state) {
+      if (!state) return '';
+      return `${state.matchId || ''}_seq${Number(state.turnSeq) || 1}_idx${Number(state.currentTurnIdx) || 0}`;
+    }
+
+    function hideTransientTurnOverlays() {
+      if (turnFlashResetTimer) { clearTimeout(turnFlashResetTimer); turnFlashResetTimer = null; }
+      if (urgentDigitResetTimer) { clearTimeout(urgentDigitResetTimer); urgentDigitResetTimer = null; }
+      const flash = document.getElementById('turn-start-flash');
+      if (flash) flash.classList.remove('playing');
+      const digit = document.getElementById('urgent-countdown-overlay');
+      if (digit) digit.classList.remove('playing');
+    }
+
+    function clearTurnVisualCues() {
+      lastVisualTurnKey = '';
+      lastAlertedMyTurnToken = '';
+      lastUrgentSecondShown = -1;
+      const edge = document.getElementById('turn-edge-glow');
+      if (edge) edge.className = '';
+      const dock = document.getElementById('player-rack-dock');
+      if (dock) dock.classList.remove('my-turn-rack-glow', 'urgent-rack-glow');
+      hideTransientTurnOverlays();
+    }
+
+    function triggerTurnStartVisualFlash() {
+      const flash = document.getElementById('turn-start-flash');
+      if (!flash) return;
+      const sub = document.getElementById('turn-start-flash-sub');
+      const me = getMyPlayer();
+      if (sub) {
+        sub.textContent = (me && !me.hasIcebroken) ? '首輪出牌須滿 30 分破冰' : '自由拆併桌面牌組或出牌';
+      }
+      flash.classList.remove('playing');
+      void flash.offsetWidth;
+      flash.classList.add('playing');
+      if (turnFlashResetTimer) clearTimeout(turnFlashResetTimer);
+      turnFlashResetTimer = setTimeout(() => flash.classList.remove('playing'), 1450);
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+    }
+
+    function triggerUrgentCountdownDigit(sec) {
+      const digit = document.getElementById('urgent-countdown-overlay');
+      if (!digit) return;
+      digit.textContent = String(sec);
+      digit.classList.remove('playing');
+      void digit.offsetWidth;
+      digit.classList.add('playing');
+      if (urgentDigitResetTimer) clearTimeout(urgentDigitResetTimer);
+      urgentDigitResetTimer = setTimeout(() => digit.classList.remove('playing'), 940);
+      if (sec === 5) {
+        try { if (navigator.vibrate) navigator.vibrate([45, 65, 45]); } catch (e) {}
+      }
+    }
+
+    function syncTurnVisualCues() {
+      const inGameView = !document.getElementById('view-game')?.classList.contains('hidden');
+      if (!inGameView || !gameState || gameState.winnerId) {
+        clearTurnVisualCues();
+        return;
+      }
+
+      const myTurn = isMyTurn();
+      const t = Math.max(0, Number(gameState.turnTimeLeft) || 0);
+      const total = Math.max(1, Number(gameState.turnDuration) || 60);
+      const turnKey = getMyTurnAlertToken(gameState);
+
+      if (myTurn && turnKey !== lastVisualTurnKey) {
+        lastVisualTurnKey = turnKey;
+        lastAlertedMyTurnToken = turnKey;
+        lastUrgentSecondShown = -1;
+        triggerTurnStartVisualFlash();
+      } else if (!myTurn) {
+        lastUrgentSecondShown = -1;
+        hideTransientTurnOverlays();
+      }
+
+      const edge = document.getElementById('turn-edge-glow');
+      const isUrgent = Boolean(myTurn && t >= 1 && t <= 5);
+      const isWarn = Boolean(myTurn && t >= 6 && t <= 10);
+      if (edge) {
+        edge.classList.toggle('mode-my-turn', Boolean(myTurn && !isWarn && !isUrgent));
+        edge.classList.toggle('mode-warn', isWarn);
+        edge.classList.toggle('mode-urgent', isUrgent);
+      }
+
+      const barFill = document.getElementById('table-timer-bar-fill');
+      if (barFill) {
+        barFill.style.width = `${Math.max(0, Math.min(100, (t / total) * 100))}%`;
+        barFill.classList.toggle('bar-warn', t > 5 && t <= 10);
+        barFill.classList.toggle('bar-urgent', t <= 5);
+      }
+
+      if (isUrgent && t !== lastUrgentSecondShown) {
+        lastUrgentSecondShown = t;
+        triggerUrgentCountdownDigit(t);
+      } else if (t > 5) {
+        lastUrgentSecondShown = -1;
+      }
+    }
+
+    function updateTimerBadge() {
+      const badge = document.getElementById('turn-timer-badge');
+      if (!badge || !gameState) return;
+      const t = Math.max(0, Number(gameState.turnTimeLeft) || 0);
+      const myTurn = isMyTurn();
+      badge.textContent = `⏱ ${t}s`;
+      if (t <= 5 && myTurn) {
+        badge.className = 'px-2 py-1 rounded-lg bg-rose-600 border border-rose-200 text-white font-mono font-black text-xs text-center tabular-nums whitespace-nowrap shadow-[0_0_14px_rgba(244,63,94,0.85)] animate-pulse';
+      } else if (t <= 10) {
+        badge.className = 'px-2 py-1 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap animate-pulse';
+      } else {
+        badge.className = 'px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-mono font-black text-xs text-center tabular-nums whitespace-nowrap';
+      }
+      syncTurnVisualCues();
+    }
+
+    function updateSelectedPointsBadge() {
+      const badge = document.getElementById('selected-points-badge');
+      if (!badge) return;
+      const me = getMyPlayer();
+      const ownedCount = (gameState?.turnOwnedTableTileIds || []).length;
+
+      if (me && !me.hasIcebroken && ownedCount > 0 && selectedRackTileIds.size === 0) {
+        const iceInfo = getCurrentTurnIcebreakSummary();
+        badge.classList.remove('hidden');
+        if (iceInfo.touchedOld) {
+          badge.className = 'px-2 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-300 font-bold text-[11px] whitespace-nowrap';
+          badge.textContent = '⚠️ 破冰不可併舊牌';
+        } else if (iceInfo.points >= 30 && isTableCompletelyValid()) {
+          badge.className = 'px-2 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-black text-[11px] whitespace-nowrap';
+          badge.textContent = `🔥 已達標: ${iceInfo.points}/30分`;
+        } else {
+          badge.className = 'px-2 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px] whitespace-nowrap';
+          badge.textContent = `破冰累計: ${iceInfo.points}/30分`;
+        }
+        return;
+      }
+
+      if (selectedRackTileIds.size === 0) {
+        badge.classList.add('hidden');
+        return;
+      }
+      badge.className = 'px-2 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-bold text-[11px] whitespace-nowrap';
+      const tiles = rackSlots.filter(t => t && selectedRackTileIds.has(t.id));
+      const partitioned = partitionTilesIntoValidMelds(tiles);
+      const pts = partitioned
+        ? partitioned.reduce((s, m) => s + calculateMeldPoints(m), 0)
+        : tiles.reduce((s, t) => s + (t.isJoker ? 30 : t.number), 0);
+
+      badge.classList.remove('hidden');
+      badge.textContent = partitioned
+        ? `已選: ${pts} 分 ✓ (${partitioned.length}組)`
+        : `已選: ${tiles.length} 張 (${pts}分)`;
+    }
+
+    function updateEndTurnButtonLabel() {
+      const endBtn = document.getElementById('btn-end-turn-or-draw');
+      const undoBtn = document.getElementById('btn-undo-turn');
+      const myTurn = isMyTurn();
+
+      if (undoBtn) {
+        undoBtn.disabled = !myTurn;
+      }
+
+      if (!endBtn || !gameState) return;
+      if (!myTurn) {
+        endBtn.disabled = true;
+        endBtn.textContent = '⏳ 等待對手';
+        endBtn.className = 'flex-[1.5] min-w-[116px] px-3 py-1.5 rounded-xl bg-slate-800 text-slate-500 font-black text-xs text-center whitespace-nowrap opacity-60 cursor-not-allowed';
+        return;
+      }
+
+      endBtn.disabled = false;
+      const ownedCount = (gameState.turnOwnedTableTileIds || []).length;
+      if (ownedCount > 0) {
+        endBtn.textContent = `✅ 確認結束 (${ownedCount}張)`;
+        endBtn.className = 'flex-[1.5] min-w-[116px] px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs text-center whitespace-nowrap cursor-pointer shadow-md transition';
+      } else {
+        endBtn.textContent = '🎴 抽牌結束';
+        endBtn.className = 'flex-[1.5] min-w-[116px] px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-xs text-center whitespace-nowrap cursor-pointer shadow-md transition';
+      }
+    }
+
+    // =========================================================
+    // 9. APP BOOTSTRAP
+    // =========================================================
+    let hostResumeResyncTimer = null;
+
+    function handleAppResumeReconnect() {
+      if (!onlineState.roomCode) return;
+      requestScreenWakeLock();
+
+      if (onlineState.isHost) {
+        if (onlineState.transportMode === 'peerjs' && onlineState.peer && !onlineState.peer.destroyed && onlineState.peer.disconnected) {
+          try { onlineState.peer.reconnect(); } catch (e) {}
+        }
+        // 先輕量發送 PING 喚醒通道，並留出 380ms 緩衝期讓賓客在房主背景期間送出的出牌(PLAYER_ACTION)或即時擺牌(LIVE_BOARD_DRAFT)優先落地，
+        // 隨後改發無破壞性 TIMER_SYNC 校驗，徹底消除「房主滑掉網頁再回來導致牌面回溯」的問題！
+        const now = Date.now();
+        onlineState.guestConns.forEach((conn) => {
+          if (conn && conn.open && !conn.__isLocalBridge) {
+            try { conn.send({ type: 'PING', ts: now }); } catch (e) {}
+          }
+        });
+        if (hostResumeResyncTimer) clearTimeout(hostResumeResyncTimer);
+        hostResumeResyncTimer = setTimeout(() => {
+          hostResumeResyncTimer = null;
+          if (!onlineState.roomCode || !onlineState.isHost) return;
+          if (gameState && gameState.mode === 'online' && onlineState.hasActiveMatch) {
+            if (gameState.winnerId) {
+              syncOnlineGameState();
+              return;
+            }
+            const isHostEditingBoard = isMyTurn() && (gameState.turnOwnedTableTileIds || []).length > 0;
+            broadcastToGuests({
+              type: 'TIMER_SYNC',
+              turnTimeLeft: gameState.turnTimeLeft,
+              currentTurnIdx: gameState.currentTurnIdx,
+              turnSeq: Number(gameState.turnSeq) || 1,
+              stateVersion: gameState.stateVersion,
+              checksum: isHostEditingBoard ? '' : computeStateChecksum(gameState)
+            });
+          } else {
+            broadcastRoomState();
+          }
+        }, 380);
+      } else {
+        const guestEditingOwnTurn = Boolean(
+          onlineState.hasActiveMatch &&
+          gameState &&
+          !gameState.winnerId &&
+          isMyTurn() &&
+          (gameState.turnOwnedTableTileIds || []).length > 0
+        );
+        if (onlineState.transportMode === 'broadcast' && onlineState.localChannel && onlineState.localBroadcastVerified) {
+          sendToHostTransport({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() });
+          if (guestEditingOwnTurn) scheduleBroadcastLiveBoardDraft();
+          else if (onlineState.hasActiveMatch) requestGapResyncFromHost();
+        } else if (onlineState.hostConn && onlineState.hostConn.open) {
+          try {
+            onlineState.hostConn.send({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() });
+          } catch (e) {}
+          if (guestEditingOwnTurn) scheduleBroadcastLiveBoardDraft();
+          else if (onlineState.hasActiveMatch) requestGapResyncFromHost();
+        } else if (!onlineState.isConnecting) {
+          onlineState.reconnectAttempts = 0;
+          joinOnlineRoom(onlineState.roomCode, true);
+        }
+      }
+    }
+
+    // =========================================================
+    // CROSS-PLATFORM SOFT KEYBOARD AVOIDANCE (Android + iPhone iOS Safari / PWA / Embedded iframe)
+    // =========================================================
+    const kbBaselineByOri = { port: 0, land: 0 };
+    let kbBlurDebounceTimer = null;
+    let kbFocusWarmupUntil = 0;
+    let kbSawViewportShrink = false;
+    let kbFollowTimers = [];
+
+    function scrollActiveChatListToBottom(activeEl) {
+      const id = activeEl && activeEl.id;
+      let boxId = '';
+      if (id === 'ingame-chat-input') boxId = 'ingame-chat-messages';
+      else if (id === 'waiting-chat-input') boxId = 'waiting-chat-messages';
+      else if (id === 'rummi-dm-input') boxId = 'rummi-dm-messages';
+      if (!boxId) return;
+      const box = document.getElementById(boxId);
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function restoreIOSViewportScroll() {
+      try {
+        if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      } catch (e) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          if (window.parent.scrollY !== 0 || window.parent.scrollX !== 0) window.parent.scrollTo(0, 0);
+          if (window.parent.document?.documentElement) window.parent.document.documentElement.scrollTop = 0;
+          if (window.parent.document?.body) window.parent.document.body.scrollTop = 0;
+        }
+      } catch (e) {}
+    }
+
+    function dismissActiveKeyboard() {
+      kbFocusWarmupUntil = 0;
+      kbSawViewportShrink = false;
+      const activeEl = document.activeElement;
+      if (isEditableTextElement(activeEl) && typeof activeEl.blur === 'function') {
+        activeEl.blur();
+      }
+      syncKeyboardViewportMetrics();
+      setTimeout(restoreIOSViewportScroll, 60);
+    }
+    window.dismissActiveKeyboard = dismissActiveKeyboard;
+
+    function syncKeyboardViewportMetrics() {
+      const docEl = document.documentElement;
+      if (!docEl) return;
+
+      const layoutW = Math.max(1, window.innerWidth || docEl.clientWidth || 390);
+      const layoutH = Math.max(1, window.innerHeight || docEl.clientHeight || 780);
+      const oriKey = layoutW >= 540 ? 'land' : 'port';
+
+      const vv = window.__mockVisualViewport || window.visualViewport;
+      let effTop = vv && Number.isFinite(Number(vv.offsetTop)) ? Math.max(0, Number(vv.offsetTop)) : 0;
+      let effHeight = vv && Number.isFinite(Number(vv.height)) && Number(vv.height) > 0 ? Number(vv.height) : layoutH;
+
+      let parentLayoutH = 0;
+      try {
+        if (window.parent && window.parent !== window && window.parent.location && window.parent.location.origin === window.location.origin) {
+          parentLayoutH = Number(window.parent.innerHeight) || 0;
+          const pvv = window.parent.__mockVisualViewport || window.parent.visualViewport;
+          const frameTop = window.frameElement?.getBoundingClientRect?.()?.top || 0;
+          if (pvv && Number.isFinite(Number(pvv.height)) && Number(pvv.height) > 0) {
+            const pRelTop = Math.max(0, (Number(pvv.offsetTop) || 0) - frameTop);
+            effTop = Math.max(effTop, pRelTop);
+            effHeight = Math.min(effHeight, Number(pvv.height));
+          }
+        }
+      } catch (e) {}
+
+      const activeEl = document.activeElement;
+      const editableFocused = isEditableTextElement(activeEl);
+
+      if (!editableFocused && effTop < 6 && Math.abs(layoutH - effHeight) < 40) {
+        kbBaselineByOri[oriKey] = Math.max(layoutH, effHeight);
+      } else if (!kbBaselineByOri[oriKey]) {
+        kbBaselineByOri[oriKey] = Math.max(layoutH, effHeight, parentLayoutH);
+      }
+
+      const baselineH = kbBaselineByOri[oriKey] || layoutH;
+      const localBottomGap = Math.max(0, layoutH - (effTop + effHeight));
+      const localShrink = localBottomGap + effTop;
+      const baseShrink = Math.max(0, baselineH - effHeight);
+      const parentShrink = parentLayoutH > 0 ? Math.max(0, parentLayoutH - effHeight) : 0;
+      const kbShrink = Math.max(localShrink, baseShrink, parentShrink);
+
+      if (editableFocused && kbShrink > 85) {
+        kbSawViewportShrink = true;
+      }
+
+      // 若使用者按了 Android 導覽列「∨」直接收起鍵盤（未觸發 blur），自動解除輸入狀態
+      if (editableFocused && kbSawViewportShrink && kbShrink < 35 && Date.now() > kbFocusWarmupUntil) {
+        kbSawViewportShrink = false;
+        if (activeEl && typeof activeEl.blur === 'function') {
+          activeEl.blur();
+        }
+      }
+
+      const stillFocused = isEditableTextElement(document.activeElement);
+      const coarseTouch = Boolean(
+        window.__forceTouchKeyboardMode ||
+        window.matchMedia?.('(pointer: coarse)')?.matches ||
+        ('ontouchstart' in window) ||
+        (navigator.maxTouchPoints > 0)
+      );
+      const inWarmup = coarseTouch && Date.now() <= kbFocusWarmupUntil;
+      const kbOpen = Boolean(stillFocused && (kbShrink > 65 || inWarmup));
+
+      const effBottomInset = kbOpen ? Math.max(0, Math.round(layoutH - (effTop + effHeight))) : 0;
+      const baseSafeTop = docEl.classList.contains('has-mobile-top-spacer') ? 56 : 10;
+      const topClearance = kbOpen ? Math.max(8, Math.round(baseSafeTop - effTop)) : 10;
+      const kbCompact = Boolean(kbOpen && effHeight <= 320);
+      const activeId = (stillFocused && document.activeElement?.id) || '';
+
+      docEl.style.setProperty('--vv-top', `${kbOpen ? Math.round(effTop) : 0}px`);
+      docEl.style.setProperty('--vv-height', kbOpen ? `${Math.max(120, Math.round(effHeight))}px` : '100dvh');
+      docEl.style.setProperty('--vv-bottom-inset', `${effBottomInset}px`);
+      docEl.style.setProperty('--kb-top-clearance', `${topClearance}px`);
+
+      const wasKbOpen = docEl.classList.contains('kb-open');
+      docEl.classList.toggle('kb-open', kbOpen);
+      docEl.classList.toggle('kb-open-compact', kbCompact);
+      docEl.classList.toggle('kb-waiting-chat', Boolean(kbOpen && activeId === 'waiting-chat-input'));
+      docEl.classList.toggle('kb-join-code', Boolean(kbOpen && activeId === 'join-room-code-input'));
+
+      if (kbOpen) {
+        scrollActiveChatListToBottom(document.activeElement);
+      } else if (wasKbOpen && !stillFocused) {
+        restoreIOSViewportScroll();
+      }
+    }
+    window.syncKeyboardViewportMetrics = syncKeyboardViewportMetrics;
+
+    function scheduleKeyboardFollowPasses() {
+      kbFollowTimers.forEach(t => clearTimeout(t));
+      kbFollowTimers = [50, 150, 300, 480].map(ms => setTimeout(syncKeyboardViewportMetrics, ms));
+    }
+
+    function installMobileKeyboardAvoidance() {
+      syncKeyboardViewportMetrics();
+
+      document.addEventListener('focusin', (e) => {
+        if (!isEditableTextElement(e.target)) return;
+        if (kbBlurDebounceTimer) {
+          clearTimeout(kbBlurDebounceTimer);
+          kbBlurDebounceTimer = null;
+        }
+        kbSawViewportShrink = false;
+        kbFocusWarmupUntil = Date.now() + 450;
+        syncKeyboardViewportMetrics();
+        scheduleKeyboardFollowPasses();
+      });
+
+      document.addEventListener('focusout', () => {
+        if (kbBlurDebounceTimer) clearTimeout(kbBlurDebounceTimer);
+        kbBlurDebounceTimer = setTimeout(() => {
+          kbBlurDebounceTimer = null;
+          if (!isEditableTextElement(document.activeElement)) {
+            kbFocusWarmupUntil = 0;
+            kbSawViewportShrink = false;
+            syncKeyboardViewportMetrics();
+            restoreIOSViewportScroll();
+            syncLandscapeLayoutMode();
+          } else {
+            syncKeyboardViewportMetrics();
+          }
+        }, 120);
+      });
+
+      // 等待室聊天框浮起時，點擊外部半透明背景即可一鍵收起鍵盤（特別友善 iPhone 用戶）
+      document.addEventListener('pointerdown', (e) => {
+        if (!document.documentElement.classList.contains('kb-waiting-chat')) return;
+        const target = e.target;
+        if (target && target.closest && target.closest('#waiting-chat-box')) return;
+        dismissActiveKeyboard();
+      }, { passive: true });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncKeyboardViewportMetrics);
+        window.visualViewport.addEventListener('scroll', syncKeyboardViewportMetrics);
+      }
+      window.addEventListener('resize', syncKeyboardViewportMetrics);
+
+      try {
+        if (window.parent && window.parent !== window && window.parent.location && window.parent.location.origin === window.location.origin) {
+          if (window.parent.visualViewport) {
+            window.parent.visualViewport.addEventListener('resize', syncKeyboardViewportMetrics);
+            window.parent.visualViewport.addEventListener('scroll', syncKeyboardViewportMetrics);
+          }
+          window.parent.addEventListener('resize', syncKeyboardViewportMetrics);
+        }
+      } catch (e) {}
+    }
+
+    function initApp() {
+      syncRealWorldDayNight();
+      setInterval(syncRealWorldDayNight, 30000);
+      armGlobalBackGuard();
+      installMobileKeyboardAvoidance();
+      syncLandscapeLayoutMode();
+      loadOrCreateProfile();
+      renderLobbyHeader();
+      requestNativeFullscreenSilent();
+      switchView('lobby');
+
+      // 支援從「遊戲世界大樓」好友邀請或「🛗 跟隨進房」網址參數 ?join=668899 一鍵自動進房
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const autoJoinCode = (params.get('join') || '').trim().replace(/[^0-9]/g, '');
+        if (/^\d{6}$/.test(autoJoinCode)) {
+          const inp = document.getElementById('join-room-code-input');
+          if (inp) inp.value = autoJoinCode;
+          params.delete('join');
+          const cleanQuery = params.toString();
+          const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + window.location.hash;
+          try { window.history.replaceState({ rummiGlobalGuard: 1 }, '', cleanUrl); } catch (e) {}
+          setTimeout(() => {
+            if (!onlineState.roomCode && !onlineState.isConnecting) {
+              joinOnlineRoom(autoJoinCode);
+            }
+          }, 220);
+        }
+      } catch (e) {}
+
+      setTimeout(() => { try { checkRejoinPrompt(); } catch (e) {} }, 700);
+
+      window.addEventListener('resize', () => syncLandscapeLayoutMode());
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => syncLandscapeLayoutMode(true), 80);
+      });
+      window.addEventListener('dragend', clearAllDragVisuals);
+      window.addEventListener('touchcancel', () => {
+        touchDragState = null;
+        clearAllDragVisuals();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncRealWorldDayNight();
+          syncFullscreenCutoutSafeArea();
+          handleAppResumeReconnect();
+          ArcadeWallet.syncPresence();
+        }
+      });
+      window.addEventListener('online', () => {
+        handleAppResumeReconnect();
+      });
+      window.addEventListener('pagehide', () => {
+        const isEmbedded = new URLSearchParams(window.location.search).get('embedded') === '1';
+        if (!isEmbedded) {
+          ArcadeWallet.markPresenceOffline();
+        }
+      });
+      window.addEventListener('storage', (e) => {
+        if (gameState && gameState.mode === 'online' && !gameState.winnerId) return;
+        if (e.key === ArcadeWallet.activeMirrorKey() && e.newValue && !ArcadeWallet.cloudOnline) {
+          try {
+            const d = JSON.parse(e.newValue);
+            if (d && Number.isFinite(Number(d.coins))) {
+              deviceProfile.chips = Math.max(0, Math.round(Number(d.coins)));
+              deviceProfile.equippedFrame = d.equippedFrame || deviceProfile.equippedFrame;
+              deviceProfile.ownedItems = Array.isArray(d.ownedItems) ? d.ownedItems : deviceProfile.ownedItems;
+              deviceProfile.friends = Array.isArray(d.friends) ? d.friends : deviceProfile.friends;
+              ArcadeWallet.playerLogs = Array.isArray(d.logs) ? d.logs : ArcadeWallet.playerLogs;
+              renderLobbyHeader();
+              ArcadeWallet.notifyWaitingRoomProfileChanged();
+            }
+          } catch (err) {}
+        }
+      });
+      window.addEventListener('message', (e) => {
+        const d = e.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
+          const code = String(d.roomCode).trim();
+          if (!onlineState.hasActiveMatch && onlineState.roomCode !== code) {
+            if (onlineState.roomCode) leaveOnlineRoom();
+            const inp = document.getElementById('join-room-code-input');
+            if (inp) inp.value = code;
+            joinOnlineRoom(code);
+          }
+          return;
+        }
+        if (d.type !== 'ARCADE_HUB_SYNC_WALLET' || !d.profile) return;
+        if (gameState && gameState.mode === 'online' && !gameState.winnerId) return;
+        if (Number.isFinite(Number(d.profile.chips))) deviceProfile.chips = Number(d.profile.chips);
+        if (d.hubUrl) deviceProfile.hubUrl = d.hubUrl;
+        ArcadeWallet.save();
+        if (onlineState.roomCode) renderWaitingRoom();
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
