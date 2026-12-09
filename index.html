@@ -9776,7 +9776,7 @@
       }
 
       const subEl = document.getElementById('gameover-subtitle');
-      if (subEl) subEl.textContent = `本局底注 ${fee.toLocaleString()} 🪙 · ☁️ 已同步寫入「空島大廳」收支明細`;
+      if (subEl) subEl.textContent = `本局底注 ${fee.toLocaleString()} 🪙`;
       document.getElementById('btn-gameover-goto-hub')?.classList.toggle('hidden', deviceProfile.chips >= MIN_ENTRY_FEE);
       document.getElementById('gameover-modal')?.classList.remove('hidden');
     }
