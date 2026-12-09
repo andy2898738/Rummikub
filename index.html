@@ -1999,17 +1999,17 @@
       <!-- Waiting Room: Frameless Floating Island -->
       <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-1.5">
         <div id="waiting-top-bar" class="flex flex-nowrap items-center justify-between gap-1.5 px-1 shrink-0">
-          <div class="flex items-center gap-1 min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
             <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
-            <span id="waiting-ping-badge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-emerald-300 whitespace-nowrap backdrop-blur">🟢 就緒</span>
-            <span id="waiting-icebreak-badge" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur">❄️ 需破冰</span>
+            <span id="waiting-ping-badge" class="h-7 inline-flex items-center justify-center px-2.5 text-[11px] leading-none font-mono font-bold rounded-full border bg-slate-900/75 border-slate-700/80 text-emerald-300 whitespace-nowrap backdrop-blur">🟢 就緒</span>
+            <span id="waiting-icebreak-badge" class="h-7 inline-flex items-center justify-center px-2.5 text-[11px] leading-none font-bold rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur">❄️ 需破冰</span>
           </div>
 
           <div id="waiting-top-actions" class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="refreshOnlineConnection()" class="px-2.5 py-1 rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-600/60 text-cyan-300 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
+            <button type="button" onclick="refreshOnlineConnection()" class="h-7 inline-flex items-center justify-center px-2.5 text-[11px] leading-none rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-600/60 text-cyan-300 font-bold whitespace-nowrap cursor-pointer transition backdrop-blur">
               🔄 重連
             </button>
-            <button type="button" onclick="leaveOnlineRoom()" class="px-2.5 py-1 rounded-full bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
+            <button type="button" onclick="leaveOnlineRoom()" class="h-7 inline-flex items-center justify-center px-2.5 text-[11px] leading-none rounded-full bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 font-bold whitespace-nowrap cursor-pointer transition backdrop-blur">
               離開
             </button>
           </div>
@@ -6549,8 +6549,8 @@
       if (iceRoomBadge) {
         iceRoomBadge.textContent = reqIce ? '❄️ 需破冰' : '⚡ 免破冰';
         iceRoomBadge.className = reqIce
-          ? 'text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur'
-          : 'text-[10.5px] font-black px-2.5 py-0.5 rounded-full border bg-amber-500/20 border-amber-400/50 text-amber-300 whitespace-nowrap backdrop-blur';
+          ? 'h-7 inline-flex items-center justify-center px-2.5 text-[11px] leading-none font-bold rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur'
+          : 'h-7 inline-flex items-center justify-center px-2.5 text-[11px] leading-none font-black rounded-full border bg-amber-500/20 border-amber-400/50 text-amber-300 whitespace-nowrap backdrop-blur';
       }
       const startBtn = document.getElementById('btn-host-start-online');
       const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
