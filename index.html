@@ -1663,6 +1663,59 @@
     html.day-mode .lobby-pill-glass .lobby-coin-val {
       color: #b45309 !important;
     }
+    html.day-mode #lobby-footer-bar,
+    html.day-mode #lobby-footer-bar button {
+      color: #334155 !important;
+    }
+    html.day-mode #lobby-footer-bar button:hover {
+      color: #0284c7 !important;
+    }
+    html.day-mode .ante-opt {
+      background: rgba(241, 245, 249, 0.96) !important;
+      border-color: rgba(148, 163, 184, 0.55) !important;
+    }
+    html.day-mode .ante-opt.active {
+      background: rgba(254, 243, 199, 0.96) !important;
+      border-color: #d97706 !important;
+    }
+    html.day-mode #rummi-ante-pot-info {
+      background: rgba(209, 250, 229, 0.95) !important;
+      border-color: rgba(5, 150, 105, 0.45) !important;
+      color: #065f46 !important;
+    }
+    html.day-mode #btn-adjust-ante {
+      background: rgba(254, 243, 199, 0.95) !important;
+      border-color: rgba(217, 119, 6, 0.65) !important;
+      color: #92400e !important;
+    }
+    html.day-mode #waiting-top-actions button[onclick*="leaveOnlineRoom"] {
+      background: rgba(254, 226, 226, 0.95) !important;
+      border-color: rgba(225, 29, 72, 0.5) !important;
+      color: #be123c !important;
+    }
+    html.day-mode #waiting-icebreak-badge,
+    html.day-mode #online-require-icebreak {
+      background: rgba(224, 242, 254, 0.95) !important;
+      border-color: rgba(2, 132, 199, 0.45) !important;
+      color: #0369a1 !important;
+    }
+    html.day-mode .floating-chat-list {
+      background: rgba(255, 255, 255, 0.84) !important;
+      border: 1px solid rgba(14, 116, 144, 0.24);
+      border-radius: 14px;
+      padding: 6px 10px;
+      color: #0f172a !important;
+      text-shadow: none !important;
+    }
+    html.day-mode .floating-chat-list .text-cyan-300\/90 {
+      color: #0369a1 !important;
+    }
+    html.day-mode .floating-chat-list .text-slate-200 {
+      color: #0f172a !important;
+    }
+    html.day-mode .floating-chat-list .text-indigo-300 {
+      color: #4338ca !important;
+    }
 
     /* =========================================================
        MOBILE SOFT-KEYBOARD AVOIDANCE (Android + iPhone iOS Safari / PWA / iframe)
@@ -1838,15 +1891,15 @@
   ========================================================= -->
   <section id="view-lobby" class="flex-1 min-h-0 overflow-hidden flex flex-col justify-between max-w-xl w-full mx-auto p-3 safe-top safe-bottom gap-2.5">
     <header id="lobby-top-header" class="flex items-center justify-between gap-2 py-0.5 shrink-0">
-      <div class="lobby-pill-glass inline-flex items-center gap-2 rounded-full bg-slate-950/55 border border-teal-300/30 backdrop-blur-md px-2 py-1 shadow-lg min-w-0">
+      <div class="lobby-pill-glass flex-1 min-w-0 inline-flex items-center gap-2 rounded-full bg-slate-950/55 border border-teal-300/30 backdrop-blur-md px-2 py-1 shadow-lg overflow-hidden">
         <div id="lobby-avatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-500 to-teal-500 border-[1.5px] border-amber-400 text-white font-black text-xs flex items-center justify-center shadow-[0_0_10px_rgba(251,191,36,0.4)] shrink-0">島</div>
-        <div class="min-w-0 leading-tight">
+        <div class="min-w-0 flex-1 leading-tight">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span id="lobby-nickname-display" class="text-xs sm:text-sm font-black text-white truncate max-w-[6.5rem] sm:max-w-[11rem]">旅人</span>
+            <span id="lobby-nickname-display" class="text-xs sm:text-sm font-black text-white truncate">旅人</span>
             <span class="lobby-coin-val text-xs font-black text-amber-300 tabular-nums whitespace-nowrap shrink-0">🪙 <span id="lobby-chips">500</span></span>
           </div>
           <button type="button" id="lobby-device-id" onclick="openTowerAccountModal()"
-            class="text-[9.5px] font-mono text-slate-300/90 hover:text-cyan-300 flex items-center gap-1 cursor-pointer transition leading-none mt-0.5 truncate max-w-[10.5rem]"
+            class="block w-full text-left text-[9.5px] font-mono text-slate-300/90 hover:text-cyan-300 cursor-pointer transition leading-none mt-0.5 truncate"
             title="點擊切換空島通行證代號">
             🏝️ 通行證: --
           </button>
@@ -1877,9 +1930,9 @@
 
           <!-- 沿著外圍符文圓環上方的扇形立體拉密卡牌（含大笑臉百搭牌） -->
           <div class="fan-tiles" title="點擊牌面互動">
-            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-red">7</span><span class="orbit-tile-dot bg-red-600"></span></div>
-            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-blue">8</span><span class="orbit-tile-dot bg-sky-600"></span></div>
-            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-black">9</span><span class="orbit-tile-dot bg-slate-800"></span></div>
+            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-red">7</span><span class="orbit-tile-dot" style="background:#dc2626;"></span></div>
+            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-blue">8</span><span class="orbit-tile-dot" style="background:#0284c7;"></span></div>
+            <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-black">9</span><span class="orbit-tile-dot" style="background:#1e293b;"></span></div>
             <div class="orbit-tile joker" onclick="this.classList.toggle('pop')">
               <svg viewBox="0 0 36 36" width="32" height="32" aria-label="百搭大笑臉">
                 <circle cx="18" cy="18" r="15" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
