@@ -2059,15 +2059,15 @@
             <!-- 房主控制列 -->
             <div id="waiting-host-controls" class="hidden flex flex-col gap-1.5">
               <div id="waiting-host-options-row" class="grid grid-cols-3 gap-1.5">
-                <label class="h-8 min-w-0 flex items-center justify-center gap-1 px-1.5 rounded-full bg-slate-900/75 border border-slate-700/80 text-[10px] sm:text-[11px] font-bold text-slate-200 cursor-pointer backdrop-blur whitespace-nowrap overflow-hidden" title="未滿 4 人加入擬人化島嶼 AI 陪打">
+                <label class="h-8 min-w-0 flex items-center justify-center gap-1 px-1.5 rounded-full bg-slate-900/75 border border-slate-700/80 text-[10.5px] sm:text-[11px] font-bold text-slate-200 cursor-pointer backdrop-blur whitespace-nowrap overflow-hidden" title="未滿 4 人加入擬人化島嶼 AI 陪打">
                   <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-3 h-3 accent-cyan-400 cursor-pointer shrink-0" />
                   <span class="truncate">🤖 補滿 AI</span>
                 </label>
-                <select id="online-turn-seconds" class="h-8 min-w-0 w-full text-center rounded-full bg-slate-900/75 border border-slate-700/80 px-1 font-bold text-[10px] sm:text-[11px] text-white focus:outline-none backdrop-blur">
+                <select id="online-turn-seconds" style="-webkit-appearance:none;appearance:none;text-align-last:center;" class="h-8 min-w-0 w-full text-center rounded-full bg-slate-900/75 border border-slate-700/80 px-1.5 font-bold text-[10.5px] sm:text-[11px] text-white focus:outline-none backdrop-blur cursor-pointer">
                   <option value="45">⏱ 45s</option>
                   <option value="60" selected>⏱ 60s</option>
                 </select>
-                <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="h-8 min-w-0 w-full text-center rounded-full bg-slate-900/75 border border-cyan-500/45 px-1 font-bold text-[10px] sm:text-[11px] text-cyan-300 focus:outline-none backdrop-blur">
+                <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" style="-webkit-appearance:none;appearance:none;text-align-last:center;" class="h-8 min-w-0 w-full text-center rounded-full bg-slate-900/75 border border-cyan-500/45 px-1.5 font-bold text-[10.5px] sm:text-[11px] text-cyan-300 focus:outline-none backdrop-blur cursor-pointer">
                   <option value="1" selected>❄️ 需破冰</option>
                   <option value="0">⚡ 免破冰</option>
                 </select>
