@@ -1004,7 +1004,14 @@
       align-items: center;
       gap: 4px;
       white-space: nowrap;
-      pointer-events: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .coin-stack-pill.is-host-editable {
+      cursor: pointer;
+    }
+    .coin-stack-pill.is-host-editable:hover {
+      filter: brightness(1.15);
+      transform: scale(1.03);
     }
 
     .seat-node {
@@ -1991,17 +1998,14 @@
 
       <!-- Waiting Room: Frameless Floating Island -->
       <div id="online-waiting-card" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-1.5">
-        <div id="waiting-top-bar" class="flex flex-wrap items-center justify-between gap-1.5 px-1 shrink-0">
-          <div class="flex items-center gap-1.5 min-w-0">
+        <div id="waiting-top-bar" class="flex flex-nowrap items-center justify-between gap-1.5 px-1 shrink-0">
+          <div class="flex items-center gap-1 min-w-0">
             <span id="waiting-conn-light" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
-            <span id="waiting-ping-badge" class="text-[10.5px] font-mono font-bold px-2.5 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-emerald-300 whitespace-nowrap backdrop-blur">🟢 就緒</span>
-            <span id="waiting-icebreak-badge" class="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur">❄️ 需破冰</span>
+            <span id="waiting-ping-badge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-emerald-300 whitespace-nowrap backdrop-blur">🟢 就緒</span>
+            <span id="waiting-icebreak-badge" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border bg-slate-900/75 border-slate-700/80 text-cyan-300 whitespace-nowrap backdrop-blur">❄️ 需破冰</span>
           </div>
 
           <div id="waiting-top-actions" class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1 rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-600/60 text-slate-100 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
-              📋 複製
-            </button>
             <button type="button" onclick="refreshOnlineConnection()" class="px-2.5 py-1 rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-600/60 text-cyan-300 font-bold text-[11px] whitespace-nowrap cursor-pointer transition backdrop-blur">
               🔄 重連
             </button>
@@ -2029,7 +2033,7 @@
             </svg>
             <div class="table-center-hud">
               <div id="waiting-room-code" onclick="copyRoomCode()" class="stone-code" title="點擊複製房號">------</div>
-              <div id="waiting-pot-pill" class="coin-stack-pill">🪙 彩池 50 · 底注 50</div>
+              <div id="waiting-pot-pill" onclick="if(onlineState.isHost) openRummiAnteModal('adjust')" class="coin-stack-pill">🪙 彩池 50 · 底注 50</div>
             </div>
           </div>
 
@@ -2047,45 +2051,40 @@
               <input id="waiting-chat-input" type="text" maxlength="50" placeholder="聊天..."
                 onkeydown="if(event.key === 'Enter') sendChatMessage('waiting')"
                 class="flex-1 min-w-0 rounded-full bg-slate-900/75 border border-slate-600/70 px-3 py-1 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 backdrop-blur" />
-              <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-3 py-1 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="sendChatMessage('waiting')" class="px-3.5 py-1 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs whitespace-nowrap shrink-0 cursor-pointer">發送</button>
             </div>
           </div>
 
           <div id="waiting-action-footer" class="flex flex-col gap-1.5 shrink-0">
             <!-- 房主控制列 -->
             <div id="waiting-host-controls" class="hidden flex flex-col gap-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-1.5 px-1">
-                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/70 border border-slate-700/70 text-[11px] font-bold text-slate-200 cursor-pointer backdrop-blur" title="未滿 4 人加入擬人化島嶼 AI 陪打">
+              <div id="waiting-host-options-row" class="grid grid-cols-3 gap-1.5">
+                <label class="h-8 flex items-center justify-center gap-1.5 px-2 rounded-full bg-slate-900/75 border border-slate-700/80 text-[11px] font-bold text-slate-200 cursor-pointer backdrop-blur whitespace-nowrap" title="未滿 4 人加入擬人化島嶼 AI 陪打">
                   <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-3.5 h-3.5 accent-cyan-400 cursor-pointer" />
                   <span>🤖 補滿 AI</span>
                 </label>
-                <div id="waiting-host-options-row" class="flex items-center gap-1.5">
-                  <select id="online-turn-seconds" class="rounded-full bg-slate-900/75 border border-slate-700/70 px-2.5 py-1 font-bold text-[11px] text-white focus:outline-none backdrop-blur">
-                    <option value="45">⏱ 45s</option>
-                    <option value="60" selected>⏱ 60s</option>
-                  </select>
-                  <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="rounded-full bg-slate-900/75 border border-cyan-500/45 px-2.5 py-1 font-bold text-[11px] text-cyan-300 focus:outline-none backdrop-blur">
-                    <option value="1" selected>❄️ 需破冰</option>
-                    <option value="0">⚡ 免破冰</option>
-                  </select>
-                  <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="hidden">
-                    <option value="50" selected>50</option>
-                    <option value="100">100</option>
-                    <option value="300">300</option>
-                  </select>
-                </div>
+                <select id="online-turn-seconds" class="h-8 w-full text-center rounded-full bg-slate-900/75 border border-slate-700/80 px-2 font-bold text-[11px] text-white focus:outline-none backdrop-blur">
+                  <option value="45">⏱ 45s</option>
+                  <option value="60" selected>⏱ 60s</option>
+                </select>
+                <select id="online-require-icebreak" onchange="onHostChangeIcebreakRule(this.value)" class="h-8 w-full text-center rounded-full bg-slate-900/75 border border-cyan-500/45 px-2 font-bold text-[11px] text-cyan-300 focus:outline-none backdrop-blur">
+                  <option value="1" selected>❄️ 需破冰</option>
+                  <option value="0">⚡ 免破冰</option>
+                </select>
+                <select id="online-entry-fee" onchange="onHostChangeEntryFee(this.value)" class="hidden">
+                  <option value="50" selected>50</option>
+                  <option value="100">100</option>
+                  <option value="300">300</option>
+                </select>
               </div>
 
-              <div class="flex items-center gap-2">
-                <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative flex-1 py-2.5 px-3 rounded-full bg-slate-900/75 hover:bg-slate-800 border border-sky-400/50 text-sky-300 font-black text-xs whitespace-nowrap cursor-pointer transition backdrop-blur">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btn-invite-friends" onclick="openInviteFriendsModal()" class="relative h-10 w-full flex items-center justify-center px-3 rounded-full bg-slate-900/75 hover:bg-slate-800 border border-sky-400/50 text-sky-300 font-black text-xs whitespace-nowrap cursor-pointer transition backdrop-blur">
                   👥 邀好友
                   <span id="rummi-dm-unread-dot" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center shadow">0</span>
                 </button>
-                <button type="button" id="btn-adjust-ante" onclick="openRummiAnteModal('adjust')" class="flex-1 py-2.5 px-3 rounded-full bg-amber-950/60 hover:bg-amber-900/70 border border-amber-400/55 text-amber-200 font-black text-xs whitespace-nowrap cursor-pointer transition backdrop-blur">
-                  💎 調籌碼
-                </button>
                 <button type="button" id="btn-host-start-online" onclick="hostStartOnlineGame()"
-                  class="flex-[1.3] py-2.5 px-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 whitespace-nowrap cursor-pointer transition">
+                  class="h-10 w-full flex items-center justify-center px-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 whitespace-nowrap cursor-pointer transition">
                   🚀 開始對戰
                 </button>
               </div>
@@ -2093,8 +2092,8 @@
 
             <!-- 房客控制列 -->
             <div class="flex items-center gap-2">
-              <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden flex-1 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer transition shadow-lg shadow-emerald-500/25">✋ 準備</button>
-              <div id="waiting-guest-banner" class="hidden flex-1 text-center py-2 px-3 rounded-full bg-slate-900/75 border border-slate-700/80 text-[11px] font-bold text-cyan-300 backdrop-blur">
+              <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden h-10 flex-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer transition shadow-lg shadow-emerald-500/25">✋ 準備</button>
+              <div id="waiting-guest-banner" class="hidden h-10 flex-1 flex items-center justify-center text-center px-3 rounded-full bg-slate-900/75 border border-slate-700/80 text-[11px] font-bold text-cyan-300 backdrop-blur">
                 ⏳ 請按「準備」等待開戰
               </div>
             </div>
@@ -6541,6 +6540,7 @@
       if (potPill) {
         const seatCount = Math.max(1, roster.length);
         potPill.textContent = `🪙 彩池 ${(fee * seatCount).toLocaleString()} · 底注 ${fee.toLocaleString()}`;
+        potPill.classList.toggle('is-host-editable', Boolean(onlineState.isHost));
       }
       const iceSel = document.getElementById('online-require-icebreak');
       const expectedIceVal = reqIce ? '1' : '0';
