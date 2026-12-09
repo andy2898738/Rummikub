@@ -234,14 +234,10 @@
     .rummi-tile {
       width: 34px;
       height: 46px;
-      border-radius: 9px;
-      background: linear-gradient(175deg, #ffffff 0%, #f8f1dd 68%, #ebe0c2 100%);
-      border: 1px solid #dfd0ad;
-      box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-        inset 0 -1px 0 rgba(214, 198, 162, 0.6),
-        0 4px 0 #c2b18b,
-        0 7px 12px rgba(2, 6, 23, 0.58);
+      border-radius: 2px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 3px 0 #cbd5e1;
       display: inline-flex;
       flex-direction: column;
       align-items: center;
@@ -255,8 +251,8 @@
     }
 
     .rummi-tile svg {
-      width: 21px;
-      height: 21px;
+      width: 22px;
+      height: 22px;
       display: block;
     }
 
@@ -268,19 +264,19 @@
       height: 2.5px;
       border-radius: 999px;
       background: currentColor;
-      opacity: 0.28;
+      opacity: 0.32;
     }
 
     @media (min-width: 640px) {
       .rummi-tile {
         width: 40px;
         height: 54px;
-        border-radius: 11px;
+        border-radius: 2px;
         font-size: 22px;
       }
       .rummi-tile svg {
-        width: 25px;
-        height: 25px;
+        width: 26px;
+        height: 26px;
       }
       .rummi-tile::before {
         bottom: 4px;
@@ -289,7 +285,7 @@
       }
     }
 
-    .rummi-tile:active { transform: translateY(2px) scale(0.95); }
+    .rummi-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbd5e1; }
 
     .rummi-tile.is-dragging {
       opacity: 0.35;
@@ -297,71 +293,57 @@
     }
 
     .rummi-tile.selected {
-      transform: translateY(-6px);
-      border-color: #22d3ee;
+      transform: translateY(-5px);
+      border-color: #0ea5e9;
       box-shadow:
-        0 0 0 2px #22d3ee,
-        0 5px 0 #0e7490,
-        0 12px 20px rgba(34, 211, 238, 0.45);
+        0 0 0 1.5px #0ea5e9,
+        0 4px 0 #0284c7;
       z-index: 10;
     }
 
     .rummi-tile.newly-drawn {
-      border: 2px solid #f43f5e;
+      border: 1.5px solid #f43f5e;
       box-shadow:
-        0 0 0 2px rgba(244, 63, 94, 0.65),
-        0 4px 0 #9f1239,
-        0 7px 12px rgba(2, 6, 23, 0.55),
-        inset 0 1.5px 0 #ffffff;
+        0 0 0 1px rgba(244, 63, 94, 0.55),
+        0 3px 0 #be123c;
     }
 
     .rummi-tile.newly-drawn.selected {
-      transform: translateY(-6px);
-      border-color: #22d3ee;
+      transform: translateY(-5px);
+      border-color: #0ea5e9;
       box-shadow:
-        0 0 0 2px #22d3ee,
-        0 0 0 4.5px rgba(244, 63, 94, 0.65),
-        0 5px 0 #0e7490,
-        0 12px 20px rgba(34, 211, 238, 0.45);
+        0 0 0 1.5px #0ea5e9,
+        0 0 0 3px rgba(244, 63, 94, 0.65),
+        0 4px 0 #0284c7;
     }
 
     .rummi-tile.joker {
-      background: linear-gradient(175deg, #fef9c3 0%, #fde68a 75%, #fcd34d 100%);
-      border-color: #f59e0b;
-      box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-        0 4px 0 #b45309,
-        0 7px 12px rgba(2, 6, 23, 0.58);
+      background: #ffffff;
+      border-color: #94a3b8;
+      box-shadow: 0 3px 0 #cbd5e1;
     }
     .rummi-tile.joker::before { display: none; }
 
     #table-melds-container {
       --tbl-scale: 1;
-      gap: calc(10px * var(--tbl-scale)) calc(15px * var(--tbl-scale));
+      gap: calc(6px * var(--tbl-scale)) calc(9px * var(--tbl-scale));
     }
 
     .rummi-tile.table-tile {
       width: calc(34px * var(--tbl-scale));
       height: calc(46px * var(--tbl-scale));
-      border-radius: calc(8px * var(--tbl-scale));
+      border-radius: calc(2px * var(--tbl-scale));
       font-size: calc(18px * var(--tbl-scale));
-      box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-        inset 0 -1px 0 rgba(214, 198, 162, 0.6),
-        0 calc(3.8px * var(--tbl-scale)) 0 #c2b18b,
-        0 calc(6px * var(--tbl-scale)) calc(11px * var(--tbl-scale)) rgba(2, 6, 23, 0.58);
+      box-shadow: 0 calc(2.5px * var(--tbl-scale)) 0 #cbd5e1;
     }
 
     .rummi-tile.table-tile svg {
-      width: calc(21px * var(--tbl-scale));
-      height: calc(21px * var(--tbl-scale));
+      width: calc(22px * var(--tbl-scale));
+      height: calc(22px * var(--tbl-scale));
     }
 
     .rummi-tile.table-tile.joker {
-      box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-        0 calc(3.8px * var(--tbl-scale)) 0 #b45309,
-        0 calc(6px * var(--tbl-scale)) calc(11px * var(--tbl-scale)) rgba(2, 6, 23, 0.58);
+      box-shadow: 0 calc(2.5px * var(--tbl-scale)) 0 #cbd5e1;
     }
 
     .rummi-tile.table-tile::before {
@@ -803,10 +785,10 @@
       width: 52px;
       height: 70px;
       margin: 0;
-      border-radius: 11px;
-      background: linear-gradient(165deg, #fffdf5 0%, #f5ebd6 100%);
-      border: 1.5px solid #e2d3b3;
-      box-shadow: 0 5px 0 #c8b691, 0 12px 22px rgba(0, 0, 0, 0.52);
+      border-radius: 3px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 0 #cbd5e1;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -822,13 +804,13 @@
     .orbit-tile:nth-child(4) { transform: rotate(24deg) translateY(20px); }
     .orbit-tile:hover, .orbit-tile.pop {
       transform: translateY(-10px) scale(1.14) rotate(0deg) !important;
-      box-shadow: 0 6px 0 #c8b691, 0 16px 26px rgba(45, 212, 191, 0.55);
+      box-shadow: 0 5px 0 #94a3b8;
       z-index: 9;
     }
     .orbit-tile.joker {
-      background: linear-gradient(165deg, #fef9c3 0%, #fde68a 100%);
-      border-color: #f59e0b;
-      box-shadow: 0 5px 0 #d97706, 0 12px 22px rgba(251, 191, 36, 0.35);
+      background: #ffffff;
+      border-color: #94a3b8;
+      box-shadow: 0 4px 0 #cbd5e1;
     }
     .orbit-tile-num { font-size: 24px; font-weight: 900; line-height: 1; }
     .orbit-tile-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; opacity: 0.78; }
@@ -1941,13 +1923,16 @@
             <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-blue">8</span><span class="orbit-tile-dot" style="background:#0284c7;"></span></div>
             <div class="orbit-tile" onclick="this.classList.toggle('pop')"><span class="orbit-tile-num tile-black">9</span><span class="orbit-tile-dot" style="background:#1e293b;"></span></div>
             <div class="orbit-tile joker" onclick="this.classList.toggle('pop')">
-              <svg viewBox="0 0 36 36" width="32" height="32" aria-label="百搭大笑臉">
-                <circle cx="18" cy="18" r="15" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
-                <circle cx="12.5" cy="14" r="2.2" fill="#451a03" />
-                <circle cx="23.5" cy="14" r="2.2" fill="#451a03" />
-                <path d="M10.5 20.5 Q18 28 25.5 20.5" fill="none" stroke="#451a03" stroke-width="2.6" stroke-linecap="round" />
+              <svg viewBox="0 0 36 36" width="34" height="34" aria-label="浮空島百搭">
+                <polygon points="18,3 22.5,9.5 18,16 13.5,9.5" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.1"/>
+                <polygon points="18,4.2 21,9.5 18,14.2" fill="#38bdf8"/>
+                <polygon points="5,19 18,14.5 31,19 18,23" fill="#10b981"/>
+                <polygon points="5,19 18,14.5 18,23" fill="#34d399"/>
+                <polygon points="7,19.5 18,23 16,32" fill="#475569"/>
+                <polygon points="18,23 29,19.5 16,32" fill="#1e293b"/>
+                <polygon points="14.5,29 18,30.5 16,34.5" fill="#14b8a6"/>
               </svg>
-              <span class="orbit-tile-dot bg-amber-600"></span>
+              <span class="orbit-tile-dot" style="background:#0d9488;"></span>
             </div>
           </div>
 
@@ -10657,7 +10642,7 @@
       return cachedReadyTileIds;
     }
 
-    const SMILEY_JOKER_SVG = `<svg viewBox="0 0 36 36" aria-label="百搭笑臉"><circle cx="18" cy="18" r="15" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="12.5" cy="14" r="2.2" fill="#451a03"/><circle cx="23.5" cy="14" r="2.2" fill="#451a03"/><path d="M10.5 20.5 Q18 28 25.5 20.5" fill="none" stroke="#451a03" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+    const SMILEY_JOKER_SVG = `<svg viewBox="0 0 36 36" aria-label="浮空島百搭"><polygon points="18,3 22.5,9.5 18,16 13.5,9.5" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.1"/><polygon points="18,4.2 21,9.5 18,14.2" fill="#38bdf8"/><polygon points="5,19 18,14.5 31,19 18,23" fill="#10b981"/><polygon points="5,19 18,14.5 18,23" fill="#34d399"/><polygon points="7,19.5 18,23 16,32" fill="#475569"/><polygon points="18,23 29,19.5 16,32" fill="#1e293b"/><polygon points="14.5,29 18,30.5 16,34.5" fill="#14b8a6"/></svg>`;
 
     function scheduleTableBoardScaleAdjust(forceFull = false) {
       if (tableScaleRafId) cancelAnimationFrame(tableScaleRafId);
