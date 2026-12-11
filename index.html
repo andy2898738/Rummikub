@@ -13,7 +13,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
@@ -256,7 +256,7 @@
     }
 
     .tile-digit {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      font-family: "Nunito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       font-weight: 900;
       font-size: 26px;
       line-height: 1;
@@ -264,14 +264,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transform: translateY(5%) scaleY(1.24) scaleX(0.84);
+      transform: translateY(3%) scaleY(1.22) scaleX(0.86);
       transform-origin: center center;
-      font-variant-numeric: proportional-nums;
     }
     .tile-digit.two-digit {
       letter-spacing: -1.5px;
       padding-right: 1.5px;
-      transform: translate(-7%, 5%) scaleY(1.24) scaleX(0.84);
+      transform: translateY(3%) scaleY(1.22) scaleX(0.86);
     }
 
     @media (min-width: 640px) {
