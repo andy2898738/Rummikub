@@ -237,7 +237,7 @@
       border-radius: 6px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      box-shadow: 0 3px 0 #cbd5e1;
+      box-shadow: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -288,7 +288,7 @@
       }
     }
 
-    .rummi-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbd5e1; }
+    .rummi-tile:active { transform: translateY(1px); box-shadow: none; }
 
     .rummi-tile.is-dragging {
       opacity: 0.35;
@@ -298,17 +298,13 @@
     .rummi-tile.selected {
       transform: translateY(-5px);
       border-color: #0ea5e9;
-      box-shadow:
-        0 0 0 1.5px #0ea5e9,
-        0 4px 0 #0284c7;
+      box-shadow: 0 0 0 2px #0ea5e9;
       z-index: 10;
     }
 
     .rummi-tile.newly-drawn {
       border: 1.5px solid #f43f5e;
-      box-shadow:
-        0 0 0 1px rgba(244, 63, 94, 0.55),
-        0 3px 0 #be123c;
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.55);
     }
 
     .rummi-tile.newly-drawn.selected {
@@ -316,14 +312,13 @@
       border-color: #0ea5e9;
       box-shadow:
         0 0 0 1.5px #0ea5e9,
-        0 0 0 3px rgba(244, 63, 94, 0.65),
-        0 4px 0 #0284c7;
+        0 0 0 3px rgba(244, 63, 94, 0.65);
     }
 
     .rummi-tile.joker {
       background: #ffffff;
       border-color: #cbd5e1;
-      box-shadow: 0 3px 0 #cbd5e1;
+      box-shadow: none;
     }
 
     #table-melds-container {
@@ -335,7 +330,7 @@
       width: calc(34px * var(--tbl-scale));
       height: calc(46px * var(--tbl-scale));
       border-radius: calc(6px * var(--tbl-scale));
-      box-shadow: 0 calc(2.5px * var(--tbl-scale)) 0 #cbd5e1;
+      box-shadow: none;
     }
 
     .rummi-tile.table-tile .tile-digit {
@@ -351,7 +346,7 @@
     }
 
     .rummi-tile.table-tile.joker {
-      box-shadow: 0 calc(2.5px * var(--tbl-scale)) 0 #cbd5e1;
+      box-shadow: none;
     }
 
     @media (min-width: 640px) {
@@ -801,7 +796,7 @@
       border-radius: 7px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      box-shadow: 0 4px 0 #cbd5e1;
+      box-shadow: none;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -825,13 +820,13 @@
     .orbit-tile:nth-child(4) { transform: rotate(24deg) translateY(20px); }
     .orbit-tile:hover, .orbit-tile.pop {
       transform: translateY(-10px) scale(1.14) rotate(0deg) !important;
-      box-shadow: 0 5px 0 #94a3b8;
+      box-shadow: none;
       z-index: 9;
     }
     .orbit-tile.joker {
       background: #ffffff;
       border-color: #cbd5e1;
-      box-shadow: 0 4px 0 #cbd5e1;
+      box-shadow: none;
     }
 
     .main-island-wrap {
