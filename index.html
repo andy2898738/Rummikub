@@ -269,9 +269,8 @@
       font-variant-numeric: tabular-nums;
     }
     .tile-digit.two-digit {
-      font-size: 23px;
-      letter-spacing: -2px;
-      transform: translateY(5%) scaleY(1.28) scaleX(0.68);
+      letter-spacing: -1.5px;
+      transform: translateY(5%) scaleY(1.24) scaleX(0.88);
     }
 
     @media (min-width: 640px) {
@@ -282,9 +281,6 @@
       }
       .tile-digit {
         font-size: 31px;
-      }
-      .tile-digit.two-digit {
-        font-size: 27px;
       }
     }
 
@@ -336,9 +332,6 @@
     .rummi-tile.table-tile .tile-digit {
       font-size: calc(27px * var(--tbl-scale));
     }
-    .rummi-tile.table-tile .tile-digit.two-digit {
-      font-size: calc(23px * var(--tbl-scale));
-    }
 
     .rummi-tile.table-tile svg {
       width: 90%;
@@ -357,9 +350,6 @@
       }
       .rummi-tile.table-tile .tile-digit {
         font-size: calc(33px * var(--tbl-scale));
-      }
-      .rummi-tile.table-tile .tile-digit.two-digit {
-        font-size: calc(28px * var(--tbl-scale));
       }
     }
 
@@ -466,9 +456,6 @@
     .rack-slot .rummi-tile .tile-digit {
       font-size: 22px;
     }
-    .rack-slot .rummi-tile .tile-digit.two-digit {
-      font-size: 19px;
-    }
 
     @media (min-width: 640px) {
       .rack-slot .rummi-tile {
@@ -476,9 +463,6 @@
       }
       .rack-slot .rummi-tile .tile-digit {
         font-size: 28px;
-      }
-      .rack-slot .rummi-tile .tile-digit.two-digit {
-        font-size: 24px;
       }
     }
 
@@ -1469,9 +1453,6 @@
 
     html.is-landscape-compact .rack-slot .rummi-tile .tile-digit {
       font-size: 19px;
-    }
-    html.is-landscape-compact .rack-slot .rummi-tile .tile-digit.two-digit {
-      font-size: 17px;
     }
 
     html.is-landscape-compact .rack-slot .rummi-tile.selected {
