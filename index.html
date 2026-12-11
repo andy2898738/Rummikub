@@ -4033,6 +4033,19 @@
       }
       ArcadeWallet.flyToFloor(tf);
     };
+    setTimeout(() => {
+      [
+        'https://andy2898738.github.io/playground/survival-camp/assets/camp_1f.jpg',
+        'https://andy2898738.github.io/playground/survival-camp/assets/rummikub_2f.jpg',
+        'https://andy2898738.github.io/playground/survival-camp/assets/dragongate_3f.jpg',
+        'https://andy2898738.github.io/playground/survival-camp/assets/sudoku_4f.jpg'
+      ].forEach((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        if (typeof img.decode === 'function') img.decode().catch(() => {});
+      });
+    }, 600);
 
     window.stopInviteFriendsLiveWatch = stopInviteFriendsLiveWatch;
     window.isInviteFriendsLiveWatchActive = () => Boolean(inviteLiveUnsubs.length > 0 || inviteLiveTickTimer);
