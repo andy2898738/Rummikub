@@ -10270,10 +10270,10 @@
     function createTouchGhost(tile) {
       removeTouchGhost();
       const ghost = document.createElement('div');
-      const colorClass = tile.isJoker ? 'tile-red' : `tile-${tile.color}`;
+      const colorClass = tile.isJoker ? 'tile-red joker' : `tile-${tile.color}`;
       ghost.className = `touch-drag-ghost rummi-tile ${colorClass} font-black fixed pointer-events-none z-50 opacity-95 scale-110 shadow-2xl`;
       ghost.style.transition = 'none';
-      ghost.textContent = tile.isJoker ? '😊' : tile.number;
+      ghost.innerHTML = renderTileFaceHtml(tile);
       document.body.appendChild(ghost);
       return ghost;
     }
