@@ -2384,22 +2384,35 @@
   <div id="rummi-travel-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target===this)closeRummiTravelModal()">
     <div class="w-full max-w-md bg-slate-900 border border-cyan-500/45 rounded-3xl p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-cyan-300">✈️ 搭乘飛艇前往其他島嶼</h3>
+        <h3 class="text-base font-black text-cyan-300">🎈 飛艇碼頭・點擊概念圖搭乘飛艇</h3>
         <button type="button" onclick="closeRummiTravelModal()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
       </div>
-      <div class="space-y-2">
-        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🏕️ 求生營地</div><div class="text-[11px] text-slate-400">種植料理、養殖動物、飛艇碼頭</div></div>
-          <button type="button" onclick="rummiFlyToFloor('1F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往該島</button>
-        </div>
-        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🐉 射龍門</div><div class="text-[11px] text-slate-400">2～8 人派對彩池對決</div></div>
-          <button type="button" onclick="rummiFlyToFloor('3F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往該島</button>
-        </div>
-        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
-          <div><div class="text-xs font-black text-white">🔢 九宮數獨</div><div class="text-[11px] text-slate-400">單機速解賺幣 · 連線賭金全拿</div></div>
-          <button type="button" onclick="rummiFlyToFloor('4F')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">飛往該島</button>
-        </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="rummiFlyToFloor('1F')" class="group flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-800/85 text-center transition hover:-translate-y-0.5 hover:border-sky-400/80 cursor-pointer">
+          <div class="relative w-full aspect-[4/3] overflow-hidden bg-slate-950">
+            <img src="https://andy2898738.github.io/playground/survival-camp/assets/camp_1f.jpg" alt="求生營地" class="w-full h-full object-cover block" />
+          </div>
+          <div class="px-2 py-2 text-[13px] font-extrabold text-slate-100 leading-snug">求生營地</div>
+        </button>
+        <button type="button" onclick="rummiFlyToFloor('2F')" class="group flex flex-col overflow-hidden rounded-2xl border border-teal-400/75 bg-slate-800/85 text-center transition hover:-translate-y-0.5 cursor-pointer">
+          <div class="relative w-full aspect-[4/3] overflow-hidden bg-slate-950">
+            <img src="https://andy2898738.github.io/playground/survival-camp/assets/rummikub_2f.jpg" alt="浮空拉密島" class="w-full h-full object-cover block" />
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-teal-600/90 text-white border border-teal-300/60 backdrop-blur-sm">目前所在</span>
+          </div>
+          <div class="px-2 py-2 text-[13px] font-extrabold text-slate-100 leading-snug">浮空拉密島</div>
+        </button>
+        <button type="button" onclick="rummiFlyToFloor('3F')" class="group flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-800/85 text-center transition hover:-translate-y-0.5 hover:border-sky-400/80 cursor-pointer">
+          <div class="relative w-full aspect-[4/3] overflow-hidden bg-slate-950">
+            <img src="https://andy2898738.github.io/playground/survival-camp/assets/dragongate_3f.jpg" alt="龍門競技島" class="w-full h-full object-cover block" />
+          </div>
+          <div class="px-2 py-2 text-[13px] font-extrabold text-slate-100 leading-snug">龍門競技島</div>
+        </button>
+        <button type="button" onclick="rummiFlyToFloor('4F')" class="group flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-800/85 text-center transition hover:-translate-y-0.5 hover:border-sky-400/80 cursor-pointer">
+          <div class="relative w-full aspect-[4/3] overflow-hidden bg-slate-950">
+            <img src="https://andy2898738.github.io/playground/survival-camp/assets/sudoku_4f.jpg" alt="迷霧數獨古島" class="w-full h-full object-cover block" />
+          </div>
+          <div class="px-2 py-2 text-[13px] font-extrabold text-slate-100 leading-snug">迷霧數獨古島</div>
+        </button>
       </div>
     </div>
   </div>
@@ -4026,6 +4039,10 @@
     window.closeRummiTravelModal = () => document.getElementById('rummi-travel-modal')?.classList.add('hidden');
     window.rummiFlyToFloor = (tf) => {
       window.closeRummiTravelModal();
+      if (tf === '2F') {
+        showToast('你目前就在浮空拉密島囉！', 'info');
+        return;
+      }
       ArcadeWallet.flyToFloor(tf);
     };
 
