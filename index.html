@@ -3049,12 +3049,35 @@
         return ENTRY_FEE_TIERS.includes(n) ? n : MIN_ENTRY_FEE;
       },
 
+      authResolved: false,
+      pendingAutoJoinCode: '',
+
       normalizeAccountId(raw) {
         return (raw || '').trim().toLowerCase();
       },
 
       isValidAccountId(id) {
         return /^[a-z0-9][a-z0-9_-]{1,19}$/.test(id);
+      },
+
+      isGuestPlaceholderName(name) {
+        const clean = String(name || '').trim();
+        return !clean
+          || clean === '訪客玩家'
+          || clean === '玩家'
+          || clean === '好友'
+          || /^訪客_[A-Za-z0-9]+$/.test(clean);
+      },
+
+      resolveDisplayName(rawName = '', accountId = '') {
+        const cleanName = String(rawName || '').trim().slice(0, 12);
+        const cleanAcc = this.normalizeAccountId(accountId || (this.isAuthenticated ? deviceProfile.towerPlayerId : ''));
+        if (cleanAcc && this.isGuestPlaceholderName(cleanName)) {
+          return cleanAcc.slice(0, 12);
+        }
+        if (cleanName) return cleanName;
+        if (cleanAcc) return cleanAcc.slice(0, 12);
+        return `訪客_${(deviceProfile.deviceId || '0000').slice(-4)}`;
       },
 
       accountIdToEmail(id) {
@@ -3146,7 +3169,10 @@
 
         if (saved && typeof saved === 'object') {
           deviceProfile.chips = Number.isFinite(Number(saved.coins)) ? Math.max(0, Math.round(Number(saved.coins))) : 500;
-          deviceProfile.nickname = ((saved.nickname || '').trim() || defaultName).slice(0, 12);
+          const savedNick = (saved.nickname || '').trim();
+          deviceProfile.nickname = this.isAuthenticated
+            ? this.resolveDisplayName(savedNick, deviceProfile.towerPlayerId)
+            : (savedNick || defaultName).slice(0, 12);
           deviceProfile.equippedFrame = saved.equippedFrame || 'frame_default';
           deviceProfile.ownedItems = Array.isArray(saved.ownedItems) ? saved.ownedItems : ['frame_default'];
           deviceProfile.friends = Array.isArray(saved.friends) ? saved.friends : [];
@@ -3167,8 +3193,11 @@
       },
 
       saveLocalMirror(refreshUI = true) {
+        const persistedNick = this.isAuthenticated
+          ? this.resolveDisplayName(deviceProfile.nickname, deviceProfile.towerPlayerId)
+          : (deviceProfile.nickname || '訪客玩家');
         this.safeStorageSet(this.activeMirrorKey(), JSON.stringify({
-          nickname: deviceProfile.nickname || deviceProfile.towerPlayerId || '訪客玩家',
+          nickname: persistedNick,
           coins: deviceProfile.chips,
           equippedFrame: deviceProfile.equippedFrame || 'frame_default',
           ownedItems: deviceProfile.ownedItems || ['frame_default'],
@@ -3635,16 +3664,66 @@
           return;
         }
 
-        // 先載入安全訪客錢包渲染畫面，隨後由 Firebase Auth 自動接管已驗證雲端帳號
+        // 先載入安全訪客錢包渲染畫面，隨後由父層視窗快照與 Firebase Auth 自動接管已驗證雲端帳號
         this.isAuthenticated = false;
+        this.authResolved = false;
         deviceProfile.towerPlayerId = '';
         this.loadLocalMirror(devMeta.legacyNickname);
         renderLobbyHeader();
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'TOWER_REQUEST_SESSION' }, '*');
+          }
+        } catch (e) {}
         this.initCloud();
       },
 
+      applyParentSessionSnapshot(snap) {
+        if (!snap || typeof snap !== 'object') return;
+        const nextAcc = snap.isAuthenticated ? this.normalizeAccountId(snap.playerId || '') : '';
+        this.authResolved = true;
+        if (nextAcc && this.isValidAccountId(nextAcc)) {
+          const changed = !this.isAuthenticated || deviceProfile.towerPlayerId !== nextAcc;
+          this.isAuthenticated = true;
+          deviceProfile.towerPlayerId = nextAcc;
+          this.loadLocalMirror();
+          const pData = snap.playerData && typeof snap.playerData === 'object' ? snap.playerData : null;
+          if (pData) {
+            if (Number.isFinite(Number(pData.coins))) {
+              deviceProfile.chips = Math.max(0, Math.round(Number(pData.coins)));
+            }
+            deviceProfile.nickname = this.resolveDisplayName(pData.nickname, nextAcc);
+            if (pData.equippedFrame) deviceProfile.equippedFrame = pData.equippedFrame;
+            if (Array.isArray(pData.ownedItems)) deviceProfile.ownedItems = pData.ownedItems;
+            if (Array.isArray(pData.friends)) deviceProfile.friends = pData.friends;
+            if (Array.isArray(pData.logs)) this.playerLogs = pData.logs.slice(0, 30);
+            this.saveLocalMirror(false);
+          }
+          renderLobbyHeader();
+          this.notifyWaitingRoomProfileChanged();
+          if (changed && this.db && this.fsMod && !this.cloudFailed && !this.unsubscribe) {
+            this.subscribeCloudPlayer();
+            this.startSocialSession();
+          }
+        } else if (!this.cloudOnline) {
+          this.isAuthenticated = false;
+          deviceProfile.towerPlayerId = '';
+          this.loadLocalMirror();
+          renderLobbyHeader();
+          this.notifyWaitingRoomProfileChanged();
+        }
+        if (this.pendingAutoJoinCode && !onlineState.roomCode && !onlineState.isConnecting) {
+          const code = this.pendingAutoJoinCode;
+          this.pendingAutoJoinCode = '';
+          joinOnlineRoom(code);
+        }
+      },
+
       async initCloud() {
-        if (window.__disableTowerCloudSync) return;
+        if (window.__disableTowerCloudSync) {
+          this.authResolved = true;
+          return;
+        }
         try {
           if (!this.db || !this.fsMod || !this.authInst) {
             const [appMod, authMod, fsMod] = await Promise.all([
@@ -3663,12 +3742,14 @@
                 try { this.unsubscribe(); } catch (e) {}
                 this.unsubscribe = null;
               }
+              this.authResolved = true;
               const accId = user ? this.emailToAccountId(user.email) : '';
               if (user && accId) {
                 this.isAuthenticated = true;
                 deviceProfile.towerPlayerId = accId;
                 this.loadLocalMirror();
                 renderLobbyHeader();
+                this.notifyWaitingRoomProfileChanged();
                 this.subscribeCloudPlayer();
                 this.startSocialSession();
               } else {
@@ -3680,9 +3761,15 @@
                 renderLobbyHeader();
                 this.notifyWaitingRoomProfileChanged();
               }
+              if (this.pendingAutoJoinCode && !onlineState.roomCode && !onlineState.isConnecting) {
+                const code = this.pendingAutoJoinCode;
+                this.pendingAutoJoinCode = '';
+                joinOnlineRoom(code);
+              }
             });
           }
         } catch (err) {
+          this.authResolved = true;
           this.cloudOnline = false;
           this.cloudFailed = true;
           renderLobbyHeader();
@@ -3709,12 +3796,14 @@
               deviceProfile.chips = Math.max(0, Math.round(Number(data.coins)));
             }
             if (this.pendingRegisterNickname) {
-              deviceProfile.nickname = this.pendingRegisterNickname.slice(0, 12);
+              deviceProfile.nickname = this.resolveDisplayName(this.pendingRegisterNickname, pid);
               const nextNick = deviceProfile.nickname;
               this.pendingRegisterNickname = '';
               try { await this.fsMod.updateDoc(ref, { nickname: nextNick }); } catch (e) {}
             } else if (data.nickname && typeof data.nickname === 'string') {
-              deviceProfile.nickname = data.nickname.trim().slice(0, 12) || pid;
+              deviceProfile.nickname = this.resolveDisplayName(data.nickname, pid);
+            } else {
+              deviceProfile.nickname = this.resolveDisplayName(deviceProfile.nickname, pid);
             }
             deviceProfile.equippedFrame = data.equippedFrame || 'frame_default';
             deviceProfile.ownedItems = Array.isArray(data.ownedItems) ? data.ownedItems : ['frame_default'];
@@ -3727,7 +3816,7 @@
             this.syncPresence();
             this.notifyWaitingRoomProfileChanged();
           } else {
-            const initNick = (this.pendingRegisterNickname || deviceProfile.nickname || pid).slice(0, 12);
+            const initNick = this.resolveDisplayName(this.pendingRegisterNickname || deviceProfile.nickname, pid);
             this.pendingRegisterNickname = '';
             const initial = {
               nickname: initNick,
@@ -3751,10 +3840,14 @@
 
       notifyWaitingRoomProfileChanged() {
         if (!onlineState.roomCode || onlineState.hasActiveMatch) return;
+        const resolvedNick = this.resolveDisplayName(deviceProfile.nickname, getMyTowerAccountId());
+        if (this.isAuthenticated && resolvedNick) {
+          deviceProfile.nickname = resolvedNick;
+        }
         if (onlineState.isHost) {
           const me = onlineState.players.find(p => p.deviceId === deviceProfile.deviceId);
           if (me) {
-            me.name = deviceProfile.nickname;
+            me.name = resolvedNick;
             me.chips = deviceProfile.chips;
             me.equippedFrame = deviceProfile.equippedFrame;
             me.accountId = getMyTowerAccountId();
@@ -3762,12 +3855,17 @@
           renderWaitingRoom();
           broadcastRoomState();
         } else {
+          const me = onlineState.players.find(p => p.deviceId === deviceProfile.deviceId);
+          if (me) {
+            me.name = resolvedNick;
+            me.accountId = getMyTowerAccountId();
+          }
           renderWaitingRoom();
           sendToHostTransport({
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
             accountId: getMyTowerAccountId(),
-            name: deviceProfile.nickname,
+            name: resolvedNick,
             chips: deviceProfile.chips,
             equippedFrame: deviceProfile.equippedFrame
           });
@@ -5210,7 +5308,10 @@
       if (msg.type === 'HELLO') {
         const devId = msg.deviceId;
         const accountId = ArcadeWallet.normalizeAccountId(msg.accountId || '');
-        const name = (msg.name || '好友').slice(0, 12);
+        const rawIncomingName = String(msg.name || '').trim().slice(0, 12);
+        const name = accountId && ArcadeWallet.isGuestPlaceholderName(rawIncomingName)
+          ? accountId.slice(0, 12)
+          : (rawIncomingName || accountId.slice(0, 12) || '好友');
         const chips = Number.isFinite(Number(msg.chips)) ? Number(msg.chips) : 500;
         const equippedFrame = msg.equippedFrame || 'frame_default';
         clearGuestDisconnectGraceTimer(devId);
@@ -5244,12 +5345,23 @@
 
         const existingIdx = onlineState.players.findIndex(p => p.deviceId === devId);
         if (existingIdx !== -1) {
-          const wasDisconnected = onlineState.players[existingIdx].connected === false;
-          onlineState.players[existingIdx].accountId = accountId;
-          onlineState.players[existingIdx].name = name;
-          onlineState.players[existingIdx].chips = chips;
-          onlineState.players[existingIdx].equippedFrame = equippedFrame;
-          onlineState.players[existingIdx].connected = true;
+          const prevPlayer = onlineState.players[existingIdx];
+          const oldName = prevPlayer.name || '';
+          const wasDisconnected = prevPlayer.connected === false;
+          prevPlayer.accountId = accountId || prevPlayer.accountId || '';
+          prevPlayer.name = name;
+          prevPlayer.chips = chips;
+          prevPlayer.equippedFrame = equippedFrame;
+          prevPlayer.connected = true;
+          if (oldName && oldName !== name && ArcadeWallet.isGuestPlaceholderName(oldName) && !ArcadeWallet.isGuestPlaceholderName(name)) {
+            for (let ci = onlineState.chatHistory.length - 1; ci >= 0; ci--) {
+              const c = onlineState.chatHistory[ci];
+              if (c && c.isSystem && c.text === `${oldName} 加入了房間`) {
+                c.text = `${name} 加入了房間`;
+                break;
+              }
+            }
+          }
           if (wasDisconnected) {
             appendChatHistory('系統', `${name} 已重新連回房間`, true);
           }
@@ -5992,7 +6104,7 @@
         type: 'HELLO',
         deviceId: deviceProfile.deviceId,
         accountId: getMyTowerAccountId(),
-        name: deviceProfile.nickname,
+        name: ArcadeWallet.resolveDisplayName(deviceProfile.nickname, getMyTowerAccountId()),
         chips: deviceProfile.chips,
         equippedFrame: deviceProfile.equippedFrame || 'frame_default',
         fresh: !isAutoRetry
@@ -6080,7 +6192,7 @@
             type: 'HELLO',
             deviceId: deviceProfile.deviceId,
             accountId: getMyTowerAccountId(),
-            name: deviceProfile.nickname,
+            name: ArcadeWallet.resolveDisplayName(deviceProfile.nickname, getMyTowerAccountId()),
             chips: deviceProfile.chips,
             equippedFrame: deviceProfile.equippedFrame || 'frame_default',
             fresh: !isAutoRetry
@@ -11343,11 +11455,21 @@
           const cleanQuery = params.toString();
           const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + window.location.hash;
           try { window.history.replaceState({ rummiGlobalGuard: 1 }, '', cleanUrl); } catch (e) {}
-          setTimeout(() => {
-            if (!onlineState.roomCode && !onlineState.isConnecting) {
-              joinOnlineRoom(autoJoinCode);
-            }
-          }, 220);
+          if (ArcadeWallet.authResolved) {
+            setTimeout(() => {
+              if (!onlineState.roomCode && !onlineState.isConnecting) {
+                joinOnlineRoom(autoJoinCode);
+              }
+            }, 120);
+          } else {
+            ArcadeWallet.pendingAutoJoinCode = autoJoinCode;
+            setTimeout(() => {
+              if (ArcadeWallet.pendingAutoJoinCode === autoJoinCode && !onlineState.roomCode && !onlineState.isConnecting) {
+                ArcadeWallet.pendingAutoJoinCode = '';
+                joinOnlineRoom(autoJoinCode);
+              }
+            }, 900);
+          }
         }
       } catch (e) {}
 
@@ -11399,13 +11521,32 @@
       window.addEventListener('message', (e) => {
         const d = e.data;
         if (!d || typeof d !== 'object') return;
+        if (d.type === 'TOWER_SESSION_SNAPSHOT') {
+          ArcadeWallet.applyParentSessionSnapshot(d);
+          return;
+        }
         if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
           const code = String(d.roomCode).trim();
           if (!onlineState.hasActiveMatch && onlineState.roomCode !== code) {
             if (onlineState.roomCode) leaveOnlineRoom();
             const inp = document.getElementById('join-room-code-input');
             if (inp) inp.value = code;
-            joinOnlineRoom(code);
+            if (!ArcadeWallet.authResolved) {
+              try {
+                if (window.parent && window.parent !== window) {
+                  window.parent.postMessage({ type: 'TOWER_REQUEST_SESSION' }, '*');
+                }
+              } catch (err) {}
+              ArcadeWallet.pendingAutoJoinCode = code;
+              setTimeout(() => {
+                if (ArcadeWallet.pendingAutoJoinCode === code && !onlineState.roomCode && !onlineState.isConnecting) {
+                  ArcadeWallet.pendingAutoJoinCode = '';
+                  joinOnlineRoom(code);
+                }
+              }, 600);
+            } else {
+              joinOnlineRoom(code);
+            }
           }
           return;
         }
