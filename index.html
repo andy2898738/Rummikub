@@ -3733,6 +3733,9 @@
             ]);
             const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(TOWER_FIREBASE_CONFIG);
             this.authInst = authMod.getAuth(app);
+            try {
+              await authMod.setPersistence(this.authInst, authMod.browserLocalPersistence);
+            } catch (e) {}
             this.authMod = authMod;
             this.db = fsMod.getFirestore(app);
             this.fsMod = fsMod;
@@ -4067,7 +4070,7 @@
         if (onlineState.roomCode) {
           leaveOnlineRoom();
         }
-        const targetFloor = (deviceProfile.chips < MIN_ENTRY_FEE || reason === 'gameover_low_chips') ? '1F' : '2F';
+        const targetFloor = (reason === 'lobby_header' || deviceProfile.chips < MIN_ENTRY_FEE || reason === 'gameover_low_chips') ? '1F' : '2F';
         let targetHref = DEFAULT_HUB_URL;
         try {
           const u = new URL(deviceProfile.hubUrl || DEFAULT_HUB_URL, window.location.href);
