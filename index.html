@@ -3541,9 +3541,13 @@
       renderInviteBanner() {
         const banner = document.getElementById('rummi-invite-banner');
         if (!banner) return;
-        const inRoomOrMatch = Boolean(onlineState.roomCode || (typeof gameState !== 'undefined' && gameState && !gameState.winnerId));
-        const fresh = this.incomingInvites.filter(inv => !this.dismissedInviteKeys.has(`${inv.id}_${inv.createdAt || 0}`));
-        if (!this.isAuthenticated || inRoomOrMatch || fresh.length === 0) {
+        const inActiveMatch = Boolean(typeof gameState !== 'undefined' && gameState && !gameState.winnerId);
+        const fresh = this.incomingInvites.filter(inv => {
+          if (this.dismissedInviteKeys.has(`${inv.id}_${inv.createdAt || 0}`)) return false;
+          const isSameRummiRoom = (!inv.floor || inv.floor === '2F') && onlineState.roomCode && String(inv.roomCode || '') === String(onlineState.roomCode);
+          return !isSameRummiRoom;
+        });
+        if (!this.isAuthenticated || inActiveMatch || fresh.length === 0) {
           this.activeInvite = null;
           banner.classList.add('hidden');
           return;
@@ -3555,7 +3559,8 @@
         if (titleEl) titleEl.textContent = `🎈 ${top.fromNick || top.fromId} 召喚你登島同桌！`;
         if (descEl) {
           const feeTxt = top.entryFee ? ` · 底注 ${top.entryFee} 🪙` : '';
-          descEl.textContent = `浮空島房號 ${top.roomCode}${feeTxt}`;
+          const gameTxt = top.floor && top.floor !== '2F' ? `《${top.gameName || top.floor}》· ` : '';
+          descEl.textContent = `${gameTxt}房號 ${top.roomCode}${feeTxt}`;
         }
         banner.classList.remove('hidden');
       },
@@ -4553,9 +4558,21 @@
       ArcadeWallet.renderInviteBanner();
       ArcadeWallet.renderDmBannerAndBadge();
       if (!inv.floor || inv.floor === '2F') {
+        if (onlineState.roomCode && String(onlineState.roomCode) !== String(inv.roomCode || '')) {
+          try { leaveOnlineRoom(true); } catch (e) {}
+        }
         const inp = document.getElementById('join-room-code-input');
         if (inp) inp.value = inv.roomCode;
         joinOnlineRoom(inv.roomCode);
+      } else {
+        if (onlineState.roomCode) {
+          try { leaveOnlineRoom(true); } catch (e) {}
+        }
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'TOWER_SWITCH_FLOOR', targetFloor: String(inv.floor).toUpperCase(), joinRoomCode: String(inv.roomCode || '') }, '*');
+          }
+        } catch (e) {}
       }
     }
 
