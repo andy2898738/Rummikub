@@ -2036,7 +2036,7 @@
             <div id="rummi-ante-modal-title" class="text-sm font-black text-amber-300">🪙 選擇牌桌底注籌碼</div>
             <button type="button" onclick="closeRummiAnteModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-xs cursor-pointer">✕</button>
           </div>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-2 gap-2">
             <div class="ante-opt" id="rummi-ante-opt-50" onclick="selectRummiAnteOption(50)">
               <div class="text-base font-black text-amber-300">🪙 50</div>
               <div class="text-[10px] text-slate-300 mt-0.5">輕鬆小局</div>
@@ -2049,6 +2049,10 @@
               <div class="text-base font-black text-amber-300">🪙 300</div>
               <div class="text-[10px] text-slate-300 mt-0.5">高手豪賭</div>
             </div>
+            <div class="ante-opt" id="rummi-ante-opt-custom" onclick="openRummiCustomAnteModal()">
+              <div class="text-base font-black text-amber-300" id="rummi-custom-ante-title">✏️ 自訂</div>
+              <div class="text-[10px] text-slate-300 mt-0.5" id="rummi-custom-ante-desc">自行輸入金額</div>
+            </div>
           </div>
           <div id="rummi-ante-pot-info" class="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2 text-[11.5px] font-bold text-emerald-200 text-center">
             4 人滿桌彩池：🪙 400（勝者獨得）
@@ -2056,6 +2060,21 @@
           <button type="button" id="rummi-ante-confirm-btn" onclick="confirmRummiAnteModal()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-black text-sm cursor-pointer shadow-lg">
             確認並開設牌桌
           </button>
+        </div>
+      </div>
+
+      <!-- 自訂底注輸入彈窗 -->
+      <div id="rummi-custom-ante-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRummiCustomAnteModal()">
+        <div class="w-full max-w-[310px] rounded-3xl bg-slate-900/95 border border-amber-400/55 p-4 shadow-2xl space-y-3" style="animation: popBubble 0.2s ease-out;">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-black text-amber-300">✏️ 自訂牌桌底注金額</div>
+            <button type="button" onclick="closeRummiCustomAnteModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-xs cursor-pointer">✕</button>
+          </div>
+          <input id="rummi-custom-ante-input" type="number" inputmode="numeric" min="1" step="1" placeholder="輸入底注金幣 (至少 1 🪙)" class="w-full rounded-xl border border-amber-400/45 bg-slate-950/80 text-white px-3 py-2.5 text-center font-black text-base focus:outline-none focus:border-amber-300" onkeydown="if(event.key==='Enter') confirmRummiCustomAnteModal()" />
+          <div class="flex gap-2">
+            <button type="button" onclick="closeRummiCustomAnteModal()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer">取消</button>
+            <button type="button" onclick="confirmRummiCustomAnteModal()" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 font-black text-xs cursor-pointer">確認套用</button>
+          </div>
         </div>
       </div>
     </div>
@@ -3051,8 +3070,8 @@
       dismissedDmKeys: new Set(),
 
       normalizeEntryFee(val) {
-        const n = Number(val);
-        return ENTRY_FEE_TIERS.includes(n) ? n : MIN_ENTRY_FEE;
+        const n = Math.round(Number(val));
+        return Number.isFinite(n) && n >= 1 ? n : MIN_ENTRY_FEE;
       },
 
       authResolved: false,
@@ -6592,13 +6611,46 @@
 
     function selectRummiAnteOption(fee) {
       rummiAnteSelectedFee = ArcadeWallet.normalizeEntryFee(fee);
+      const isPreset = [50, 100, 300].includes(rummiAnteSelectedFee);
       [50, 100, 300].forEach(val => {
         document.getElementById(`rummi-ante-opt-${val}`)?.classList.toggle('active', val === rummiAnteSelectedFee);
       });
+      const customOpt = document.getElementById('rummi-ante-opt-custom');
+      const customTitle = document.getElementById('rummi-custom-ante-title');
+      const customDesc = document.getElementById('rummi-custom-ante-desc');
+      if (customOpt) customOpt.classList.toggle('active', !isPreset);
+      if (customTitle) customTitle.textContent = !isPreset ? `🪙 ${rummiAnteSelectedFee}` : '✏️ 自訂';
+      if (customDesc) customDesc.textContent = !isPreset ? '自訂底注' : '自行輸入金額';
       const potEl = document.getElementById('rummi-ante-pot-info');
       if (potEl) {
         potEl.textContent = `4 人滿桌彩池：🪙 ${(rummiAnteSelectedFee * 4).toLocaleString()}（勝者獨得）`;
       }
+    }
+
+    function openRummiCustomAnteModal() {
+      const modal = document.getElementById('rummi-custom-ante-modal');
+      const inp = document.getElementById('rummi-custom-ante-input');
+      if (inp) {
+        inp.value = String(rummiAnteSelectedFee || 100);
+        setTimeout(() => inp.focus(), 60);
+      }
+      modal?.classList.remove('hidden');
+    }
+
+    function closeRummiCustomAnteModal() {
+      document.getElementById('rummi-custom-ante-modal')?.classList.add('hidden');
+    }
+
+    function confirmRummiCustomAnteModal() {
+      const inp = document.getElementById('rummi-custom-ante-input');
+      const raw = Number(inp && inp.value);
+      if (!Number.isFinite(raw) || raw < 1 || !Number.isInteger(raw)) {
+        showToast('⚠️ 請輸入有效的正整數底注（至少 1 🪙）', 'warning');
+        return;
+      }
+      closeRummiCustomAnteModal();
+      selectRummiAnteOption(raw);
+      showToast(`🪙 已設定自訂底注：${raw} 🪙`, 'success');
     }
 
     function confirmRummiAnteModal() {
