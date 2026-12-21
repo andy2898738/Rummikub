@@ -4982,11 +4982,27 @@
       }
     }
 
+    function syncOnlineEntryFeeSelect(fee) {
+      const normalized = ArcadeWallet.normalizeEntryFee(fee);
+      const feeSel = document.getElementById('online-entry-fee');
+      if (!feeSel) return normalized;
+      const valStr = String(normalized);
+      if (!Array.from(feeSel.options).some(o => o.value === valStr)) {
+        const opt = document.createElement('option');
+        opt.value = valStr;
+        opt.textContent = valStr;
+        feeSel.appendChild(opt);
+      }
+      feeSel.value = valStr;
+      return normalized;
+    }
+
     function enterWaitingRoomAsHost(code, isSandboxMode = false) {
       showOnlineConnectStatus('');
       setWaitingConnLight(isSandboxMode ? 'warn' : 'ok');
       updateNetworkPingBadges(null, isSandboxMode ? 'local' : 'ok');
-      onlineState.entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || MIN_ENTRY_FEE);
+      const feeSelEl = document.getElementById('online-entry-fee');
+      onlineState.entryFee = syncOnlineEntryFeeSelect(onlineState.entryFee || feeSelEl?.value || MIN_ENTRY_FEE);
       const iceSelEl = document.getElementById('online-require-icebreak');
       onlineState.requireIcebreak = iceSelEl ? iceSelEl.value !== '0' : true;
       onlineState.players = [{
@@ -5663,8 +5679,7 @@
 
       const botBox = document.getElementById('online-include-bots');
       if (botBox) botBox.checked = hadBots;
-      const feeSel = document.getElementById('online-entry-fee');
-      if (feeSel) feeSel.value = String(ArcadeWallet.normalizeEntryFee(onlineState.entryFee));
+      syncOnlineEntryFeeSelect(onlineState.entryFee);
       const iceSel = document.getElementById('online-require-icebreak');
       if (iceSel) iceSel.value = onlineState.requireIcebreak === false ? '0' : '1';
 
@@ -6666,9 +6681,7 @@
     }
 
     function confirmRummiAnteModal() {
-      const fee = ArcadeWallet.normalizeEntryFee(rummiAnteSelectedFee);
-      const feeSel = document.getElementById('online-entry-fee');
-      if (feeSel) feeSel.value = String(fee);
+      const fee = syncOnlineEntryFeeSelect(rummiAnteSelectedFee);
       closeRummiAnteModal();
       if (rummiAnteModalMode === 'adjust') {
         onHostChangeEntryFee(fee);
@@ -6684,10 +6697,8 @@
       if (!grid) return;
 
       const roster = buildWaitingRoomRoster();
-      const fee = ArcadeWallet.normalizeEntryFee(onlineState.entryFee);
+      const fee = syncOnlineEntryFeeSelect(onlineState.entryFee);
       const reqIce = onlineState.requireIcebreak !== false;
-      const feeSel = document.getElementById('online-entry-fee');
-      if (feeSel && feeSel.value !== String(fee)) feeSel.value = String(fee);
       const potPill = document.getElementById('waiting-pot-pill');
       if (potPill) {
         const seatCount = Math.max(1, roster.length);
@@ -8958,7 +8969,7 @@
         return;
       }
 
-      const entryFee = ArcadeWallet.normalizeEntryFee(document.getElementById('online-entry-fee')?.value || onlineState.entryFee);
+      const entryFee = syncOnlineEntryFeeSelect(onlineState.entryFee || document.getElementById('online-entry-fee')?.value);
       onlineState.entryFee = entryFee;
       const iceSelEl = document.getElementById('online-require-icebreak');
       const requireIcebreak = iceSelEl ? iceSelEl.value !== '0' : (onlineState.requireIcebreak !== false);
