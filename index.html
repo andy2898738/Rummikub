@@ -2915,8 +2915,9 @@
       docEl.classList.toggle('is-any-fullscreen', fullscreenLike);
       docEl.classList.toggle('is-portrait-fullscreen', Boolean(fullscreenLike && isPortrait));
       docEl.classList.toggle('is-android-cutout', Boolean(fullscreenLike && isAndroid));
-      // 只要是手機/觸控裝置處於直向（或摺疊機方螢幕），一律啟用頂部 54px 無圖示前鏡頭安全列！
-      docEl.classList.toggle('has-mobile-top-spacer', Boolean(isTouchDevice && isPortrait));
+      // 只要是手機/觸控裝置處於直向（或摺疊機方螢幕），或單獨開啟橫屏模式，啟用頂部安全列避讓
+      const standaloneLandscapeTop = Boolean(isTouchDevice && !isPortrait && window.innerHeight <= 560 && window.self === window.top);
+      docEl.classList.toggle('has-mobile-top-spacer', Boolean((isTouchDevice && isPortrait) || standaloneLandscapeTop));
 
       const needLandscapeCutoutGuard = Boolean(isTouchDevice && !isPortrait);
       const side = needLandscapeCutoutGuard ? getLandscapeCutoutSide() : 'none';
