@@ -7009,16 +7009,18 @@
 
       const bubble = document.createElement('div');
       bubble.dataset.bubblePlayer = String(playerId);
-      bubble.className = 'player-chat-bubble fixed z-[60] px-2.5 py-1 rounded-full bg-cyan-400 text-slate-950 font-black text-[11px] leading-tight whitespace-nowrap truncate shadow-xl border border-white/60 pointer-events-none';
-      const rightOffset = Math.max(12, Math.round(window.innerWidth - rect.left + 8));
-      const maxW = Math.max(110, Math.min(280, Math.round(rect.left - 18)));
-      bubble.style.right = `${rightOffset}px`;
-      bubble.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
-      bubble.style.transform = 'translateY(-50%)';
-      bubble.style.maxWidth = `${maxW}px`;
-      bubble.textContent = text;
+      bubble.className = 'player-chat-bubble fixed z-[60] px-2 rounded-lg bg-cyan-400 text-slate-950 font-black text-[11px] leading-tight flex items-center gap-1 shadow-xl border border-white/75 pointer-events-none transition-opacity duration-200';
+      bubble.style.left = `${Math.round(rect.left)}px`;
+      bubble.style.top = `${Math.round(rect.top)}px`;
+      bubble.style.width = `${Math.round(rect.width)}px`;
+      bubble.style.height = `${Math.round(rect.height)}px`;
+      const msgSpan = document.createElement('span');
+      msgSpan.className = 'truncate w-full text-center';
+      msgSpan.textContent = `💬 ${text}`;
+      bubble.appendChild(msgSpan);
       document.body.appendChild(bubble);
-      setTimeout(() => bubble.remove(), 3200);
+      setTimeout(() => { bubble.style.opacity = '0'; }, 2400);
+      setTimeout(() => bubble.remove(), 2650);
     }
 
     function sendQuickPhrase(phrase) {
