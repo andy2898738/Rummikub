@@ -9,6 +9,8 @@
   <meta name="theme-color" content="#090d1f" />
   <link rel="manifest" href="manifest.json" />
   <title>RUMMIKUB // 浮空桌遊島 · 線上拉密</title>
+  <link rel="stylesheet" href="./shared/tower-ui.css" />
+  <script src="./shared/tower-icons.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2130,20 +2132,20 @@
 
     <div id="game-controls-panel" class="bg-slate-950/95 border-t border-slate-800/90 px-2 py-1.5 shrink-0">
       <div id="controls-action-row" class="flex items-center gap-1 w-full">
-        <button type="button" onclick="sortRackBy('run')" class="h-9 flex-1 min-w-0 px-1.5 rounded-full bg-gradient-to-r from-indigo-600/85 to-blue-600/85 hover:from-indigo-500 hover:to-blue-500 border border-indigo-400/45 text-white font-black text-[11px] text-center whitespace-nowrap cursor-pointer shadow-sm transition">
-          🔢 順子
+        <button type="button" onclick="sortRackBy('run')" class="ti-btn h-9 flex-1 min-w-0 px-1.5 rounded-full bg-gradient-to-r from-indigo-600/85 to-blue-600/85 hover:from-indigo-500 hover:to-blue-500 border border-indigo-400/45 text-white font-black text-[11px] text-center whitespace-nowrap cursor-pointer shadow-sm transition">
+          <span data-ti="sort" data-ti-size="14"></span> 順子
         </button>
-        <button type="button" onclick="sortRackBy('set')" class="h-9 flex-1 min-w-0 px-1.5 rounded-full bg-gradient-to-r from-cyan-600/85 to-teal-600/85 hover:from-cyan-500 hover:to-teal-500 border border-cyan-400/45 text-white font-black text-[11px] text-center whitespace-nowrap cursor-pointer shadow-sm transition">
-          🎨 同數
+        <button type="button" onclick="sortRackBy('set')" class="ti-btn h-9 flex-1 min-w-0 px-1.5 rounded-full bg-gradient-to-r from-cyan-600/85 to-teal-600/85 hover:from-cyan-500 hover:to-teal-500 border border-cyan-400/45 text-white font-black text-[11px] text-center whitespace-nowrap cursor-pointer shadow-sm transition">
+          <span data-ti="rummi" data-ti-size="14"></span> 同數
         </button>
-        <button type="button" id="btn-suggest-meld" onclick="autoSelectSuggestedMeld()" class="h-9 flex-1 min-w-0 px-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
-          ✨ 選牌
+        <button type="button" id="btn-suggest-meld" onclick="autoSelectSuggestedMeld()" class="ti-btn h-9 flex-1 min-w-0 px-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition">
+          <span data-ti="ult" data-ti-size="14"></span> 選牌
         </button>
-        <button type="button" id="btn-undo-turn" onclick="undoCurrentTurnMoves()" class="h-9 flex-1 min-w-0 px-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
-          ↩ 還原
+        <button type="button" id="btn-undo-turn" onclick="undoCurrentTurnMoves()" class="ti-btn h-9 flex-1 min-w-0 px-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] text-center whitespace-nowrap cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
+          <span data-ti="refresh" data-ti-size="14"></span> 還原
         </button>
-        <button type="button" id="btn-end-turn-or-draw" onclick="handleEndTurnOrDraw()" class="h-9 flex-[1.45] min-w-0 px-2 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11.5px] text-center whitespace-nowrap cursor-pointer shadow-md transition">
-          🎴 抽牌結束
+        <button type="button" id="btn-end-turn-or-draw" onclick="handleEndTurnOrDraw()" class="ti-btn h-9 flex-[1.45] min-w-0 px-2 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-black text-[11.5px] text-center whitespace-nowrap cursor-pointer shadow-md transition">
+          <span data-ti="cardHit" data-ti-size="14"></span> 抽牌結束
         </button>
       </div>
     </div>
