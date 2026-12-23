@@ -11,6 +11,7 @@
   <title>RUMMIKUB // 浮空桌遊島 · 線上拉密</title>
   <link rel="stylesheet" href="./shared/tower-ui.css" />
   <script src="./shared/tower-icons.js"></script>
+  <script src="./shared/tower-airship.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4175,7 +4176,17 @@
         inviteCooldownTimer = null;
       }
     }
-    window.openRummiTravelModal = () => document.getElementById('rummi-travel-modal')?.classList.remove('hidden');
+    window.openRummiTravelModal = () => {
+      if (window.TowerAirship) {
+        window.TowerAirship.open({
+          currentFloor: '2F',
+          assetBase: 'https://andy2898738.github.io/playground/survival-camp/assets/',
+          onSelect: rummiFlyToFloor
+        });
+        return;
+      }
+      document.getElementById('rummi-travel-modal')?.classList.remove('hidden');
+    };
     window.closeRummiTravelModal = () => document.getElementById('rummi-travel-modal')?.classList.add('hidden');
     window.rummiFlyToFloor = (tf) => {
       window.closeRummiTravelModal();
