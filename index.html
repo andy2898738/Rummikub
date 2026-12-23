@@ -5584,7 +5584,7 @@
       const cands = getMigrationCandidates();
       const rank = cands.findIndex(p => p.deviceId === deviceProfile.deviceId);
       if (rank < 0) return;
-      if (onlineState.reconnectAttempts < 3 + rank * 2) return;
+      if (onlineState.reconnectAttempts < 1 + rank * 2) return;
       if (onlineState.hasActiveMatch && !onlineState.hostBackup) return;
       startHostMigration(code);
     }
@@ -5719,6 +5719,7 @@
         renderAllGameUI();
         startHostMatchLoop();
         syncOnlineGameState();
+        scheduleBotTurnIfNeeded();
       }
 
       onlineState.hostBackup = null;
@@ -5847,6 +5848,28 @@
       if (msg.type === 'HOST_BACKUP') {
         if (msg.gameState && typeof msg.gameState === 'object') {
           onlineState.hostBackup = { gameState: msg.gameState, at: Date.now() };
+        }
+        return;
+      }
+
+      if (msg.type === 'HOST_STEPPING_DOWN') {
+        if (msg.gameState && typeof msg.gameState === 'object') {
+          onlineState.hostBackup = { gameState: msg.gameState, at: Date.now() };
+        }
+        const code = onlineState.roomCode;
+        if (!code || onlineState.isHost || onlineState.migrating) return;
+        if (msg.nextHostId && msg.nextHostId === deviceProfile.deviceId) {
+          startHostMigration(code);
+        } else {
+          if (onlineState.reconnectTimer) { clearTimeout(onlineState.reconnectTimer); onlineState.reconnectTimer = null; }
+          if (onlineState.hostConn) { try { onlineState.hostConn.close(); } catch (e) {} onlineState.hostConn = null; }
+          showToast('房主已離開，正切換新房主...', 'warning');
+          onlineState.reconnectTimer = setTimeout(() => {
+            onlineState.reconnectTimer = null;
+            if (onlineState.roomCode === code && !onlineState.isHost && !onlineState.migrating) {
+              joinOnlineRoom(code, true);
+            }
+          }, 1100);
         }
         return;
       }
@@ -6421,7 +6444,7 @@
             const iceState = onlineState.hostConn?.peerConnection?.iceConnectionState;
             const silenceMs = Date.now() - onlineState.lastPongAt;
             try { onlineState.hostConn.send({ type: 'PING', deviceId: deviceProfile.deviceId, ts: Date.now() }); } catch (e) {}
-            if (iceState === 'closed' || iceState === 'failed' || silenceMs > 22000) {
+            if (iceState === 'closed' || iceState === 'failed' || silenceMs > 9000) {
               scheduleAutoReconnect(onlineState.roomCode);
             } else if (silenceMs > 8000 && onlineState.peer && !onlineState.peer.destroyed && onlineState.peer.disconnected) {
               try { onlineState.peer.reconnect(); } catch (e) {}
@@ -6515,17 +6538,32 @@
     }
 
     function leaveOnlineRoom(notifyRemote = true) {
+      let deferCleanup = false;
       if (notifyRemote && onlineState.roomCode) {
         if (onlineState.isHost) {
-          // 仍有其他真人時不廣播 HOST_LEFT，讓他們走房主接班流程保持房間不中斷
-          const hasOtherHumans = onlineState.transportMode === 'peerjs' && getMigrationCandidates().length > 0;
-          if (!hasOtherHumans) broadcastToGuests({ type: 'HOST_LEFT' });
+          const cands = getMigrationCandidates();
+          const hasOtherHumans = onlineState.transportMode === 'peerjs' && cands.length > 0;
+          if (!hasOtherHumans) {
+            broadcastToGuests({ type: 'HOST_LEFT' });
+          } else {
+            broadcastToGuests({
+              type: 'HOST_STEPPING_DOWN',
+              nextHostId: cands[0] ? cands[0].deviceId : '',
+              oldHostId: deviceProfile.deviceId,
+              gameState: (gameState && gameState.mode === 'online' && !gameState.winnerId) ? gameState : null
+            });
+            deferCleanup = true;
+          }
         } else {
           sendToHostTransport({ type: 'GUEST_LEFT', deviceId: deviceProfile.deviceId });
         }
         clearActiveMatchRecord();
       }
-      cleanupOnlineSession();
+      if (deferCleanup) {
+        setTimeout(() => cleanupOnlineSession(), 80);
+      } else {
+        cleanupOnlineSession();
+      }
       closeWaitingPlayerInfo();
       closeRummiDmModal();
       closeInviteFriendsModal();
