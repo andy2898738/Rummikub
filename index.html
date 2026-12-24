@@ -2022,10 +2022,10 @@
             </div>
 
             <!-- 房客控制列 -->
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden h-10 flex-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer transition shadow-lg shadow-emerald-500/25">✋ 準備</button>
-              <div id="waiting-guest-banner" class="hidden h-10 flex-1 flex items-center justify-center text-center px-3 rounded-full bg-slate-900/75 border border-slate-700/80 text-[11px] font-bold text-cyan-300 backdrop-blur">
-                ⏳ 請按「準備」等待開戰
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" id="btn-guest-ready" onclick="toggleGuestReady()" class="hidden h-10 shrink-0 px-5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs whitespace-nowrap cursor-pointer transition shadow-lg shadow-emerald-500/25">✋ 準備</button>
+              <div id="waiting-guest-banner" class="hidden h-10 flex-1 min-w-0 flex items-center justify-center text-center px-3 rounded-full bg-slate-900/75 border border-slate-700/80 text-[11px] font-bold text-cyan-300 backdrop-blur whitespace-nowrap overflow-hidden">
+                <span id="waiting-guest-banner-text" class="truncate">⏳ 請按「準備」等待開戰</span>
               </div>
             </div>
           </div>
@@ -6794,10 +6794,10 @@
       const guestBanner = document.getElementById('waiting-guest-banner');
       if (guestBanner) {
         const poor = deviceProfile.chips < fee;
-        const iceLabel = reqIce ? '❄️需破冰' : '⚡免破冰';
-        guestBanner.textContent = poor
-          ? `⚠️ 空島金幣不足底注 ${fee.toLocaleString()} 🪙（請回廣場補給）`
-          : `☁️ 底注 ${fee.toLocaleString()} 🪙 · ${iceLabel}（等待島主開戰）`;
+        const textTarget = document.getElementById('waiting-guest-banner-text') || guestBanner;
+        textTarget.textContent = poor
+          ? `⚠️ 金幣不足底注 ${fee.toLocaleString()}`
+          : `⏳ 等待島主開戰 · 底注 ${fee.toLocaleString()}`;
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
