@@ -3312,6 +3312,11 @@
         const inActiveMatch = Boolean(onlineState.roomCode && onlineState.hasActiveMatch && typeof gameState !== 'undefined' && gameState && !gameState.winnerId);
         const inWaiting = Boolean(onlineState.roomCode && !inActiveMatch);
         const status = inActiveMatch ? 'playing' : (inWaiting ? 'waiting' : 'lobby');
+        const isStealth = Boolean(deviceProfile.stealthMode || this.safeStorageGet('tower_stealth_mode_v1') === '1');
+        if (isStealth) {
+          await this.markPresenceOffline();
+          return;
+        }
         const payload = {
           accountId: pid,
           nickname: (deviceProfile.nickname || '').trim() || pid,
@@ -11683,6 +11688,7 @@
         const d = e.data;
         if (!d || typeof d !== 'object') return;
         if (d.type === 'TOWER_SESSION_SNAPSHOT') {
+          if (typeof d.stealthMode === 'boolean') deviceProfile.stealthMode = d.stealthMode;
           ArcadeWallet.applyParentSessionSnapshot(d);
           return;
         }
