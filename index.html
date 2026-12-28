@@ -3875,7 +3875,7 @@
             this.saveLocalMirror(true);
             this.syncPresence();
             this.notifyWaitingRoomProfileChanged();
-          } else {
+          } else if (this.pendingRegisterNickname) {
             const initNick = this.resolveDisplayName(this.pendingRegisterNickname || deviceProfile.nickname, pid);
             this.pendingRegisterNickname = '';
             const initial = {
@@ -3938,17 +3938,37 @@
       },
 
       mutateCoins(delta, reason) {
-        deviceProfile.chips = Math.max(0, deviceProfile.chips + delta);
-        const newLog = { floor: '2F', reason, delta, time: this.nowTime() };
+        const prev = Math.max(0, Math.round(Number(deviceProfile.chips) || 0));
+        const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
+        const appliedDelta = next - prev;
+        if (!appliedDelta) return;
+        deviceProfile.chips = next;
+        const newLog = { floor: '2F', reason, delta: appliedDelta, time: this.nowTime() };
         this.playerLogs = [newLog, ...(this.playerLogs || [])].slice(0, 30);
         this.saveLocalMirror(true);
 
-        if (this.isAuthenticated && deviceProfile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed) {
+        const willWriteCloud = Boolean(this.isAuthenticated && deviceProfile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed);
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'TOWER_SYNC_COINS',
+              delta: appliedDelta,
+              coins: deviceProfile.chips,
+              floor: '2F',
+              reason: reason || '線上拉密結算',
+              fromAuth: Boolean(this.isAuthenticated),
+              expectedPlayerId: deviceProfile.towerPlayerId || '',
+              skipCloudWrite: willWriteCloud
+            }, '*');
+          }
+        } catch (e) {}
+
+        if (willWriteCloud) {
           const pid = deviceProfile.towerPlayerId;
           const ref = this.fsMod.doc(this.db, 'players', pid);
           this.pendingCloudWrites++;
           this.fsMod.updateDoc(ref, {
-            coins: this.fsMod.increment(delta),
+            coins: next === 0 ? 0 : this.fsMod.increment(appliedDelta),
             logs: this.playerLogs
           }).catch(() => {}).finally(() => {
             this.pendingCloudWrites = Math.max(0, this.pendingCloudWrites - 1);
