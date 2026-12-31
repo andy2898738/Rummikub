@@ -944,11 +944,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 250px;
+      min-height: 274px;
     }
     .wait-island-stage .main-island-wrap {
-      width: 220px;
-      height: 188px;
+      width: 214px;
+      height: 182px;
     }
     .table-center-hud {
       position: absolute;
@@ -1002,60 +1002,73 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       z-index: 6;
+      max-width: 96px;
+      min-width: 0;
       transition: transform 0.18s ease;
     }
     .seat-node.clickable { cursor: pointer; }
     .seat-node.clickable:hover { transform: scale(1.06); }
     .seat-orb {
-      width: 48px;
-      height: 48px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 900;
       color: #fff;
       background: rgba(7, 17, 32, 0.72);
       border: 2px solid rgba(52, 211, 153, 0.85);
-      box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
       backdrop-filter: blur(6px);
+      flex-shrink: 0;
     }
     .seat-node.empty .seat-orb {
       border-style: dashed;
       border-color: rgba(125, 211, 252, 0.6);
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
       color: #7dd3fc;
       animation: pulseRune 2.2s ease-in-out infinite;
     }
     .seat-node.host .seat-orb {
       border-color: #fbbf24;
-      box-shadow: 0 0 18px rgba(251, 191, 36, 0.48);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.48);
     }
     .seat-tag {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 800;
-      padding: 1px 8px;
+      padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(6, 16, 30, 0.72);
+      background: rgba(6, 16, 30, 0.76);
       color: #f8fafc;
+      max-width: 94px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .seat-sub-tag {
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 700;
       color: #fbbf24;
-      background: rgba(6, 16, 30, 0.65);
+      background: rgba(6, 16, 30, 0.68);
       padding: 0 6px;
       border-radius: 999px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 90px;
     }
-    .sn-top { top: 2%; left: 50%; transform: translateX(-50%); }
+    .sn-top { top: 1%; left: 50%; transform: translateX(-50%); }
     .sn-top.clickable:hover { transform: translateX(-50%) scale(1.06); }
-    .sn-bottom { bottom: 2%; left: 50%; transform: translateX(-50%); }
+    .sn-bottom { bottom: 1%; left: 50%; transform: translateX(-50%); }
     .sn-bottom.clickable:hover { transform: translateX(-50%) scale(1.06); }
+    .sn-left-top { left: 2px; top: 18%; }
+    .sn-left-bot { left: 2px; bottom: 19%; }
+    .sn-right-top { right: 2px; top: 18%; }
+    .sn-right-bot { right: 2px; bottom: 19%; }
     .sn-left { left: 2px; top: 45%; transform: translateY(-50%); }
     .sn-left.clickable:hover { transform: translateY(-50%) scale(1.06); }
     .sn-right { right: 2px; top: 45%; transform: translateY(-50%); }
@@ -1152,11 +1165,24 @@
       min-height: 0;
     }
     html.is-landscape-compact .wait-island-stage .main-island-wrap {
-      width: 210px;
-      height: 175px;
+      width: 196px;
+      height: 162px;
+    }
+    html.is-landscape-compact .seat-orb {
+      width: 36px;
+      height: 36px;
+      font-size: 14px;
+    }
+    html.is-landscape-compact .seat-tag {
+      font-size: 9.5px;
+      max-width: 82px;
     }
     html.is-landscape-compact .sn-left { left: 6%; }
     html.is-landscape-compact .sn-right { right: 6%; }
+    html.is-landscape-compact .sn-left-top { left: 2%; top: 14%; }
+    html.is-landscape-compact .sn-left-bot { left: 2%; bottom: 14%; }
+    html.is-landscape-compact .sn-right-top { right: 2%; top: 14%; }
+    html.is-landscape-compact .sn-right-bot { right: 2%; bottom: 14%; }
     html.is-landscape-compact #waiting-bottom-split {
       grid-column: 2;
       grid-row: 2;
@@ -1326,15 +1352,27 @@
       gap: 3px 4px;
     }
 
+    html:not(.is-landscape-compact) #game-players-bar.players-56 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+    }
+
     html:not(.is-landscape-compact) #game-players-bar > .player-status-row {
       height: 26px;
       padding: 0 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    html:not(.is-landscape-compact) #game-players-bar.players-56 > .player-status-row {
+      padding: 0 4px;
+      gap: 3px;
     }
 
     /* =========================================================
        GAME ARENA 2-COLUMN LANDSCAPE THEATER LAYOUT (方案 A):
        Col 1 (Main ~75%): Status Strip + Full-Width Table Board + Rack Dock
-       Col 2 (Right Unified Sidebar): Compact 6-Item Toolbar -> 4 Players -> Thumb Action Dock
+       Col 2 (Right Unified Sidebar): Compact 6-Item Toolbar -> Players -> Thumb Action Dock
     ========================================================= */
     html.is-landscape-compact #view-game:not(.hidden) {
       max-width: none;
@@ -1389,9 +1427,22 @@
       margin-top: 0 !important;
     }
 
+    html.is-landscape-compact #game-players-bar.players-56 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5px;
+    }
+
     html.is-landscape-compact #game-players-bar > div {
       padding: 2.5px 6px;
       border-radius: 7px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    html.is-landscape-compact #game-players-bar.players-56 > div {
+      padding: 2px 4px;
+      gap: 2px;
     }
 
     html.is-landscape-compact #game-status-strip {
@@ -1990,10 +2041,9 @@
             <!-- 房主控制列 -->
             <div id="waiting-host-controls" class="hidden flex flex-col gap-1.5">
               <div id="waiting-host-options-row" class="grid grid-cols-3 gap-1.5">
-                <label class="h-8 min-w-0 flex items-center justify-center gap-1 px-1.5 rounded-full bg-slate-900/75 border border-slate-700/80 text-[10.5px] sm:text-[11px] font-bold text-slate-200 cursor-pointer backdrop-blur whitespace-nowrap overflow-hidden" title="未滿 4 人加入擬人化島嶼 AI 陪打">
-                  <input id="online-include-bots" type="checkbox" checked onchange="renderWaitingRoom(); broadcastRoomState();" class="w-3 h-3 accent-cyan-400 cursor-pointer shrink-0" />
-                  <span class="truncate">🤖 補滿 AI</span>
-                </label>
+                <div id="waiting-deck-badge" class="h-8 min-w-0 flex items-center justify-center px-1.5 rounded-full bg-slate-900/75 border border-slate-700/80 text-[10.5px] sm:text-[11px] font-bold text-emerald-300 backdrop-blur whitespace-nowrap overflow-hidden" title="2～4 人採用 106 張標準牌組，5～6 人自動啟用 160 張擴充牌組">
+                  <span class="truncate">🃏 106張 · 標準</span>
+                </div>
                 <select id="online-turn-seconds" style="font-size:11px !important;-webkit-appearance:none;appearance:none;text-align-last:center;" class="h-8 min-w-0 w-full text-center rounded-full bg-slate-900/75 border border-slate-700/80 px-1.5 font-bold text-white focus:outline-none backdrop-blur cursor-pointer">
                   <option value="45">⏱ 45s</option>
                   <option value="60" selected>⏱ 60s</option>
@@ -2032,6 +2082,27 @@
         </div>
       </div>
 
+      <!-- 空位操作彈窗（補入 AI 或邀請好友） -->
+      <div id="empty-seat-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeEmptySeatModal()">
+        <div class="w-full max-w-[310px] rounded-3xl bg-slate-900/95 border border-cyan-400/55 p-4 shadow-2xl space-y-3" style="animation: popBubble 0.2s ease-out;">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-sm font-black text-cyan-300 whitespace-nowrap">🪑 安排空位入座</div>
+            <button type="button" onclick="closeEmptySeatModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-xs cursor-pointer shrink-0">✕</button>
+          </div>
+          <p class="text-[11.5px] text-slate-300 leading-relaxed">
+            選擇要補入島嶼 AI 牌友，或邀請好友入座。滿 5～6 人開局將自動啟用 <strong class="text-amber-300">160 張擴充牌組</strong>！
+          </p>
+          <div class="space-y-2">
+            <button type="button" id="btn-empty-seat-add-bot" onclick="hostAddOneBotFromModal()" class="w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white font-black text-xs cursor-pointer shadow-lg transition whitespace-nowrap">
+              🤖 補入 AI 牌友
+            </button>
+            <button type="button" onclick="closeEmptySeatModal(); openInviteFriendsModal();" class="w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-black text-xs cursor-pointer shadow-lg transition whitespace-nowrap">
+              👥 邀請好友加入
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- 籌碼選擇彈窗（開桌 / 調籌碼 共用） -->
       <div id="rummi-ante-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRummiAnteModal()">
         <div class="w-full max-w-[330px] rounded-3xl bg-slate-900/95 border border-amber-400/55 p-4 shadow-2xl space-y-3" style="animation: popBubble 0.2s ease-out;">
@@ -2058,7 +2129,7 @@
             </div>
           </div>
           <div id="rummi-ante-pot-info" class="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2 text-[11.5px] font-bold text-emerald-200 text-center">
-            4 人滿桌彩池：🪙 400（勝者獨得）
+            最高 6 人滿桌彩池：🪙 600（勝者獨得）
           </div>
           <button type="button" id="rummi-ante-confirm-btn" onclick="confirmRummiAnteModal()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-black text-sm cursor-pointer shadow-lg">
             確認並開設牌桌
@@ -2227,8 +2298,8 @@
       </div>
       <div id="rules-cards-grid" class="space-y-2 text-xs text-slate-200 leading-relaxed">
         <div class="bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-2xl">
-          <strong class="text-cyan-300">1. 牌組構成（共 106 張）</strong>
-          <p class="mt-0.5 text-slate-300">黑、紅、藍、橘四色各 1～13 號兩套（104 張），加 2 張百搭微笑牌（😊）。</p>
+          <strong class="text-cyan-300">1. 牌組構成（支援 2～6 人對戰）</strong>
+          <p class="mt-0.5 text-slate-300">• <strong>2～4 人標準局（106 張）</strong>：四色各 1～13 號兩套（104 張）＋ 2 張百搭牌（😊）。<br>• <strong>5～6 人擴充局（160 張）</strong>：四色各 1～13 號三套（156 張）＋ 4 張百搭牌（😊），規則維持標準！</p>
         </div>
         <div class="bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-2xl">
           <strong class="text-cyan-300">2. 合法牌型（每組至少 3 張）</strong>
@@ -2239,8 +2310,8 @@
           <p class="mt-0.5 text-slate-300">標準局首次出牌須滿 <strong>30 分</strong> 破冰（房主亦可於等待房切換為「⚡ 免破冰」加速開局）。可自由將手牌放入桌面牌組或移出拆分，放錯也可隨時單張拖回手牌庫。</p>
         </div>
         <div class="bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-2xl">
-          <strong class="text-cyan-300">4. 106 張守恆與逆風護航</strong>
-          <p class="mt-0.5 text-slate-300">系統全程稽核全場 106 張牌不遺失，並支援跨分頁直連與 P2P 斷線自動重連護航。</p>
+          <strong class="text-cyan-300">4. 全場牌數守恆與逆風護航</strong>
+          <p class="mt-0.5 text-slate-300">系統全程稽核全場 106／160 張牌不遺失，並支援跨分頁直連與 P2P 斷線自動重連護航。</p>
         </div>
       </div>
       <button type="button" onclick="closeRulesModal()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs cursor-pointer">我知道了</button>
@@ -2537,6 +2608,7 @@
       guestConns: new Map(),
       guestLastSeen: new Map(),
       players: [],
+      botIds: [],
       chatHistory: [],
       unreadChatCount: 0,
       heartbeatTimer: null,
@@ -4920,6 +4992,7 @@
       onlineState.localBroadcastVerified = false;
       onlineState.transportMode = 'auto';
       onlineState.players = [];
+      onlineState.botIds = [];
       onlineState.chatHistory = [];
       onlineState.unreadChatCount = 0;
       onlineState.pingMs = null;
@@ -5050,6 +5123,7 @@
       onlineState.entryFee = syncOnlineEntryFeeSelect(onlineState.entryFee || feeSelEl?.value || MIN_ENTRY_FEE);
       const iceSelEl = document.getElementById('online-require-icebreak');
       onlineState.requireIcebreak = iceSelEl ? iceSelEl.value !== '0' : true;
+      onlineState.botIds = [];
       onlineState.players = [{
         deviceId: deviceProfile.deviceId,
         accountId: getMyTowerAccountId(),
@@ -5446,9 +5520,13 @@
         }
 
         const humanCount = onlineState.players.filter(p => !p.isBot && p.deviceId !== devId).length;
-        if (humanCount >= 4) {
+        if (humanCount >= 6) {
           try { conn.send({ type: 'ROOM_FULL' }); } catch (e) {}
           return;
+        }
+        const totalHumansAfterJoin = humanCount + 1;
+        if (Array.isArray(onlineState.botIds) && (totalHumansAfterJoin + onlineState.botIds.length) > 6) {
+          onlineState.botIds = onlineState.botIds.slice(0, Math.max(0, 6 - totalHumansAfterJoin));
         }
 
         const oldConn = onlineState.guestConns.get(devId);
@@ -5672,7 +5750,7 @@
       // 切換同瀏覽器廣播橋接為房主模式，避免殘留賓客模式閉包覆蓋名單
       initLocalBroadcastBridge(code, true);
 
-      const hadBots = onlineState.players.some(p => p && p.isBot);
+      const existingBotIds = (onlineState.players || []).filter(p => p && p.isBot && p.deviceId).map(p => p.deviceId);
       const oldHost = onlineState.players.find(p => p && !p.isBot && p.isHost && p.deviceId !== deviceProfile.deviceId);
       const inMatch = Boolean(onlineState.hasActiveMatch && onlineState.hostBackup);
 
@@ -5721,9 +5799,7 @@
         }
       });
       onlineState.players = cleanHumans;
-
-      const botBox = document.getElementById('online-include-bots');
-      if (botBox) botBox.checked = hadBots;
+      onlineState.botIds = existingBotIds.slice(0, Math.max(0, 6 - cleanHumans.length));
       syncOnlineEntryFeeSelect(onlineState.entryFee);
       const iceSel = document.getElementById('online-require-icebreak');
       if (iceSel) iceSel.value = onlineState.requireIcebreak === false ? '0' : '1';
@@ -5735,7 +5811,7 @@
         restored.turnSeq = Number(restored.turnSeq) || 1;
         restored.turnTimeLeft = Math.max(15, Number(restored.turnTimeLeft) || 15);
         masterDeckCatalog.clear();
-        createFullDeck106().forEach(t => masterDeckCatalog.set(t.id, { ...t }));
+        createDeckForPlayerCount((restored.players || []).length).forEach(t => masterDeckCatalog.set(t.id, { ...t }));
         (restored.players || []).forEach((gp) => {
           if (gp.id === deviceProfile.deviceId) {
             gp.connected = true;
@@ -5872,7 +5948,7 @@
       }
 
       if (msg.type === 'ROOM_FULL') {
-        showToast('該房間已滿 4 人', 'error');
+        showToast('該房間已滿 6 人', 'error');
         leaveOnlineRoom(false);
         return;
       }
@@ -6619,7 +6695,9 @@
     const persistentBotPool = [
       { deviceId: 'BOT_1', name: '🤖 AI_凱文', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'run_master' },
       { deviceId: 'BOT_2', name: '🤖 AI_艾莉絲', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'set_master' },
-      { deviceId: 'BOT_3', name: '🤖 AI_馬可仕', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'balanced_pro' }
+      { deviceId: 'BOT_3', name: '🤖 AI_馬可仕', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'balanced_pro' },
+      { deviceId: 'BOT_4', name: '🤖 AI_露娜', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'run_master' },
+      { deviceId: 'BOT_5', name: '🤖 AI_雷歐', chips: BOT_FIXED_CHIPS, isBot: true, persona: 'set_master' }
     ];
 
     function buildWaitingRoomRoster() {
@@ -6644,7 +6722,7 @@
         if (!p || p.isBot || !p.deviceId || seenIds.has(p.deviceId)) return false;
         seenIds.add(p.deviceId);
         return true;
-      }).slice(0, 4).map(p => {
+      }).slice(0, 6).map(p => {
         if (p.deviceId === deviceProfile.deviceId) {
           return {
             ...p,
@@ -6657,17 +6735,14 @@
         }
         return p;
       });
-      const includeBotsEl = document.getElementById('online-include-bots');
-      const includeBots = onlineState.isHost
-        ? Boolean(includeBotsEl?.checked)
-        : onlineState.players.some(p => p.isBot);
 
       const roster = [...basePlayers];
-      if (includeBots) {
-        let bIdx = 0;
-        while (roster.length < 4 && bIdx < persistentBotPool.length) {
-          const spec = persistentBotPool[bIdx++];
-          if (!roster.some(r => r.deviceId === spec.deviceId)) {
+      if (onlineState.isHost) {
+        const activeBotIds = Array.isArray(onlineState.botIds) ? onlineState.botIds : [];
+        for (const botId of activeBotIds) {
+          if (roster.length >= 6) break;
+          const spec = persistentBotPool.find(b => b.deviceId === botId);
+          if (spec && !roster.some(r => r.deviceId === spec.deviceId)) {
             roster.push({
               ...spec,
               chips: BOT_FIXED_CHIPS,
@@ -6676,8 +6751,72 @@
             });
           }
         }
+      } else {
+        for (const p of (onlineState.players || [])) {
+          if (roster.length >= 6) break;
+          if (p && p.isBot && p.deviceId && !roster.some(r => r.deviceId === p.deviceId)) {
+            roster.push({
+              ...p,
+              chips: BOT_FIXED_CHIPS,
+              isHost: false,
+              connected: true
+            });
+          }
+        }
       }
       return roster;
+    }
+
+    function openEmptySeatModal() {
+      if (!onlineState.isHost) {
+        openInviteFriendsModal();
+        return;
+      }
+      const roster = buildWaitingRoomRoster();
+      if (roster.length >= 6) {
+        showToast('牌桌已滿 6 人！', 'info');
+        return;
+      }
+      document.getElementById('empty-seat-modal')?.classList.remove('hidden');
+    }
+
+    function closeEmptySeatModal() {
+      document.getElementById('empty-seat-modal')?.classList.add('hidden');
+    }
+
+    function hostAddOneBotFromModal() {
+      if (!onlineState.isHost) return;
+      const roster = buildWaitingRoomRoster();
+      if (roster.length >= 6) {
+        closeEmptySeatModal();
+        showToast('牌桌已滿 6 人！', 'info');
+        return;
+      }
+      if (!Array.isArray(onlineState.botIds)) onlineState.botIds = [];
+      const nextBot = persistentBotPool.find(b => !onlineState.botIds.includes(b.deviceId));
+      if (!nextBot) {
+        closeEmptySeatModal();
+        showToast('已達 AI 牌友上限！', 'warning');
+        return;
+      }
+      onlineState.botIds.push(nextBot.deviceId);
+      closeEmptySeatModal();
+      renderWaitingRoom();
+      broadcastRoomState();
+      showToast(`已補入 ${nextBot.name} 入座`, 'success');
+    }
+
+    function hostRemoveBot(botId) {
+      if (!onlineState.isHost || !botId) return;
+      if (!Array.isArray(onlineState.botIds)) onlineState.botIds = [];
+      const before = onlineState.botIds.length;
+      onlineState.botIds = onlineState.botIds.filter(id => id !== botId);
+      if (onlineState.botIds.length !== before) {
+        closeWaitingPlayerInfo();
+        renderWaitingRoom();
+        broadcastRoomState();
+        showToast('已移除此 AI 牌友', 'info');
+      }
     }
 
     let rummiAnteModalMode = 'create';
@@ -6733,7 +6872,7 @@
       if (customDesc) customDesc.textContent = !isPreset ? '自訂底注' : '自行輸入金額';
       const potEl = document.getElementById('rummi-ante-pot-info');
       if (potEl) {
-        potEl.textContent = `4 人滿桌彩池：🪙 ${(rummiAnteSelectedFee * 4).toLocaleString()}（勝者獨得）`;
+        potEl.textContent = `最高 6 人滿桌彩池：🪙 ${(rummiAnteSelectedFee * 6).toLocaleString()}（勝者獨得）`;
       }
     }
 
@@ -6782,11 +6921,21 @@
       const roster = buildWaitingRoomRoster();
       const fee = syncOnlineEntryFeeSelect(onlineState.entryFee);
       const reqIce = onlineState.requireIcebreak !== false;
+      const isExpandedDeck = roster.length >= 5;
       const potPill = document.getElementById('waiting-pot-pill');
       if (potPill) {
         const seatCount = Math.max(1, roster.length);
         potPill.textContent = `🪙 彩池 ${(fee * seatCount).toLocaleString()} · 底注 ${fee.toLocaleString()}`;
         potPill.classList.toggle('is-host-editable', Boolean(onlineState.isHost));
+      }
+      const deckBadge = document.getElementById('waiting-deck-badge');
+      if (deckBadge) {
+        deckBadge.innerHTML = isExpandedDeck
+          ? '<span class="truncate">🃏 160張 · 擴充</span>'
+          : '<span class="truncate">🃏 106張 · 標準</span>';
+        deckBadge.className = isExpandedDeck
+          ? 'h-8 min-w-0 flex items-center justify-center px-1.5 rounded-full bg-amber-500/20 border border-amber-400/55 text-[10.5px] sm:text-[11px] font-black text-amber-300 backdrop-blur whitespace-nowrap overflow-hidden'
+          : 'h-8 min-w-0 flex items-center justify-center px-1.5 rounded-full bg-slate-900/75 border border-slate-700/80 text-[10.5px] sm:text-[11px] font-bold text-emerald-300 backdrop-blur whitespace-nowrap overflow-hidden';
       }
       const iceSel = document.getElementById('online-require-icebreak');
       const expectedIceVal = reqIce ? '1' : '0';
@@ -6801,10 +6950,16 @@
       const startBtn = document.getElementById('btn-host-start-online');
       const notReadyHumans = roster.filter(r => !r.isBot && !r.isHost && r.deviceId !== deviceProfile.deviceId && !r.ready);
       if (startBtn) {
-        startBtn.textContent = notReadyHumans.length > 0
-          ? `⏳ 等 ${notReadyHumans.length} 人準備`
-          : '🚀 開始對戰';
-        startBtn.classList.toggle('opacity-50', notReadyHumans.length > 0);
+        if (roster.length < 2) {
+          startBtn.textContent = '➕ 請先補位 (2-6人)';
+          startBtn.classList.add('opacity-60');
+        } else if (notReadyHumans.length > 0) {
+          startBtn.textContent = `⏳ 等 ${notReadyHumans.length} 人準備`;
+          startBtn.classList.add('opacity-60');
+        } else {
+          startBtn.textContent = isExpandedDeck ? `🚀 開戰 (${roster.length}人·160張)` : `🚀 開始對戰 (${roster.length}人)`;
+          startBtn.classList.remove('opacity-60');
+        }
       }
       const readyBtn = document.getElementById('btn-guest-ready');
       if (readyBtn) {
@@ -6822,13 +6977,13 @@
         const textTarget = document.getElementById('waiting-guest-banner-text') || guestBanner;
         textTarget.textContent = poor
           ? `⚠️ 金幣不足底注 ${fee.toLocaleString()}`
-          : `⏳ 等待島主開戰 · 底注 ${fee.toLocaleString()}`;
+          : `⏳ 等待島主開戰 · ${roster.length}人(${isExpandedDeck ? '160張' : '106張'})`;
         guestBanner.classList.toggle('text-rose-300', poor);
         guestBanner.classList.toggle('text-cyan-300', !poor);
       }
-      const seatPosClasses = ['sn-bottom', 'sn-left', 'sn-top', 'sn-right'];
+      const seatPosClasses = ['sn-bottom', 'sn-left-bot', 'sn-left-top', 'sn-top', 'sn-right-top', 'sn-right-bot'];
       const seatsHtml = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         const p = roster[i];
         const posCls = seatPosClasses[i] || 'sn-top';
         if (p) {
@@ -6849,7 +7004,7 @@
           const isMeSeat = p.deviceId === deviceProfile.deviceId;
           const seatClickAttr = isMeSeat
             ? ''
-            : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="點擊查看島民資訊"`;
+            : `onclick="openWaitingPlayerInfo('${escapeHtml(p.deviceId)}')" role="button" title="${p.isBot && onlineState.isHost ? '點擊查看或移除此 AI' : '點擊查看島民資訊'}"`;
           const orbIcon = p.isBot
             ? '🤖'
             : escapeHtml((p.name || '島').replace('🤖 ', '').slice(0, 1));
@@ -6868,10 +7023,12 @@
             </div>
           `);
         } else {
+          const emptyLabel = onlineState.isHost ? '空位 · 點此補位' : '點此邀好友';
+          const emptyTitle = onlineState.isHost ? '點擊選擇補入 AI 或邀請好友' : '邀請空島好友入座';
           seatsHtml.push(`
-            <div onclick="openInviteFriendsModal()" role="button" title="邀請空島好友入座" class="seat-node empty clickable ${posCls}">
+            <div onclick="openEmptySeatModal()" role="button" title="${emptyTitle}" class="seat-node empty clickable ${posCls}">
               <div class="seat-orb">➕</div>
-              <span class="seat-tag" style="color:#7dd3fc;">點此邀好友</span>
+              <span class="seat-tag" style="color:#7dd3fc;">${emptyLabel}</span>
             </div>
           `);
         }
@@ -6942,6 +7099,9 @@
 
       if (p.isBot) {
         friendStatusBadge = '<span class="text-indigo-300 font-bold">🤖 系統 AI 陪打</span>';
+        if (onlineState.isHost) {
+          friendActionHtml = `<button type="button" onclick="hostRemoveBot('${escapeHtml(p.deviceId)}')" class="w-full py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-black text-xs shadow-md cursor-pointer transition">🗑️ 移除此 AI 牌友</button>`;
+        }
       } else if (!accId) {
         friendStatusBadge = '<span class="text-slate-400 font-bold">⚪ 尚未結為島友</span>';
         friendActionHtml = '<div class="text-[11px] text-slate-400 text-center bg-slate-800/60 border border-slate-700/60 rounded-xl py-2 px-3">對方目前以旅人訪客身分遊玩，登入空島通行證後即可加為好友</div>';
@@ -7259,10 +7419,13 @@
       }
     }
 
-    function createFullDeck106() {
+    function createDeckForPlayerCount(playerCount = 4) {
+      const isExpanded = Number(playerCount) >= 5;
+      const copies = isExpanded ? 3 : 2;
+      const jokerCount = isExpanded ? 4 : 2;
       const deck = [];
       let uid = 1;
-      for (let copy = 0; copy < 2; copy++) {
+      for (let copy = 0; copy < copies; copy++) {
         for (const color of COLORS) {
           for (let num = 1; num <= 13; num++) {
             deck.push({
@@ -7274,14 +7437,19 @@
           }
         }
       }
-      deck.push({ id: `T_${uid++}`, color: 'joker', number: 0, isJoker: true });
-      deck.push({ id: `T_${uid++}`, color: 'joker', number: 0, isJoker: true });
+      for (let j = 0; j < jokerCount; j++) {
+        deck.push({ id: `T_${uid++}`, color: 'joker', number: 0, isJoker: true });
+      }
 
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
       }
       return deck;
+    }
+
+    function createFullDeck106() {
+      return createDeckForPlayerCount(4);
     }
 
     function rebuildMasterDeckCatalogFromState(state) {
@@ -7340,7 +7508,8 @@
       });
       gameState.pool = cleanPool;
 
-      if (onlineState.isHost && masterDeckCatalog.size === 106 && seenIds.size < 106) {
+      const expectedTotal = masterDeckCatalog.size;
+      if (onlineState.isHost && (expectedTotal === 106 || expectedTotal === 160) && seenIds.size < expectedTotal) {
         const turnOwnedSet = new Set(gameState.turnOwnedTableTileIds || []);
         const recoveredTableTiles = [];
 
@@ -9044,7 +9213,7 @@
       if (!onlineState.isHost) return;
       const roster = buildWaitingRoomRoster();
       if (roster.length < 2) {
-        showToast('至少需要 2 位玩家（可勾選加入陪打人員）', 'warning');
+        showToast('至少需要 2 位玩家（可點擊空位補入 AI 或邀請好友）', 'warning');
         return;
       }
 
@@ -9079,7 +9248,9 @@
 
       const turnSeconds = Number(document.getElementById('online-turn-seconds')?.value || 60);
       const matchId = `MATCH_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const deck = createFullDeck106();
+      const deck = createDeckForPlayerCount(roster.length);
+      const deckSize = deck.length;
+      const deckLabel = deckSize >= 160 ? '（160 張擴充牌組）' : '';
       masterDeckCatalog.clear();
       deck.forEach(t => masterDeckCatalog.set(t.id, { ...t }));
 
@@ -9120,6 +9291,7 @@
         turnSeq: 1,
         turnDuration: turnSeconds,
         entryFee,
+        deckSize,
         noIcebreak,
         turnTimeLeft: turnSeconds,
         currentTurnIdx: 0,
@@ -9132,8 +9304,8 @@
         lastTurnPlayedTileIds: [],
         players,
         lastPlaySummary: noIcebreak
-          ? '⚡ 加速對局開始！本局免破冰，可直接出牌或拆併牌組'
-          : '對局開始！首輪出牌須滿 30 分破冰',
+          ? `⚡ 加速對局開始${deckLabel}！本局免破冰，可直接出牌或拆併牌組`
+          : `對局開始${deckLabel}！首輪出牌須滿 30 分破冰`,
         winnerId: null,
         settled: false
       };
@@ -10007,7 +10179,11 @@
         ? [fee * 2, 0]
         : pCount === 3
           ? [Math.round(fee * 1.8), fee, Math.round(fee * 0.2)]
-          : [fee * 2, fee, Math.round(fee * 0.6), Math.round(fee * 0.4)];
+          : pCount === 4
+            ? [fee * 2, fee, Math.round(fee * 0.6), Math.round(fee * 0.4)]
+            : pCount === 5
+              ? [Math.round(fee * 2.5), fee, Math.round(fee * 0.7), Math.round(fee * 0.5), Math.round(fee * 0.3)]
+              : [fee * 3, fee, Math.round(fee * 0.8), Math.round(fee * 0.6), Math.round(fee * 0.4), Math.round(fee * 0.2)];
 
       if (!gameState.settled) {
         gameState.settled = true;
@@ -10946,18 +11122,20 @@
       const bar = document.getElementById('game-players-bar');
       if (!bar || !gameState) return;
       const isNoIce = Boolean(gameState.noIcebreak);
+      const isCompactMany = (gameState.players || []).length >= 5;
+      bar.classList.toggle('players-56', isCompactMany);
 
       bar.innerHTML = gameState.players.map((p, idx) => {
         const isTurn = idx === gameState.currentTurnIdx;
         const isMe = p.id === deviceProfile.deviceId;
         const statusIcon = isNoIce ? '⚡' : (p.hasIcebroken ? '🔥' : '❄️');
         return `
-          <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1.5">
-            <div class="min-w-0 flex-1 flex items-center gap-1">
-              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight truncate">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
-              <span class="text-[10px] leading-none shrink-0">${statusIcon}</span>
+          <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1 min-w-0 overflow-hidden">
+            <div class="min-w-0 flex-1 flex items-center gap-0.5 overflow-hidden">
+              <span class="${isCompactMany ? 'text-[10px]' : 'text-[11px]'} font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight truncate">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖</span>' : ''}</span>
+              <span class="text-[9.5px] leading-none shrink-0">${statusIcon}</span>
             </div>
-            <div class="px-1.5 py-0.5 rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black text-[10px] leading-tight tabular-nums shrink-0">
+            <div class="${isCompactMany ? 'px-1 py-0.5 text-[9.5px]' : 'px-1.5 py-0.5 text-[10px]'} rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black leading-tight tabular-nums shrink-0 whitespace-nowrap">
               ${getPlayerRackCount(p)}張
             </div>
           </div>
