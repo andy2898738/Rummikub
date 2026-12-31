@@ -1353,8 +1353,9 @@
     }
 
     html:not(.is-landscape-compact) #game-players-bar.players-56 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 3px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 24px;
+      gap: 2.5px 4px;
     }
 
     html:not(.is-landscape-compact) #game-players-bar > .player-status-row {
@@ -1365,8 +1366,9 @@
     }
 
     html:not(.is-landscape-compact) #game-players-bar.players-56 > .player-status-row {
-      padding: 0 4px;
-      gap: 3px;
+      height: 24px;
+      padding: 0 6px;
+      gap: 4px;
     }
 
     /* =========================================================
@@ -11130,12 +11132,12 @@
         const isMe = p.id === deviceProfile.deviceId;
         const statusIcon = isNoIce ? '⚡' : (p.hasIcebroken ? '🔥' : '❄️');
         return `
-          <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1 min-w-0 overflow-hidden">
-            <div class="min-w-0 flex-1 flex items-center gap-0.5 overflow-hidden">
-              <span class="${isCompactMany ? 'text-[10px]' : 'text-[11px]'} font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight truncate">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖</span>' : ''}</span>
-              <span class="text-[9.5px] leading-none shrink-0">${statusIcon}</span>
+          <div data-player-card-id="${escapeHtml(p.id)}" class="player-status-row relative rounded-lg px-2 py-1 border ${isTurn ? 'bg-indigo-950/95 border-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.32)]' : 'bg-slate-900/85 border-slate-800/90'} flex items-center justify-between gap-1.5 min-w-0 overflow-hidden">
+            <div class="min-w-0 flex-1 flex items-center gap-1 overflow-hidden">
+              <span class="text-[11px] font-black ${isTurn ? 'text-cyan-200' : 'text-white'} leading-tight truncate">${escapeHtml(p.name)}${isMe ? '<span class="text-cyan-300 font-bold">(你)</span>' : ''}${p.aiTakeover ? '<span class="text-indigo-300 font-bold text-[9px]"> 🤖代打</span>' : ''}</span>
+              <span class="text-[10px] leading-none shrink-0">${statusIcon}</span>
             </div>
-            <div class="${isCompactMany ? 'px-1 py-0.5 text-[9.5px]' : 'px-1.5 py-0.5 text-[10px]'} rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black leading-tight tabular-nums shrink-0 whitespace-nowrap">
+            <div class="px-1.5 py-0.5 text-[10px] rounded-md ${isTurn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-cyan-300'} font-black leading-tight tabular-nums shrink-0 whitespace-nowrap">
               ${getPlayerRackCount(p)}張
             </div>
           </div>
