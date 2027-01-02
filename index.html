@@ -10541,10 +10541,15 @@
       melds.flat().forEach(t => selectedRackTileIds.add(t.id));
       const totalPts = melds.reduce((s, m) => s + calculateMeldPoints(m), 0);
       const hasJoker = melds.flat().some(t => t.isJoker);
+      const needsIce = Boolean(gameState && !gameState.noIcebreak && !me.hasIcebroken);
       playTileSound('tap');
       renderRack();
       updateSelectedPointsBadge();
-      showToast(`已為你選取 ${melds.length} 組牌${hasJoker ? '（含百搭萬用牌）' : ''}（共 ${totalPts} 分），點擊或拖移至牌桌即可上桌！`, 'success');
+      if (needsIce && totalPts < 30) {
+        showToast(`已為你選取 ${melds.length} 組牌${hasJoker ? '（含百搭萬用牌）' : ''}（共 ${totalPts} 分，首輪破冰還差 ${30 - totalPts} 分）`, 'warning');
+      } else {
+        showToast(`已為你選取 ${melds.length} 組牌${hasJoker ? '（含百搭萬用牌）' : ''}（共 ${totalPts} 分），點擊或拖移至牌桌即可上桌！`, 'success');
+      }
     }
 
     function undoCurrentTurnMoves() {
@@ -11500,17 +11505,23 @@
         badge.classList.add('hidden');
         return;
       }
-      badge.className = 'px-2 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-bold text-[11px] whitespace-nowrap';
       const tiles = rackSlots.filter(t => t && selectedRackTileIds.has(t.id));
       const partitioned = partitionTilesIntoValidMelds(tiles);
       const pts = partitioned
         ? partitioned.reduce((s, m) => s + calculateMeldPoints(m), 0)
         : tiles.reduce((s, t) => s + (t.isJoker ? 30 : t.number), 0);
+      const needsIce = Boolean(gameState && !gameState.noIcebreak && me && !me.hasIcebroken);
 
       badge.classList.remove('hidden');
-      badge.textContent = partitioned
-        ? `已選: ${pts} 分 ✓ (${partitioned.length}組)`
-        : `已選: ${tiles.length} 張 (${pts}分)`;
+      if (partitioned && needsIce && pts < 30) {
+        badge.className = 'px-2 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px] whitespace-nowrap';
+        badge.textContent = `已選: ${pts}/30分 (差${30 - pts}分破冰)`;
+      } else {
+        badge.className = 'px-2 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-bold text-[11px] whitespace-nowrap';
+        badge.textContent = partitioned
+          ? `已選: ${pts} 分 ✓ (${partitioned.length}組)`
+          : `已選: ${tiles.length} 張 (${pts}分)`;
+      }
     }
 
     function updateEndTurnButtonLabel() {
