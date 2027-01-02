@@ -195,13 +195,19 @@
       --effective-safe-right: 0px;
     }
 
-    #toast-container,
+    #toast-container {
+      top: calc(var(--effective-safe-top) + 54px) !important;
+    }
+
     #rummi-invite-banner,
     #rummi-dm-banner {
       top: calc(var(--effective-safe-top) + 6px) !important;
     }
 
-    html.has-mobile-top-spacer #toast-container,
+    html.has-mobile-top-spacer #toast-container {
+      top: max(106px, calc(env(safe-area-inset-top, 0px) + 62px)) !important;
+    }
+
     html.has-mobile-top-spacer #rummi-invite-banner,
     html.has-mobile-top-spacer #rummi-dm-banner {
       top: max(58px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
@@ -897,8 +903,8 @@
     .stele {
       height: 40px;
       clip-path: polygon(12% 0, 88% 0, 100% 18%, 94% 100%, 6% 100%, 0 18%);
-      background: rgba(15, 35, 60, 0.72);
-      border-bottom: 2px solid rgba(56, 189, 248, 0.5);
+      background: rgba(15, 35, 60, 0.78);
+      border-bottom: 2px solid rgba(56, 189, 248, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -907,6 +913,15 @@
       color: #7dd3fc;
       backdrop-filter: blur(6px);
       transition: all 0.16s ease;
+    }
+    .stele:empty::before {
+      content: "•";
+      color: rgba(125, 211, 252, 0.42);
+      font-size: 14px;
+    }
+    .stele-slots:focus-within .stele:not(.filled) {
+      border-bottom-color: #38bdf8;
+      background: rgba(14, 52, 88, 0.85);
     }
     .stele.filled {
       background: rgba(13, 148, 136, 0.55);
@@ -1004,7 +1019,7 @@
       align-items: center;
       gap: 2px;
       z-index: 6;
-      max-width: 96px;
+      max-width: 118px;
       min-width: 0;
       transition: transform 0.18s ease;
     }
@@ -1042,9 +1057,9 @@
       font-weight: 800;
       padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(6, 16, 30, 0.76);
+      background: rgba(6, 16, 30, 0.84);
       color: #f8fafc;
-      max-width: 94px;
+      max-width: 116px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2238,12 +2253,12 @@
   </section>
 
   <!-- FLOATING IN-GAME SETTINGS MENU -->
-  <div id="game-settings-menu" class="hidden fixed z-[58] w-52 flex flex-col gap-1.5 bg-slate-900 border border-slate-700 rounded-2xl p-2.5 shadow-2xl">
-    <span id="game-room-badge" class="px-2 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-xs text-center whitespace-nowrap">房號 ------</span>
-    <span id="ingame-ping-badge" class="px-2 py-1.5 rounded-lg border bg-slate-900 border-slate-700 text-emerald-300 font-mono font-bold text-xs text-center whitespace-nowrap">🟢 --ms</span>
-    <button type="button" id="btn-ingame-reconnect" onclick="closeGameSettingsMenu(); manualIngameResync()" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="強制同步最新牌局">🔄 同步</button>
-    <button type="button" id="btn-ingame-sound" onclick="toggleSoundMute()" class="btn-sound-toggle px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="切換音效">🔊</button>
-    <button type="button" id="btn-exit-game" onclick="closeGameSettingsMenu(); confirmExitGame()" class="px-2 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-xs text-center whitespace-nowrap cursor-pointer transition">← 離開遊戲</button>
+  <div id="game-settings-menu" class="hidden fixed z-[58] w-52 flex flex-col gap-1.5 bg-slate-950/95 border border-slate-500/80 rounded-2xl p-2.5 shadow-2xl">
+    <span id="game-room-badge" class="px-2 py-1.5 rounded-lg bg-indigo-950/90 border border-indigo-400/70 text-indigo-100 font-mono font-bold text-xs text-center whitespace-nowrap">房號 ------</span>
+    <span id="ingame-ping-badge" class="px-2 py-1.5 rounded-lg border bg-slate-900 border-emerald-500/40 text-emerald-200 font-mono font-bold text-xs text-center whitespace-nowrap">🟢 --ms</span>
+    <button type="button" id="btn-ingame-reconnect" onclick="closeGameSettingsMenu(); manualIngameResync()" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-cyan-200 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="強制同步最新牌局">🔄 同步</button>
+    <button type="button" id="btn-ingame-sound" onclick="toggleSoundMute()" class="btn-sound-toggle px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-cyan-200 font-bold text-xs text-center whitespace-nowrap cursor-pointer transition" title="切換音效">🔊</button>
+    <button type="button" id="btn-exit-game" onclick="closeGameSettingsMenu(); confirmExitGame()" class="px-2 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-center whitespace-nowrap cursor-pointer shadow-sm transition">← 離開遊戲</button>
   </div>
 
   <!-- FLOATING IN-GAME CHAT -->
